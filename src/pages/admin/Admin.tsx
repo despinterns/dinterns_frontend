@@ -9,6 +9,16 @@ import {day,rupees,type Domain,type Page,type Row} from '../../types';
 type Column=[string,(row:Row)=>ReactNode];
 const badge=(key:string)=>(row:Row)=><Badge>{row[key]??'—'}</Badge>;
 const dateColumn=(key:string)=>(row:Row)=>day(row[key]);
+const paymentKinds={
+  internship:'Internship certificate',
+  skill:'Skill exam certificate',
+  'date-edit':'Certificate date correction',
+} as const;
+const paymentKind=(row:Row)=>paymentKinds[row.kind as keyof typeof paymentKinds]??'Certificate payment';
+const certificateKinds={internship:'Internship',skill:'Skill exam'} as const;
+const certificateKind=(row:Row)=>certificateKinds[row.kind as keyof typeof certificateKinds];
+const paymentDate=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
+const paymentStatus=(row:Row)=>row.status==='needs_review'?<Badge kind="review">Paid · needs review</Badge>:badge('status')(row);
 const sections={
   applications:{title:'Review Internship Applications',path:'/applications',description:'Review student profiles and decide which applications advance.',status:['pending','approved','rejected'],columns:[
     ['Student',r=>r.applicationDetails.fullName],['Internship ID',r=>r.studentInternshipId],['Mobile',r=>r.applicationDetails.mobileNumber],['Email',r=>r.applicationDetails.email],['College',r=>r.applicationDetails.college],['Course',r=>r.applicationDetails.course],['Year',r=>r.applicationDetails.courseYear],['Domain',r=>r.domainName],['Applied',dateColumn('applicationDate')],['Status',badge('applicationStatus')],
@@ -28,11 +38,14 @@ const sections={
   support:{title:'Help & Support Requests',path:'/support/tickets',description:'Reply to students and manage request status and priority.',status:ticketStatuses,columns:[
     ['Ticket',r=>r.ticketId],['Student',r=>r.studentName],['Subject',r=>r.subject],['Category',r=>r.category],['Priority',r=>r.priority],['Created',dateColumn('createdAt')],['Status',badge('status')],
   ]},
-  payments:{title:'Payments',path:'/payments',description:'Review verified transactions and reconcile certificates with the payment gateway.',status:['created','pending','paid','failed','cancelled','refunded'],columns:[
-    ['Student',r=>r.candidateName],['Internship ID',r=>r.studentInternshipId],['Domain',r=>r.domainName],['Order ID',r=>r.gatewayOrderId],['Payment ID',r=>r.gatewayPaymentId],['Amount',r=>rupees(r.amountInPaise)],['Verified',dateColumn('verifiedAt')],['Payment status',badge('status')],['Certificate',r=>r.enrollment?.certificateStatus??'—'],
+  payments:{title:'Payments',path:'/payments',description:'Review internship, skill exam and certificate date-correction transactions.',status:['successful','created','pending','paid','needs_review','failed','cancelled','refunded'],columns:[
+    ['Student',r=>r.candidateName],['Purpose',paymentKind],['Internship or exam',r=>r.programName],
+    ['Certificate ID',r=>r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
+    ['Paid on (IST)',r=>r.verifiedAt?paymentDate.format(new Date(r.verifiedAt)):'—'],['Payment status',paymentStatus],
   ]},
-  certificates:{title:'Certificates',path:'/certificates',description:'Inspect, revoke and reissue completion certificates.',status:['issued','revoked'],columns:[
-    ['Candidate',r=>r.candidateName],['Certificate ID',r=>r.certificateId],['Domain',r=>r.domainName],['Issued',dateColumn('issueDate')],['Payment',r=>r.enrollment?.certificatePaymentStatus??'See Payments'],['Status',badge('status')],
+  certificates:{title:'Certificates',path:'/certificates',description:'View the internship and skill exam certificates students have received.',status:['issued','revoked'],columns:[
+    ['Name on certificate',r=>r.candidateName],['Type',certificateKind],['Internship or exam',r=>r.programName],
+    ['Certificate ID',r=>r.certificateId],['Issued',dateColumn('issueDate')],['Payment',r=>r.paymentStatus],['Mode',r=>r.testMode?'Test':'Live'],['Status',badge('status')],
   ]},
 } satisfies Record<string,{title:string;path:string;description:string;status:string[];columns:Column[]}>;
 export type Section=keyof typeof sections;
@@ -60,10 +73,12 @@ export function AdminOverview(){
 }
 export function AdminList({section}:{section:Section}){
   const config=sections[section];
-  const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('newest'),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
+  const defaultStatus=section==='payments'?'successful':'';
+  const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(defaultStatus),[sort,setSort]=useState('newest'),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
+  const [kind,setKind]=useState(''),[paymentMode,setPaymentMode]=useState('');
   const q=useDebounced(search),record=params.get('record'),creating=params.get('new')==='1';
   const args=new URLSearchParams({page:String(page),q,status,sort});
-  for(const [name,val] of Object.entries({from,to,domain,category}))if(val)args.set(name,val);
+  for(const [name,val] of Object.entries({from,to,domain,category,kind,paymentMode}))if(val)args.set(name,val);
   const list=useData<Page>('/admin'+config.path+'?'+args);
   const activeDomains=useData<Domain[]>('/admin/domain-options',section==='applications'||section==='submissions');
   function update(setter:(value:string)=>void,val:string){setter(val);setPage(1);}
@@ -72,12 +87,20 @@ export function AdminList({section}:{section:Section}){
     {section==='domains'&&<div className="actions inbox-actions"><Button onClick={()=>setParams({new:'1'})}><Plus size={18}/>Create Domain</Button></div>}
     <div className="panel admin-list">
       <div className="filter-bar"><label className="search-field"><Search size={19}/><input type="search" aria-label="Search records" placeholder="Search records…" value={search} onChange={event=>update(setSearch,event.target.value)}/></label>
-        <select aria-label="Status" value={status} onChange={event=>update(setStatus,event.target.value)}><option value="">All statuses</option>{config.status.map(item=><option key={item}>{item}</option>)}</select>
+        <select aria-label="Status" value={status} onChange={event=>update(setStatus,event.target.value)}><option value="">All statuses</option>{config.status.map(item=><option key={item} value={item}>{item==='successful'?'Successful payments':item==='needs_review'?'Paid · needs review':item}</option>)}</select>
+        {section==='payments'&&<>
+          <select aria-label="Payment purpose" value={kind} onChange={event=>update(setKind,event.target.value)}><option value="">All payment purposes</option>{Object.entries(paymentKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+          <select aria-label="Payment mode" value={paymentMode} onChange={event=>update(setPaymentMode,event.target.value)}><option value="">Live and test</option><option value="live">Live only</option><option value="test">Test only</option></select>
+        </>}
+        {section==='certificates'&&<select aria-label="Certificate type" value={kind} onChange={event=>update(setKind,event.target.value)}>
+          <option value="">All certificate types</option>
+          {Object.entries(certificateKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select>}
         {(section==='applications'||section==='submissions')&&<select aria-label="Domain" value={domain} onChange={event=>update(setDomain,event.target.value)}><option value="">All domains</option>{activeDomains.data?.map(item=><option key={item._id} value={item._id}>{item.domainName}</option>)}</select>}
         {section==='support'&&<select aria-label="Category" value={category} onChange={event=>update(setCategory,event.target.value)}><option value="">All categories</option>{supportCategories.map(item=><option key={item}>{item}</option>)}</select>}
         {['applications','payments','certificates'].includes(section)&&<div className="date-filters"><label>From <input type="date" value={from} max={to||undefined} onChange={event=>update(setFrom,event.target.value)}/></label><label>To <input type="date" value={to} min={from||undefined} onChange={event=>update(setTo,event.target.value)}/></label></div>}
         <select aria-label="Sort" value={sort} onChange={event=>update(setSort,event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-        <Button variant="ghost" onClick={()=>{setSearch('');setStatus('');setSort('newest');setFrom('');setTo('');setDomain('');setCategory('');setPage(1);}}>Clear Filters</Button>
+        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort('newest');setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setPage(1);}}>Clear Filters</Button>
       </div>
       {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
       {list.data?.total===0&&<Empty title="No matching records"/>}
@@ -233,13 +256,48 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     <details><summary>Recent internship history</summary><ul>{row.applications.map((item:Row)=><li key={item._id}><Link to={'/admin/applications?record='+item._id}>{item.domainName} · {item.studentInternshipId}</Link></li>)}</ul></details>
     <details><summary>Recent certificate history</summary><ul>{row.issued.map((item:Row)=><li key={item._id}><Link to={'/admin/certificates?record='+item._id}>{item.certificateId} · {item.status}</Link></li>)}</ul></details>
     <details><summary>Recent payment history</summary><ul>{row.transactions.map((item:Row)=><li key={item._id}><Link to={'/admin/payments?record='+item._id}>{item.studentInternshipId} · {rupees(item.amountInPaise)} · {item.status}</Link></li>)}</ul></details></>;
-  if(row&&section==='payments')content=<><Details entries={[[ 'Student',row.candidateName],['Internship ID',row.studentInternshipId],['Internship',row.domainName],['Order ID',row.gatewayOrderId],['Payment ID',row.gatewayPaymentId],['Amount',rupees(row.amountInPaise)],['Paid date',day(row.verifiedAt)],['Refund date',day(row.refundedAt)],['Refunded amount',row.refundAmount==null?'—':rupees(row.refundAmount)],['Status',<Badge>{row.status}</Badge>]]}/>
-    <Button busy={action.isPending} onClick={()=>doAction('/reconcile')}>Reconcile Payment</Button>{action.isSuccess&&<Status>Payment checked against the gateway.</Status>}</>;
-  if(row&&section==='certificates')content=<><Details entries={[[ 'Candidate',row.candidateName],['Certificate ID',row.certificateId],['Domain',row.domainName],['Performance',row.performance||'Not rated'],['Status',<Badge>{row.status}</Badge>],['Issue date',day(row.issueDate)],['Version',row.documentVersion],['Revocation reason',row.revocationReason]]}/>
-    <div className="actions">{row.status==='issued'&&<><Button variant="secondary" busy={pdfBusy} onClick={async()=>{setPdfBusy(true);setError(null);try{await openPdf(path+'/pdf','DInterns-Certificate.pdf',true);}catch(failure){setError(failure);}finally{setPdfBusy(false);}}}><Eye size={17}/>Preview Certificate</Button><Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button></>}<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button></div>
+  if(row&&section==='payments')content=<><Details entries={[
+    ['Student',row.candidateName],['Email',row.payerEmail],['Purpose',paymentKind(row)],['Internship or exam',row.programName],
+    ['Internship ID',row.studentInternshipId],['Certificate ID',row.certificateId??'Not issued'],
+    ['Certificate status',row.certificateStatus],['Certificate issued on',row.certificateIssueDate?day(row.certificateIssueDate):undefined],
+    ['Amount',rupees(row.amountInPaise)],['Payment mode',row.testMode?'Test':'Live'],['Status',paymentStatus(row)],
+    ['Promo code',row.promoCode],['Original fee',row.originalAmountInPaise!=null?rupees(row.originalAmountInPaise):undefined],
+    ['Discount',row.promoCode&&row.originalAmountInPaise!=null?rupees(row.originalAmountInPaise-row.amountInPaise):undefined],
+    ['Order ID',row.gatewayOrderId],['Payment ID',row.gatewayPaymentId],
+    ['Paid on (IST)',row.verifiedAt?paymentDate.format(new Date(row.verifiedAt)):undefined],
+    ['Refunded on (IST)',row.refundedAt?paymentDate.format(new Date(row.refundedAt)):undefined],
+    ['Refunded amount',row.refundAmount!=null?rupees(row.refundAmount):undefined],
+    ['Previous dates',row.previousStartDate&&row.previousEndDate?day(row.previousStartDate)+' – '+day(row.previousEndDate):undefined],
+    ['Requested dates',row.startDate&&row.endDate?day(row.startDate)+' – '+day(row.endDate):undefined],
+  ]}/>
+    {row.gatewayOrderId&&row.amountInPaise>0&&<Button busy={action.isPending} onClick={()=>doAction('/reconcile')}>Reconcile Payment</Button>}
+    {action.isSuccess&&<Status>Payment checked against the gateway.</Status>}</>;
+  if(row&&section==='certificates'){
+    const skill=row.kind==='skill';
+    const programmeDetails:[string,ReactNode][]=skill?[
+      ['Exam completed on',day(row.completedAt)],
+    ]:[
+      ['Internship ID',row.studentInternshipId],['Performance',row.performance||'Not rated'],
+      ['Version',row.documentVersion],['Revocation reason',row.revocationReason],
+    ];
+    content=<><Details entries={[
+      ['Name on certificate',row.candidateName],['Student account',row.owner?.fullName],['Email',row.owner?.email],
+      ['Certificate type',certificateKind(row)],['Certificate ID',row.certificateId],[skill?'Exam':'Internship',row.programName],
+      ['Status',<Badge>{row.status}</Badge>],['Issue date',day(row.issueDate)],['Mode',row.testMode?'Test':'Live'],
+      ['Payment',row.paymentId?<Link to={'/admin/payments?record='+row.paymentId}>{row.paymentStatus??'View payment'}</Link>:undefined],
+      ...programmeDetails,
+    ]}/>
+    <div className="actions">{row.status==='issued'&&<Button variant="secondary" busy={pdfBusy} onClick={async()=>{
+      setPdfBusy(true);setError(null);
+      try{await openPdf(path+'/pdf',skill?'DInterns-Examination-Certificate.pdf':'DInterns-Certificate.pdf',true);}
+      catch(failure){setError(failure);}
+      finally{setPdfBusy(false);}
+    }}><Eye size={17}/>Preview Certificate</Button>}
+    {!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button></>}</div>
     {mode==='revoke'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/revoke',{reason:value(form,'reason')});}}><Field label="Revocation reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" variant="danger" busy={action.isPending}>Confirm Revocation</Button></form>}
     {mode==='reissue'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/reissue',{candidateName:value(form,'candidateName'),startDate:value(form,'startDate')||undefined,endDate:value(form,'endDate')||undefined,reason:value(form,'reason')});}}><Field label="Candidate name"><input name="candidateName" required defaultValue={row.candidateName}/></Field>{!row.datesFixed&&<div className="form-grid"><Field label="Start Date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field><Field label="End Date"><input name="endDate" type="date" required defaultValue={iso(row.endDate)}/></Field></div>}<Field label="Correction reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" busy={action.isPending}>Reissue Certificate</Button></form>}
-    <details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details></>;
+    {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
+  }
   if(row&&(mode==='message'||mode==='clarification'))return <MessageComposer userId={row.userId??row._id} enrollmentId={section==='applications'?row._id:row.enrollmentId} clarification={mode==='clarification'} close={()=>setMode('')}/>;
   return <Modal title={title} close={close}>{q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}<div className="form-stack">{content}{action.error&&<Fault error={action.error}/>}{error!=null&&<Fault error={error}/>}</div></Modal>;
 }

@@ -28,7 +28,7 @@ export function CoordinatorApplication(){
   const [editing,setEditing]=useState(false);
   const row=query.data;
   return <div className="container content-page prose-page"><PageHeading title="Become a College Coordinator">Represent DInterns at your college and invite students to apply for internships.</PageHeading>
-    <p><Link to="/coordinator-policy">College Coordinator Policy</Link></p>
+    <p><Link className="btn secondary" to="/coordinator-policy">Read the College Coordinator Policy</Link></p>
     {account.isPending&&<Loader/>}{account.error&&<Fault error={account.error} retry={account.refetch}/>}
     {user===null&&<Empty title="Sign in to apply"><div className="actions"><Link className="btn primary" to="/login?next=%2Fcollege-coordinator">Sign in</Link><Link className="btn secondary" to="/signup?next=%2Fcollege-coordinator">Create an account</Link></div></Empty>}
     {user?.role==='coordinator'&&<Link className="btn primary" to="/coordinator">Open Coordinator Dashboard</Link>}
@@ -42,7 +42,10 @@ export function CoordinatorApplication(){
       </section>}
       {(row===null||editing)&&<section className="panel form-panel"><h2>Coordinator application</h2><form className="form-stack" onSubmit={event=>{
         const form=formData(event);
-        const body=Object.fromEntries(['college','city','branch','year','motivation'].map(key=>[key,value(form,key)]));
+        const body={
+          ...Object.fromEntries(['college','city','branch','year','motivation'].map(key=>[key,value(form,key)])),
+          policyAccepted:form.has('policyAccepted'),
+        };
         action.mutate({path:'/coordinator-application',body},{onSuccess:()=>{setEditing(false);toast('Coordinator application submitted.');}});
       }}>
         <div className="form-grid">
@@ -55,6 +58,11 @@ export function CoordinatorApplication(){
           <Field label="Academic year"><input name="year" defaultValue={row?.year} required maxLength={40} placeholder="e.g. 2nd year"/></Field>
         </div>
         <Field label="Why would you like to represent your college? (Optional)"><textarea name="motivation" defaultValue={row?.motivation} maxLength={1000}/></Field>
+        <div className="checkbox">
+          <input type="checkbox" name="policyAccepted" id="coordinator-policy-acceptance" aria-labelledby="coordinator-policy-acceptance-text" required/>
+          <span id="coordinator-policy-acceptance-text"><label htmlFor="coordinator-policy-acceptance">I have read and accept the</label>{' '}
+            <a href="/coordinator-policy" target="_blank" rel="noreferrer">College Coordinator Policy</a>.</span>
+        </div>
         {action.error&&<Fault error={action.error}/>}
         <div className="actions"><Button type="submit" busy={action.isPending}>Submit application</Button>{editing&&<Button type="button" variant="secondary" onClick={()=>setEditing(false)}>Cancel</Button>}</div>
       </form></section>}
@@ -153,6 +161,7 @@ export function AdminCoordinators(){
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
     {selection&&row&&<Modal title={selection.mode==='review'?'Coordinator application':'Pay coordinator'} close={()=>setSelection(null)}>
       {selection.mode==='review'?<>
+        <p><Link to="/coordinator-policy">College Coordinator Policy</Link> · {row.policyAcceptedAt?'Accepted '+day(row.policyAcceptedAt):'No acceptance recorded'}</p>
         <dl className="details">{[['Name',row.fullName],['Email',row.email],['Phone',row.mobileNumber],['College',row.college],['City',row.city],['Branch',row.branch],['Year',row.year],['Motivation',row.motivation||'—'],['Status',row.status],['Feedback',row.feedback||'—']].map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}</dl>
         {row.status==='pending'&&<form className="form-stack" onSubmit={event=>{
           const form=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/review',body:{decision:value(form,'decision'),feedback:value(form,'feedback')}},{

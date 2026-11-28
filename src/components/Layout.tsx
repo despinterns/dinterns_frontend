@@ -145,6 +145,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
         onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
         <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
       </NavLink>)}
+      <NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>
     </nav><button className="sidebar-logout" onClick={logout} disabled={busy}><LogOut size={18}/>Logout</button></aside>
     <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/><span className="avatar">{initials(user.fullName)}</span><strong className="dash-name">{user.fullName}</strong></div></header>
     <main id="dashboard-main" className="dash-content">{error!=null&&<Fault error={error}/>}<Outlet/></main></div>

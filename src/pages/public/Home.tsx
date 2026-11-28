@@ -73,5 +73,6 @@ export default function Home(){
       </ExamCard>)}</div>:exams.data&&<Empty title="No live exams right now"/>}
     </div></section>
     <StudentReviews/>
+    <StudentReviews kind="program"/>
   </>;
 }

@@ -4,6 +4,22 @@ import {CircleDollarSign,Copy,Link2,UsersRound} from 'lucide-react';
 import {useAccount,useAction,useData} from '../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../components/ui';
 import {day,rupees,type Page,type Row} from '../types';
+import {CommissionTable,PublicCommissionTable,type CommissionSettings} from '../components/CoordinatorCommission';
+
+export function CoordinatorPolicy(){
+  return <div className="container content-page prose-page">
+    <PageHeading title="College Coordinator Policy">Eligibility, referrals, commission and payouts for the DInterns College Coordinator Programme.</PageHeading>
+    <section className="panel policy">
+      <section><h2>Appointment</h2><p>DInterns appoints one approved coordinator per college. Applicants must provide accurate details about their college, branch, year and contact information. Approval and continued appointment are at DInterns’ discretion.</p></section>
+      <section><h2>Referral eligibility</h2><p>Share your own DInterns invitation link with students who want to register. A referral is attributed when a student registers through that link. Do not use spam, misleading claims, fake accounts or another coordinator’s link. Treat student contact details as private.</p></section>
+      <section><h2>Certificate commission</h2><p>The starting commission is 10% of the eligible amount after the configured tax deduction, for each verified purchase of an eligible certificate by a referred student. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
+      <section><h2>Commission rates and payout day</h2><PublicCommissionTable/></section>
+      <section><h2>Payouts</h2><p>Save a valid UPI ID in your coordinator dashboard to receive payment. DInterns records transfers after payment. A full payout reduces the outstanding balance to zero. The dashboard retains earnings and payout history.</p></section>
+      <section><h2>Policy updates and removal</h2><p>DInterns may update this policy at any time and may remove a coordinator at any time, including for misuse or inaccurate information. Removal disables the referral link and future commission. Any outstanding eligible balance remains available for settlement after adjustments.</p></section>
+      <Link to="/college-coordinator">College Coordinator Programme</Link>
+    </section>
+  </div>;
+}
 
 export function CoordinatorApplication(){
   const account=useAccount(),user=account.data;
@@ -12,6 +28,7 @@ export function CoordinatorApplication(){
   const [editing,setEditing]=useState(false);
   const row=query.data;
   return <div className="container content-page prose-page"><PageHeading title="Become a College Coordinator">Represent DInterns at your college and invite students to apply for internships.</PageHeading>
+    <p><Link to="/coordinator-policy">College Coordinator Policy</Link></p>
     {account.isPending&&<Loader/>}{account.error&&<Fault error={account.error} retry={account.refetch}/>}
     {user===null&&<Empty title="Sign in to apply"><div className="actions"><Link className="btn primary" to="/login?next=%2Fcollege-coordinator">Sign in</Link><Link className="btn secondary" to="/signup?next=%2Fcollege-coordinator">Create an account</Link></div></Empty>}
     {user?.role==='coordinator'&&<Link className="btn primary" to="/coordinator">Open Coordinator Dashboard</Link>}
@@ -46,7 +63,7 @@ export function CoordinatorApplication(){
 }
 type Statement={month:string;earnedPaise:number;reversedPaise:number;paidPaise:number;payablePaise:number;qualified:number};
 type Payout={_id:string;month:string;amountPaise:number;reference:string;createdAt:string;upiId?:string;emailStatus?:string};
-type Dashboard={college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];rate:number;testMode:boolean;currentMonth:string};
+type Dashboard={college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string};
 export function CoordinatorDashboard(){
   const [month,setMonth]=useState(''),[copyError,setCopyError]=useState<unknown>(null);
   const query=useData<Dashboard>('/coordinator'+(month?'?month='+month:''),true,30000);
@@ -60,9 +77,12 @@ export function CoordinatorDashboard(){
       {data.testMode&&<p className="info">Test Mode. Simulated certificate payments and payouts do not transfer money.</p>}
       <div className="stat-grid">
         <article className="panel stat"><span className="icon-tile"><UsersRound size={19}/></span><strong>{data.signups}</strong><span>Referred signups</span></article>
-        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{data.rewards}</strong><span>Referrals with a verified certificate payment</span></article>
-        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{rupees(data.rate)}</strong><span>Current reward per qualifying referral</span></article>
+        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{data.rewards}</strong><span>Qualifying certificate purchases</span></article>
+        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{rupees(data.balancePaise)}</strong><span>Outstanding commission balance</span></article>
       </div>
+      {data.commission&&<section className="panel form-panel form-stack"><h2>Certificate commission rates</h2>
+        <CommissionTable settings={data.commission}/><Link to="/coordinator-policy">College Coordinator Policy</Link>
+      </section>}
       <section className="panel form-panel">
         <h2>Payout account</h2><p>Available balance <strong>{rupees(data.balancePaise)}</strong></p>
         {!data.upiId&&<p className="info">Add your UPI ID to receive payouts.</p>}
@@ -100,23 +120,26 @@ type CoordinatorPage=Page&{month:string;currentMonth:string;testMode:boolean};
 export function AdminCoordinators(){
   const [status,setStatus]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
   const [selection,setSelection]=useState<{row:Row;mode:'review'|'payout'}|null>(null);
+  const [referralPage,setReferralPage]=useState(1),[removing,setRemoving]=useState(false);
   const q=useDebounced(search);
   const params=new URLSearchParams({q,page:String(page),...(status?{status}:{})});
   const query=useData<CoordinatorPage>('/admin/coordinators?'+params);
   const data=query.data,action=useAction(['/admin/coordinators','/coordinator']);
-  function select(row:Row,mode:'review'|'payout'){action.reset();setSelection({row,mode});}
+  function select(row:Row,mode:'review'|'payout'){action.reset();setReferralPage(1);setRemoving(false);setSelection({row,mode});}
   const row=selection?.row;
   const payoutQr=useData<{qr:string;upiId:string;amountPaise:number;testMode:boolean}>(
     '/admin/coordinators/'+row?._id+'/payout-qr',selection?.mode==='payout',5000,
   );
   const qr=payoutQr.data;
   const qrMatches=qr&&qr.upiId===row?.upiId&&qr.amountPaise===row?.financials?.payablePaise;
-  const reports=useData<Payout[]>('/admin/coordinators/'+row?._id+'/payouts',selection?.mode==='review'&&row?.status==='approved');
+  const canHaveBalance=['approved','removed'].includes(row?.status);
+  const reports=useData<Payout[]>('/admin/coordinators/'+row?._id+'/payouts',selection?.mode==='review'&&canHaveBalance);
+  const referred=useData<Page>('/admin/coordinators/'+row?._id+'/referrals?page='+referralPage,selection?.mode==='review'&&canHaveBalance);
   return <><PageHeading title="College Coordinators">Review applications, view referral earnings and pay coordinator balances and view payout reports.</PageHeading>
     <div className="filter-bar">
       <label className="search-field"><input type="search" aria-label="Search coordinator applications" placeholder="Search name, college or email" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></label>
       <select aria-label="Application status" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
-        <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+        <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="removed">Removed</option>
       </select>
     </div>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
@@ -124,7 +147,7 @@ export function AdminCoordinators(){
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
       {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge></td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
         <Button variant="secondary" onClick={()=>select(item,'review')}>{item.status==='pending'?'Review':'Details'}</Button>
-        {item.status==='approved'&&<Button disabled={!item.upiId||!item.financials?.payablePaise} onClick={()=>select(item,'payout')}>Pay</Button>}
+        {['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise} onClick={()=>select(item,'payout')}>Pay</Button>}
         {item.status==='approved'&&!item.upiId&&<small>UPI ID required</small>}
       </div></td></tr>)}
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
@@ -139,7 +162,16 @@ export function AdminCoordinators(){
           <Field label="Feedback (required for rejection)"><textarea name="feedback" maxLength={1000}/></Field>
           {action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Save decision</Button>
         </form>}
-        {row.status==='approved'&&<><h3>Payout report</h3>
+        {canHaveBalance&&<>
+          <h3>Referred students · {referred.data?.total??row.signups??0} total</h3>
+          {referred.isPending&&<Loader/>}{referred.error&&<Fault error={referred.error} retry={referred.refetch}/>}
+          {referred.data?.total===0&&<p>No students referred yet.</p>}
+          {Boolean(referred.data?.items.length)&&<div className="table-scroll"><table>
+            <thead><tr><th>Name</th><th>Email</th><th>Joined</th></tr></thead>
+            <tbody>{referred.data?.items.map(item=><tr key={item._id}><td>{item.student?.fullName}</td><td>{item.student?.email}</td><td>{day(item.createdAt)}</td></tr>)}</tbody>
+          </table></div>}
+          {referred.data&&<Pagination page={referred.data} change={setReferralPage}/>}
+          <h3>Payout report</h3>
           {reports.isPending&&<Loader/>}{reports.error&&<Fault error={reports.error}/>}
           {reports.data?.length===0&&<p>No payouts recorded.</p>}
           {reports.data&&reports.data.length>0&&<div className="table-scroll"><table>
@@ -147,6 +179,16 @@ export function AdminCoordinators(){
             <tbody>{reports.data.map(report=><tr key={report._id}><td>{day(report.createdAt)}</td><td>{rupees(report.amountPaise)}</td><td>{report.upiId||'—'}</td><td>{report.reference}</td><td>{report.emailStatus||'—'}</td></tr>)}</tbody>
           </table></div>}
         </>}
+        {row.status==='approved'&&(!removing?<Button variant="danger" onClick={()=>setRemoving(true)}>Remove Coordinator</Button>:
+          <form className="form-stack" onSubmit={event=>{
+            const fields=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/remove',body:{reason:value(fields,'reason')}},
+              {onSuccess:()=>{toast('Coordinator removed.');setSelection(null);}});
+          }}>
+            <Field label="Removal reason"><textarea name="reason" required minLength={3} maxLength={1000}/></Field>
+            {action.error&&<Fault error={action.error}/>}
+            <div className="actions"><Button type="submit" variant="danger" busy={action.isPending}>Confirm removal</Button>
+              <Button type="button" variant="secondary" onClick={()=>setRemoving(false)}>Cancel</Button></div>
+          </form>)}
       </>:<form className="form-stack" onSubmit={event=>{
         const form=formData(event);
         action.mutate({path:'/admin/coordinators/'+row._id+'/payout',body:{upiId:row.upiId,amountPaise:row.financials.payablePaise,reference:value(form,'reference')}},{

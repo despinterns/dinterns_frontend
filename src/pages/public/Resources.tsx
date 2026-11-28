@@ -20,7 +20,7 @@ export const rules=[
   'Submit genuine work you can explain.',
   'Plagiarised or fraudulent work may be rejected.',
   'Registration, access to tasks and offer letters are free. The ₹99 task submission fee is due when you send your work for evaluation. An eligible promo code can reduce that fee.',
-  'Submit an honest review before downloading your completion certificate. Publication consent is optional.',
+  'Before downloading your completion certificate, submit a site review if you have not already done so, then review your internship program. Publication consent is optional.',
 ];
 const charges=[
   ['Registration, access to internship tasks and offer letter','Free (₹0)'],
@@ -51,6 +51,7 @@ export function Policy({policy}:{policy:PolicyKey|'guidelines'|'about'}){
       <section><h2>Contact DInterns</h2><p>Delhi, India</p><p><a href="mailto:support@dinterns.online">support@dinterns.online</a></p><Link to="/contact">Open the contact form</Link></section>
       <nav className="actions" aria-label="Related policies">
         {(Object.keys(policies) as PolicyKey[]).filter(key=>key!==policy).map(key=><Link key={key} to={'/'+key}>{policies[key].title}</Link>)}
+        <Link to="/coordinator-policy">College Coordinator Policy</Link>
         <Link to="/contact#faq">FAQs</Link>
       </nav>
     </section>
@@ -65,7 +66,7 @@ const faqs=[
   ['How many tasks are compulsory?','Complete at least two distinct tasks. Your domain may require more. The tracker displays its minimum.'],
   ['How do I submit my project links?','Paste a distinct HTTP or HTTPS link for each project in the submission form. You can use GitHub repositories, GitHub Pages, or another site the team can access.'],
   ['What happens if my submission is rejected?','Read the evaluator’s feedback. If the team requests changes, you can update your work and resubmit. Contact support about a final rejection.'],
-  ['How do I unlock my certificate?','Add your tasks and pay the ₹99 submission fee through the tracker. After the team approves your work, submit an honest review to download your completion certificate.'],
+  ['How do I unlock my certificate?','Add your tasks and pay the ₹99 submission fee through the tracker. Once the team approves your work, submit a site review if needed, then review your internship program to download the certificate.'],
   ['Can I use a promo code for internship task submission?','Yes. Apply an eligible code at checkout. A 100% discount lets you submit for evaluation for ₹0.'],
   ['What if my payment succeeds but my certificate is locked?','Use Check payment status in the tracker. If the payment remains unresolved, send a support request with the internship and gateway references.'],
   ['How do I verify my certificate?','Enter your certificate ID on the verification page or click the certificate ID in your PDF.'],

@@ -27,6 +27,7 @@ const AdminExaminations=lazy(()=>import('./pages/admin/Examinations'));
 const SupportMails=lazy(()=>import('./pages/admin/SupportMails'));
 const SendMail=lazy(()=>import('./pages/admin/SendMail'));
 const CoordinatorApplication=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorApplication})));
+const CoordinatorPolicy=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorPolicy})));
 const CoordinatorDashboard=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorDashboard})));
 const AdminCoordinators=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.AdminCoordinators})));
 const sections:Section[]=['applications','submissions','users','domains','reviews','support','payments','certificates'];
@@ -56,6 +57,7 @@ export default function App(){
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="skill-certification" element={<SkillCertification/>}/><Route path="skill-certification/attempts/:attemptId" element={<ExaminationAttempt/>}/>
       <Route path="college-coordinator" element={<CoordinatorApplication/>}/>
+      <Route path="coordinator-policy" element={<CoordinatorPolicy/>}/>
       <Route path="documents" element={<Documents/>}/><Route path="contact" element={<Contact/>}/><Route path="help" element={<ContactRedirect/>}/>
       {policies.map(policy=><Route key={policy} path={policy} element={<Policy policy={policy}/>}/>)}
       <Route path="login" element={<Auth key="login" mode="login"/>}/><Route path="signup" element={<Auth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>

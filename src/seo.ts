@@ -68,6 +68,11 @@ export const seoPages:Record<string,SeoPage>={
     heading:'DInterns College Coordinator Programme',
     description:'Learn about the DInterns college coordinator programme and help students find virtual internships with free applications and skill-building opportunities.',
   },
+  '/coordinator-policy':{
+    title:'College Coordinator Policy | DInterns',
+    heading:'College Coordinator Policy',
+    description:'Read the DInterns coordinator rules for college appointments, referral commission, monthly payout schedules and account removal.',
+  },
   '/guidelines':{
     title:'Virtual Internship Guidelines | DInterns',
     heading:'DInterns Internship Guidelines',

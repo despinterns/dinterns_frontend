@@ -12,7 +12,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/:page(internships|skill-certification|verify-certificate|documents|contact|about|college-coordinator|guidelines|terms|privacy|cookies|refunds)",
+      "source": "/:page(internships|skill-certification|verify-certificate|documents|contact|about|college-coordinator|coordinator-policy|guidelines|terms|privacy|cookies|refunds)",
       "destination": "/_pages/:page.html"
     },
     {

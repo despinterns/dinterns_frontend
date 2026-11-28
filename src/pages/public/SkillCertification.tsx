@@ -8,6 +8,7 @@ import {Badge,Button,Empty,Fault,Loader,Modal,PageHeading,Pagination,Status} fro
 import {ExamCard} from '../../components/ExamCard';
 import {CertificateCheckout} from '../../components/CertificateCheckout';
 import {CatalogueGuide} from '../../components/CatalogueGuide';
+import {ReviewDialog} from '../../components/ReviewDialog';
 import {PayuConfirmation,usePayuConfirmation} from '../../components/PayuConfirmation';
 import type {ActiveAttempt,Exam,ExamProgress,ExamResult} from '../../examination';
 import type {Page,SiteSettings} from '../../types';
@@ -21,6 +22,7 @@ function useExamActions(){
   const [busy,setBusy]=useState('');
   const [error,setError]=useState<unknown>(null);
   const [message,setMessage]=useState('');
+  const [review,setReview]=useState(false);
   const navigate=useNavigate(),cache=useQueryClient();
   function refreshProgress(){
     return cache.invalidateQueries({predicate:({queryKey})=>String(queryKey[0]).startsWith(studentExams+'/progress')});
@@ -41,16 +43,16 @@ function useExamActions(){
     return run('pay:'+id,async()=>{
       const payment=await request<Payment>('/payments/exam/order','POST',{examId:id,promoCode});
       function paymentResult({status}:{status:string}){
-        if(status==='paid')setMessage('Your examination certificate is ready.');
+        if(status==='paid')setMessage('Your examination certificate is unlocked.');
         else if(status==='failed')setMessage('Payment failed. You can retry in Checkout.');
         else setMessage('Payment is pending. Use Unlock Certificate again to check.');
       }
-      if(payment.status==='paid')setMessage('Your examination certificate is ready.');
+      if(payment.status==='paid')setMessage('Your examination certificate is unlocked.');
       else await openCheckout(payment,'Examination certificate',{
         verify:async payload=>paymentResult(await request<{status:string}>('/payments/exam/verify','POST',{paymentId:payment._id,...payload})),
         reconcilePayu:exit=>confirmation.confirm({
           path:'/payments/exam/'+payment._id+'/reconcile',amount:payment.amountInPaise,label:'Skill certificate',
-          successText:'Your skill certificate is ready to download.',
+          successText:'Your skill certificate is unlocked. Check the next step below.',
         },exit),
         dismiss:()=>setMessage('Checkout closed. Use Unlock Certificate again to check or resume payment.'),
         fail:()=>setMessage('Payment failed. You can retry in Checkout.'),
@@ -61,7 +63,7 @@ function useExamActions(){
   function download(id:string){
     return run('download:'+id,()=>openPdf(studentExams+'/'+id+'/certificate','DInterns-Examination-Certificate.pdf'));
   }
-  return {busy,error,message,start,unlock,download,confirmation};
+  return {busy,error,message,start,unlock,download,confirmation,review,setReview};
 }
 type Actions=ReturnType<typeof useExamActions>;
 function ExamButtons({examId,progress,actions,canPay,canApplyPromo,amount,start}:{examId:string;progress?:ExamProgress;actions:Actions;canPay:boolean;canApplyPromo:boolean;amount?:number;start:()=>void}){
@@ -71,7 +73,8 @@ function ExamButtons({examId,progress,actions,canPay,canApplyPromo,amount,start}
     {attempt?.active?<Link className="btn secondary" to={attemptLink(attempt._id)}>Resume Exam</Link>:
       <Button variant={progress?.passed?'secondary':'primary'} onClick={start} disabled={Boolean(actions.busy)}
         busy={actions.busy==='start:'+examId}>{attempt?progress?.passed?'Retake':'Try Again':'Start Exam'}</Button>}
-    {certificateId?<>
+    {certificateId?progress?.siteReviewRequired?
+      <Button onClick={()=>actions.setReview(true)}>Submit Site Review to Download</Button>:<>
       <Button variant="secondary" disabled={Boolean(actions.busy)} busy={actions.busy==='download:'+examId} onClick={()=>actions.download(examId)}><Download size={17}/>Download Certificate</Button>
       <Link className="btn ghost" to={'/verify-certificate?id='+encodeURIComponent(certificateId)}>Verify Certificate</Link>
     </>:progress?.passed&&<CertificateCheckout key={examId} product="skill" referenceId={examId}
@@ -101,6 +104,7 @@ export default function SkillCertification(){
   const actions=useExamActions();
   return <div className="container content-page">
     <PayuConfirmation confirmation={actions.confirmation}/>
+    {actions.review&&<ReviewDialog path="/student/site-review" close={()=>actions.setReview(false)} onSaved={()=>actions.setReview(false)}/>}
     <PageHeading title="Skill Certification">Take a timed exam and earn a verifiable DInterns certificate.</PageHeading>
     {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
     {progress.error&&<Fault error={progress.error} retry={progress.refetch}/>}
@@ -197,6 +201,7 @@ export function ExaminationAttempt(){
   if(!record)return null;
   return <div className="container content-page exam-attempt">
     <PayuConfirmation confirmation={actions.confirmation}/>
+    {actions.review&&<ReviewDialog path="/student/site-review" close={()=>actions.setReview(false)} onSaved={()=>actions.setReview(false)}/>}
     <Link to={catalogue}>Skill Certification</Link>
     <PageHeading title={record.examName}/>
     {record.active?<TimedExam key={record._id} attempt={record} receivedAt={attempt.dataUpdatedAt} onResult={result=>{
@@ -207,7 +212,7 @@ export function ExaminationAttempt(){
       {actions.error!=null&&<Fault error={actions.error}/>}
       {actions.message&&<Status>{actions.message}</Status>}
       {!actions.message&&params.get('paymentReturn')==='payu'&&(progress.data?.[record.examId]?.certificateId?
-        <Status>Payment verified. Your skill certificate is ready to download.</Status>:
+        <Status>Payment verified. Your skill certificate is unlocked.</Status>:
         <div className="info" role="status">Check your certificate status below.</div>)}
       <ExamButtons examId={record.examId} progress={progress.data?.[record.examId]??{attempt:record,passed:record.passed}}
         actions={actions} canPay={Boolean(settings.data?.paymentsConfigured)} canApplyPromo={Boolean(settings.data?.promoCodesEnabled)} amount={settings.data?.examCertificateFee}

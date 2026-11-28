@@ -3,13 +3,13 @@ import {Link,NavLink,Outlet,useLocation,useNavigate,useSearchParams} from 'react
 import {ChevronDown,Menu,X,MapPin,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
-import {request,siteUrl,useAccount} from '../api/client';
+import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
 import {Brand,Fault,Loader} from './ui';
 import {Notifications} from './Notifications';
 
 const internshipLinks=[['Apply Internship','/internships'],['Verify Certificate','/verify-certificate'],['Internship Documents','/documents']];
-const legalLinks=[['Terms & Conditions','/terms'],['Privacy Policy','/privacy']];
+const legalLinks=[['Terms & Conditions','/terms'],['Privacy Policy','/privacy'],['College Coordinator Policy','/coordinator-policy']];
 function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;children:ReactNode}){
   const [mode,setMode]=useState<'hover'|'click'|null>(null);
   const closeTimer=useRef<number>(undefined);
@@ -118,6 +118,19 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
   const [drawer,setDrawer]=useState(false);
   const {error,busy,logout}=useLogout();
   const user=account.data;
+  const activity=useData<{through:string;sections:Record<string,boolean>}>('/admin/activity',role==='admin'&&user?.role==='admin',30000);
+  const seen=useAction(['/admin/activity']);
+  const lastOpened=useRef('');
+  const opened=location.pathname.split('/')[2]??'';
+  function markSeen(section:string){
+    const data=activity.data;
+    if(data?.sections[section])seen.mutate({path:'/admin/activity',method:'PATCH',body:{section,through:data.through}});
+  }
+  useEffect(()=>{
+    if(role!=='admin'||!activity.data||lastOpened.current===opened)return;
+    lastOpened.current=opened;
+    markSeen(opened);
+  },[activity.data,opened,role]);
   useEffect(()=>{setDrawer(false);},[location]);
   useEffect(()=>{if(account.isSuccess&&!user)navigate('/login?next='+encodeURIComponent(location.pathname+location.search),{replace:true});},[account.isSuccess,user,location,navigate]);
   if(account.error)return <div className="container content-page"><Fault error={account.error} retry={account.refetch}/></div>;
@@ -128,7 +141,10 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
     {drawer&&<button type="button" className="drawer-scrim" aria-label="Close sidebar" onClick={()=>setDrawer(false)}/>}
     <aside className={'sidebar '+(drawer?'shown':'')}><Brand light/><div className="sidebar-label">{role==='admin'?'Administration':dashboardLabel[role]}</div><nav aria-label={role+' navigation'}>
-      {nav.map(([label,path,Icon])=><NavLink key={path} to={path.startsWith('/')?path:'/'+role+'/'+path}><Icon size={18}/>{label}</NavLink>)}
+      {nav.map(([label,path,Icon])=><NavLink key={path} to={path.startsWith('/')?path:'/'+role+'/'+path}
+        onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
+        <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
+      </NavLink>)}
     </nav><button className="sidebar-logout" onClick={logout} disabled={busy}><LogOut size={18}/>Logout</button></aside>
     <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/><span className="avatar">{initials(user.fullName)}</span><strong className="dash-name">{user.fullName}</strong></div></header>
     <main id="dashboard-main" className="dash-content">{error!=null&&<Fault error={error}/>}<Outlet/></main></div>

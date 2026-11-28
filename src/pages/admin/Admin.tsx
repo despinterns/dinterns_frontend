@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAction,useData} from '../../api/client';
+import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,useDebounced,value} from '../../components/ui';
 import {day,rupees,type Domain,type Page,type Row} from '../../types';
@@ -33,6 +34,7 @@ const sections={
     ['Domain',r=>r.domainName],['Code',r=>r.domainCode],['Category',r=>r.category],['Duration',()=> '1 month'],['Tasks',r=>r.totalTasks],['Minimum',r=>r.minimumRequiredTasks],['Version',r=>r.version],['Status',badge('status')],
   ]},
   reviews:{title:'Reviews',path:'/reviews',description:'Moderate student reviews while keeping certificate access independent.',status:['pending','approved','hidden','removed'],columns:[
+    ['Review type',r=>r.kind==='program'?'Program':'Site'],
     ['Student',r=>r.displayName],['Domain',r=>r.domainName],['Rating',r=>r.rating+' / 5'],['Review',r=><span className="table-excerpt">{r.text}</span>],['Submitted',dateColumn('createdAt')],['Consent',r=>r.consent?'Yes':'No'],['Moderation',badge('moderation')],
   ]},
   support:{title:'Help & Support Requests',path:'/support/tickets',description:'Reply to students and manage request status and priority.',status:ticketStatuses,columns:[
@@ -95,6 +97,9 @@ export function AdminList({section}:{section:Section}){
         {section==='certificates'&&<select aria-label="Certificate type" value={kind} onChange={event=>update(setKind,event.target.value)}>
           <option value="">All certificate types</option>
           {Object.entries(certificateKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select>}
+        {section==='reviews'&&<select aria-label="Review type" value={kind} onChange={event=>update(setKind,event.target.value)}>
+          <option value="">All review types</option><option value="site">Site reviews</option><option value="program">Program reviews</option>
         </select>}
         {(section==='applications'||section==='submissions')&&<select aria-label="Domain" value={domain} onChange={event=>update(setDomain,event.target.value)}><option value="">All domains</option>{activeDomains.data?.map(item=><option key={item._id} value={item._id}>{item.domainName}</option>)}</select>}
         {section==='support'&&<select aria-label="Category" value={category} onChange={event=>update(setCategory,event.target.value)}><option value="">All categories</option>{supportCategories.map(item=><option key={item}>{item}</option>)}</select>}
@@ -303,13 +308,14 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
 }
 export function AdminSettings(){
   const query=useData<Row>('/admin/settings'),action=useAction(['/admin/settings','/settings/public','/reviews/public','/coordinator']);
-  return <><PageHeading title="Settings">Manage public review visibility, referral rewards and document settings.</PageHeading>
+  return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),referralRewardPaise:Math.round(Number(value(data,'referralReward'))*100)}});}}>
+    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews')}});}}>
       <Field label="Authorized Signatory Designation"><input name="signatory" required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
       <Field label="Application Review Timing (optional)"><input name="reviewTime" maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
-      <Field label="Coordinator reward per qualifying referral (₹)"><input name="referralReward" type="number" min="0" max="1000000" step="0.01" required defaultValue={(query.data.referralRewardPaise??1000)/100}/></Field>
-      <label className="checkbox"><input type="checkbox" name="showPublicReviews" defaultChecked={query.data.showPublicReviews!==false}/>Show Public Reviews</label>
+      <label className="checkbox"><input type="checkbox" name="showPublicReviews" defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
+      <label className="checkbox"><input type="checkbox" name="showProgramReviews" defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
       {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}<Button type="submit" busy={action.isPending}>Save Settings</Button></form></section>}
+    <CommissionSettingsPanel/>
   </>;
 }

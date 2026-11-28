@@ -10,6 +10,7 @@ import {rules} from '../public/Resources';
 import {openCheckout,type CheckoutOrder} from '../../api/checkout';
 import {PayuConfirmation,usePayuConfirmation} from '../../components/PayuConfirmation';
 import {CertificateCheckout} from '../../components/CertificateCheckout';
+import {ReviewDialog} from '../../components/ReviewDialog';
 
 function Step({title,state,children}:{title:string;state:'done'|'current'|'locked';children?:ReactNode}){
   return <li className={'timeline-step '+state}><span className="step-symbol">{state==='done'?<Check size={17}/>:state==='current'?<Clock3 size={17}/>:<LockKeyhole size={15}/>}</span><div><h3>{title}</h3>{children}</div></li>;
@@ -214,9 +215,16 @@ export default function Track(){
       {canPay&&<Step title="Certificate Unlocking Payment" state="current">
         <p>Your internship projects were approved. Complete your existing certificate checkout.</p>{checkoutControls(false)}
       </Step>}
-      <Step title="Student Review" state={row.reviewSubmitted||row.reviewAssistance?'done':row.internshipStatus==='Review Pending'&&paid?'current':'locked'}>
-        {row.internshipStatus==='Review Pending'&&paid&&<><p>Tell us about your experience. Every rating is eligible, and publication is optional.</p><div className="actions"><Button onClick={()=>show('review')}>Submit Review</Button><Link className="btn secondary" to={'/student/support?new=1&enrollment='+row._id}>Get Review Assistance</Link></div></>}
-        {row.reviewSubmitted&&<p>Review submitted.</p>}{row.reviewAssistance&&<p>Support-assisted document access approved.</p>}
+      <Step title="Site Review" state={row.siteReviewSubmitted||row.reviewSubmitted||row.reviewAssistance?'done':row.internshipStatus==='Review Pending'&&paid?'current':'locked'}>
+        {row.siteReviewSubmitted?<p>Your DInterns site review is saved.</p>:row.internshipStatus==='Review Pending'&&paid&&
+          <Button onClick={()=>show('review')}>Write Site Review</Button>}
+      </Step>
+      <Step title="Program Review" state={row.reviewSubmitted||row.reviewAssistance?'done':row.internshipStatus==='Review Pending'&&paid&&row.siteReviewSubmitted?'current':'locked'}>
+        {row.internshipStatus==='Review Pending'&&paid&&<div className="actions">
+          {row.siteReviewSubmitted&&<Button onClick={()=>show('review')}>Review {row.domainName}</Button>}
+          <Link className="btn secondary" to={'/student/support?new=1&enrollment='+row._id}>Get Review Assistance</Link>
+        </div>}
+        {row.reviewSubmitted&&<p>Internship review saved.</p>}{row.reviewAssistance&&<p>Support-assisted document access approved.</p>}
       </Step>
       <Step title="Completion Certificate" state={cert?'done':row.certificate?.status==='revoked'?'current':'locked'}>
         {cert&&<div className="actions"><Button disabled={Boolean(busy)} busy={busy==='certificate'} onClick={()=>document('certificate')}><Download size={17}/>Download Certificate</Button><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='certificatepreview'} onClick={()=>document('certificate',true)}><Eye size={17}/>View Certificate</Button>
@@ -309,11 +317,8 @@ export default function Track(){
         {settings.data&&!settings.data.paymentsConfigured&&<p className="info">Certificate checkout is unavailable. Try again later.</p>}
       </form>
     </Modal>}
-    {modal==='review'&&<Modal title="Review Your Internship" close={()=>setModal(null)}><form className="form-stack" onSubmit={event=>{
-      const form=formData(event);action.mutate({path:base+'/review',body:{rating:Number(value(form,'rating')),text:value(form,'text'),experience:value(form,'experience'),suggestions:value(form,'suggestions'),consent:form.has('consent')}},{onSuccess:saved});
-    }}><Field label="Star rating"><select name="rating" required defaultValue=""><option value="" disabled>Select a rating</option>{[1,2,3,4,5].map(star=><option key={star} value={star}>{star} {star===1?'star':'stars'}</option>)}</select></Field>
-      <Field label="Written review"><textarea name="text" minLength={5} maxLength={2000} required/></Field><Field label="Internship experience"><textarea name="experience" minLength={3} maxLength={2000} required/></Field><Field label="Suggestions (optional)"><textarea name="suggestions" maxLength={2000}/></Field>
-      <label className="checkbox"><input name="consent" type="checkbox"/>I agree to public display of my name, rating and written review.</label>
-      {action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Submit Review</Button></form></Modal>}
+    {modal==='review'&&row.internshipStatus==='Review Pending'&&<ReviewDialog
+      program={row.siteReviewSubmitted?row.domainName:undefined} path={row.siteReviewSubmitted?base+'/review':'/student/site-review'}
+      close={()=>setModal(null)} onSaved={saved}/>}
   </div>;
 }

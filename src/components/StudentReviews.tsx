@@ -6,8 +6,8 @@ import {get} from '../api/client';
 import {day,initials,type PublicReview,type ReviewPage} from '../types';
 import {Empty,Fault} from './ui';
 
-async function loadReviews(signal:AbortSignal){
-  const path='/reviews/public?limit=50';
+async function loadReviews(kind:'site'|'program',signal:AbortSignal){
+  const path='/reviews/public?limit=50&kind='+kind;
   const first=await get<ReviewPage>(path,signal);
   const items=new Map(first.items.map(review=>[review._id,review]));
   const pages=Math.min(1000,Math.ceil(first.total/first.limit));
@@ -19,16 +19,16 @@ async function loadReviews(signal:AbortSignal){
   return {...first,items:[...items.values()]};
 }
 
-function ReviewCard({review,duplicate=false}:{review:PublicReview;duplicate?:boolean}){
+function ReviewCard({review,program,duplicate=false}:{review:PublicReview;program:boolean;duplicate?:boolean}){
   return <article className="panel review-card" aria-hidden={duplicate||undefined}>
     <div className="review-author"><span className="avatar" aria-hidden="true">{initials(review.displayName)}</span><div><strong>{review.displayName}</strong><small>{review.domainName}</small></div></div>
     <div className="stars" role="img" aria-label={review.rating+' out of 5 stars'}>{Array.from({length:5},(_,index)=><Star aria-hidden="true" key={index} size={17} fill={review.rating>index?'currentColor':'none'}/>)}</div>
     <p>{review.text}</p>
-    <div className="review-footer"><time dateTime={review.createdAt}>{day(review.createdAt)}</time>{review.verified&&<span><Check size={16}/>Verified Intern</span>}</div>
+    <div className="review-footer"><time dateTime={review.createdAt}>{day(review.createdAt)}</time>{review.verified&&<span><Check size={16}/>{program?'Verified Intern':'Verified Student'}</span>}</div>
   </article>;
 }
 
-function ReviewCarousel({items}:{items:PublicReview[]}){
+function ReviewCarousel({items,program}:{items:PublicReview[];program:boolean}){
   const reducedMotion=useReducedMotion();
   const [paused,setPaused]=useState(false);
   const [interacting,setInteracting]=useState(false);
@@ -56,7 +56,8 @@ function ReviewCarousel({items}:{items:PublicReview[]}){
       if(!viewport)return;
       if(width>0&&previousTime!==undefined){
         if(viewport.scrollLeft!==lastScroll)position=viewport.scrollLeft;
-        position=(position+Math.min(time-previousTime,50)*0.028)%width;
+        const delta=Math.min(time-previousTime,50)*0.028*(program?1:-1);
+        position=((position+delta)%width+width)%width;
         viewport.scrollLeft=position;
         lastScroll=viewport.scrollLeft;
       }
@@ -75,7 +76,7 @@ function ReviewCarousel({items}:{items:PublicReview[]}){
       resize.disconnect();
       cancelAnimationFrame(frame);
     };
-  },[playing]);
+  },[playing,program]);
 
   return <>
     {loops&&<div className="review-controls">
@@ -90,27 +91,28 @@ function ReviewCarousel({items}:{items:PublicReview[]}){
       onFocus={event=>{if(event.currentTarget.matches(':focus-visible'))setPaused(true);}}>
       <div className="review-track">
         <div className="review-group" ref={groupRef}>
-          {cards.map((review,index)=><ReviewCard key={index<items.length?review._id:'repeat-'+index} review={review} duplicate={index>=items.length}/>)}
+          {cards.map((review,index)=><ReviewCard key={index<items.length?review._id:'repeat-'+index} review={review} program={program} duplicate={index>=items.length}/>)}
         </div>
         {loops&&<div className="review-group" aria-hidden="true">
-          {cards.map((review,index)=><ReviewCard key={index} review={review}/>)}
+          {cards.map((review,index)=><ReviewCard key={index} review={review} program={program}/>)}
         </div>}
       </div>
     </div>
   </>;
 }
 
-export function StudentReviews(){
-  const reviews=useQuery({queryKey:['/reviews/public'],queryFn:({signal})=>loadReviews(signal),refetchInterval:15000});
+export function StudentReviews({kind='site'}:{kind?:'site'|'program'}){
+  const key='student-reviews-'+kind,program=kind==='program';
+  const reviews=useQuery({queryKey:['/reviews/public',kind],queryFn:({signal})=>loadReviews(kind,signal),refetchInterval:15000});
   const data=reviews.data;
   if(!data?.visible)return null;
 
-  return <section className="section container" aria-labelledby="student-reviews-title">
+  return <section className="section container" aria-labelledby={key}>
     <div className="section-title section-row">
-      <div><h2 id="student-reviews-title">Student Reviews</h2><p>Hear from students who completed their internships.</p></div>
+      <div><h2 id={key}>{program?'Program Reviews':'Site Reviews'}</h2><p>{program?'Hear about students’ experiences in each internship domain.':'See what students say about using DInterns.'}</p></div>
       {data.total>0&&<div className="rating-summary"><Star aria-hidden="true" fill="currentColor" size={20}/><strong>{data.average.toFixed(1)}</strong><span>· {data.total} {data.total===1?'review':'reviews'}</span></div>}
     </div>
     {reviews.error&&<Fault error={reviews.error} retry={reviews.refetch}/>}
-    {data.items.length>0?<ReviewCarousel items={data.items}/>:<Empty title="No published reviews yet">Student reviews will appear here when approved for publication.</Empty>}
+    {data.items.length>0?<ReviewCarousel items={data.items} program={program}/>:<Empty title="No published reviews yet"/>}
   </section>;
 }

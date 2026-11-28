@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {ChevronDown,Menu,X,MapPin,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
@@ -7,6 +7,7 @@ import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
 import {Brand,Fault,Loader} from './ui';
 import {Notifications} from './Notifications';
+import {PageErrorBoundary} from './PageErrorBoundary';
 
 const internshipLinks=[['Apply Internship','/internships'],['Verify Certificate','/verify-certificate'],['Internship Documents','/documents']];
 const legalLinks=[['Terms & Conditions','/terms'],['Privacy Policy','/privacy'],['College Coordinator Policy','/coordinator-policy']];
@@ -96,7 +97,7 @@ export function PublicLayout(){
       </div>
       <AnimatePresence>{expanded&&<motion.nav aria-label="Mobile navigation" className="mobile-nav" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}><NavItems/>{user?<Link to={'/'+user.role}>Dashboard</Link>:<div className="actions"><Link className="btn secondary" to={'/login'+authSuffix}>Login</Link><Link className="btn primary" to={'/signup'+authSuffix}>Sign Up</Link></div>}</motion.nav>}</AnimatePresence>
     </motion.header>{error!=null&&<Fault error={error}/>}</div>
-    <main id="main"><Outlet/></main><Footer/>
+    <main id="main"><PageErrorBoundary key={location.pathname}><Outlet/></PageErrorBoundary></main><Footer/>
   </>;
 }
 const footerGroups=[
@@ -118,6 +119,13 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
   const [drawer,setDrawer]=useState(false);
   const {error,busy,logout}=useLogout();
   const user=account.data;
+  const canAccess=Boolean(user&&(user.role===role||(role==='student'&&user.role==='coordinator')));
+  useEffect(()=>{
+    if(!canAccess)return;
+    // These bundles contain several sidebar destinations. Start loading them while the current page is open.
+    if(role==='admin')void import('../pages/admin/Admin').catch(()=>{});
+    if(role==='student')void import('../pages/student/Student').catch(()=>{});
+  },[canAccess,role]);
   const activity=useData<{through:string;sections:Record<string,boolean>}>('/admin/activity',role==='admin'&&user?.role==='admin',30000);
   const seen=useAction(['/admin/activity']);
   const lastOpened=useRef('');
@@ -135,7 +143,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
   useEffect(()=>{if(account.isSuccess&&!user)navigate('/login?next='+encodeURIComponent(location.pathname+location.search),{replace:true});},[account.isSuccess,user,location,navigate]);
   if(account.error)return <div className="container content-page"><Fault error={account.error} retry={account.refetch}/></div>;
   if(account.isPending||!user)return <Loader/>;
-  if(user.role!==role&&!(role==='student'&&user.role==='coordinator'))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to={'/'+user.role}>Go to your dashboard</Link></div>;
+  if(!canAccess)return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to={'/'+user.role}>Go to your dashboard</Link></div>;
   const nav=role==='admin'?adminNav:role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
   return <div className="dashboard">
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
@@ -148,6 +156,11 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
       <NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>
     </nav><button className="sidebar-logout" onClick={logout} disabled={busy}><LogOut size={18}/>Logout</button></aside>
     <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/><span className="avatar">{initials(user.fullName)}</span><strong className="dash-name">{user.fullName}</strong></div></header>
-    <main id="dashboard-main" className="dash-content">{error!=null&&<Fault error={error}/>}<Outlet/></main></div>
+    <main id="dashboard-main" className="dash-content">
+      {error!=null&&<Fault error={error}/>}
+      <PageErrorBoundary key={location.pathname}>
+        <Suspense fallback={<Loader text="Loading page…"/>}><Outlet/></Suspense>
+      </PageErrorBoundary>
+    </main></div>
   </div>;
 }

@@ -205,8 +205,15 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   const [confirmEmail,setConfirmEmail]=useState(''),[confirmInternshipId,setConfirmInternshipId]=useState('');
   const [mode,setMode]=useState(''),[decision,setDecision]=useState(''),[error,setError]=useState<unknown>(null),[pdfBusy,setPdfBusy]=useState(false);
   const row=q.data;
+  const internshipId=section==='applications'?row?.studentInternshipId:row?.enrollment?.studentInternshipId;
+  const deletingApplication=section==='applications';
   function doAction(sub:string,body?:unknown,method='POST'){action.mutate({path:path+sub,method,body},{onSuccess:()=>setMode('')});}
   function change(value:string){action.reset();setMode(value);}
+  function confirmInternshipDeletion(){
+    deletion.reset();
+    setConfirmInternshipId('');
+    change('delete-internship');
+  }
   const title={applications:'Application Details',submissions:'Submission Details',users:'Account Details',payments:'Transaction Details',certificates:'Certificate Details'}[section];
   let content:ReactNode=null;
   if(row&&section==='applications'){
@@ -215,7 +222,8 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
       <div className="actions">{row.applicationStatus==='pending'&&<><Button onClick={()=>change('approve')}>Approve</Button><Button variant="danger" onClick={()=>change('reject')}>Reject</Button><Button variant="secondary" onClick={()=>change('clarification')}>Request Clarification</Button></>}
       {['Rules Acceptance Pending','Internship In Progress','Revision Required'].includes(row.internshipStatus)&&<Button variant="secondary" onClick={()=>change('linkedin-alternative')}>Approve LinkedIn Alternative</Button>}
       {row.internshipStatus==='Review Pending'&&<Button variant="secondary" onClick={()=>change('review-assistance')}>Support-Assisted Certificate Access</Button>}
-      <Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button></div>
+      <Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
+      {row.applicationStatus==='rejected'&&internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Application</Button>}</div>
       {mode==='approve'&&<div className="info">The internship runs for one month from the student’s application date.<Button busy={action.isPending} onClick={()=>doAction('/approve',{})}>Confirm Approval</Button></div>}
       {['reject','linkedin-alternative','review-assistance'].includes(mode)&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/'+mode,mode==='linkedin-alternative'?{instructions:value(form,'reason')}:{reason:value(form,'reason'),...(mode==='reject'?{reapply:form.has('reapply')}:{})});}}>
       <Field label={mode==='linkedin-alternative'?'Alternative submission instructions':'Reason'}><textarea name="reason" required minLength={mode==='reject'?3:5} maxLength={mode==='reject'?2000:1000}/></Field>
@@ -242,19 +250,8 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
       const form=formData(event);doAction('/performance',{performance:value(form,'performance')},'PATCH');
     }}><PerformanceField/><Button type="submit" busy={action.isPending}>Save Performance</Button></form>}
     <div className="actions"><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
-      {enrollment?.studentInternshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={()=>{deletion.reset();setConfirmInternshipId('');change('delete-internship');}}>Delete Internship and Submissions</Button>}
+      {internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Internship and Submissions</Button>}
     </div>
-    {mode==='delete-internship'&&<form className="form-stack" onSubmit={event=>{
-      event.preventDefault();
-      deletion.mutate({path,method:'DELETE',body:{confirmInternshipId}},{onSuccess:()=>{toast('Internship and submissions deleted.');close();}});
-    }}>
-      <p>This permanently deletes the internship application, all submission versions and decisions, and any offer letter or certificate issued for <strong>{enrollment?.studentInternshipId}</strong>. The student account and real payment records are kept for support and reconciliation.</p>
-      <Field label="Type the internship ID to confirm"><input required autoComplete="off" value={confirmInternshipId} onChange={event=>setConfirmInternshipId(event.target.value)}/></Field>
-      {deletion.error&&<Fault error={deletion.error}/>}
-      <div className="actions"><Button type="submit" variant="danger" busy={deletion.isPending}
-        disabled={confirmInternshipId.trim().toUpperCase()!==enrollment?.studentInternshipId}>Permanently Delete Internship</Button>
-        <Button type="button" variant="secondary" disabled={deletion.isPending} onClick={()=>change('')}>Cancel</Button></div>
-    </form>}
     <details><summary>Submission history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.createdAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>;
   }
   if(row&&section==='users')content=<><Details entries={[[ 'Full name',row.fullName],['Email',row.email],['Mobile',row.mobileNumber],['Role',row.role],['Registered',day(row.createdAt)],['Status',<Badge>{row.accountStatus}</Badge>]]}/>
@@ -317,7 +314,23 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
   }
   if(row&&(mode==='message'||mode==='clarification'))return <MessageComposer userId={row.userId??row._id} enrollmentId={section==='applications'?row._id:row.enrollmentId} clarification={mode==='clarification'} close={()=>setMode('')}/>;
-  return <Modal title={title} close={close}>{q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}<div className="form-stack">{content}{action.error&&<Fault error={action.error}/>}{error!=null&&<Fault error={error}/>}</div></Modal>;
+  return <Modal title={title} close={close}>{q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}<div className="form-stack">{content}
+    {mode==='delete-internship'&&internshipId&&<form className="form-stack" onSubmit={event=>{
+      event.preventDefault();
+      deletion.mutate({path,method:'DELETE',body:{confirmInternshipId}},{onSuccess:()=>{
+        toast(deletingApplication?'Rejected application deleted.':'Internship and submissions deleted.');
+        close();
+      }});
+    }}>
+      <p>{deletingApplication?<>This permanently deletes the rejected application and its related records for <strong>{internshipId}</strong>. The student account is kept.</>:
+        <>This permanently deletes the internship application, all submission versions and decisions, and any offer letter or certificate issued for <strong>{internshipId}</strong>. The student account and real payment records are kept for support and reconciliation.</>}</p>
+      <Field label="Type the internship ID to confirm"><input required autoComplete="off" value={confirmInternshipId} onChange={event=>setConfirmInternshipId(event.target.value)}/></Field>
+      {deletion.error&&<Fault error={deletion.error}/>}
+      <div className="actions"><Button type="submit" variant="danger" busy={deletion.isPending}
+        disabled={confirmInternshipId.trim().toUpperCase()!==internshipId}>{deletingApplication?'Permanently Delete Application':'Permanently Delete Internship'}</Button>
+        <Button type="button" variant="secondary" disabled={deletion.isPending} onClick={()=>change('')}>Cancel</Button></div>
+    </form>}
+    {action.error&&<Fault error={action.error}/>}{error!=null&&<Fault error={error}/>}</div></Modal>;
 }
 export function AdminSettings(){
   const query=useData<Row>('/admin/settings'),action=useAction(['/admin/settings','/settings/public','/reviews/public','/coordinator']);

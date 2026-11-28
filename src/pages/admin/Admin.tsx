@@ -4,7 +4,7 @@ import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
-import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,useDebounced,value} from '../../components/ui';
+import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../../components/ui';
 import {day,rupees,type Domain,type Page,type Row} from '../../types';
 
 type Column=[string,(row:Row)=>ReactNode];
@@ -201,8 +201,8 @@ type DetailSection='applications'|'submissions'|'users'|'payments'|'certificates
 function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:()=>void}){
   const path='/admin'+sections[section].path+'/'+id;
   const q=useData<Row>(path),action=useAction(['/admin'+sections[section].path,'/admin/dashboard']);
-  const deletion=useAction(['/admin','/reviews/public']);
-  const [confirmEmail,setConfirmEmail]=useState('');
+  const deletion=useAction(['/admin','/reviews/public','/student']);
+  const [confirmEmail,setConfirmEmail]=useState(''),[confirmInternshipId,setConfirmInternshipId]=useState('');
   const [mode,setMode]=useState(''),[decision,setDecision]=useState(''),[error,setError]=useState<unknown>(null),[pdfBusy,setPdfBusy]=useState(false);
   const row=q.data;
   function doAction(sub:string,body?:unknown,method='POST'){action.mutate({path:path+sub,method,body},{onSuccess:()=>setMode('')});}
@@ -241,7 +241,20 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {row.status==='approved'&&!['Good','Excellent'].includes(row.performance)&&<form className="form-stack" onSubmit={event=>{
       const form=formData(event);doAction('/performance',{performance:value(form,'performance')},'PATCH');
     }}><PerformanceField/><Button type="submit" busy={action.isPending}>Save Performance</Button></form>}
-    <div className="actions"><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button></div>
+    <div className="actions"><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
+      {enrollment?.studentInternshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={()=>{deletion.reset();setConfirmInternshipId('');change('delete-internship');}}>Delete Internship and Submissions</Button>}
+    </div>
+    {mode==='delete-internship'&&<form className="form-stack" onSubmit={event=>{
+      event.preventDefault();
+      deletion.mutate({path,method:'DELETE',body:{confirmInternshipId}},{onSuccess:()=>{toast('Internship and submissions deleted.');close();}});
+    }}>
+      <p>This permanently deletes the internship application, all submission versions and decisions, and any offer letter or certificate issued for <strong>{enrollment?.studentInternshipId}</strong>. The student account and real payment records are kept for support and reconciliation.</p>
+      <Field label="Type the internship ID to confirm"><input required autoComplete="off" value={confirmInternshipId} onChange={event=>setConfirmInternshipId(event.target.value)}/></Field>
+      {deletion.error&&<Fault error={deletion.error}/>}
+      <div className="actions"><Button type="submit" variant="danger" busy={deletion.isPending}
+        disabled={confirmInternshipId.trim().toUpperCase()!==enrollment?.studentInternshipId}>Permanently Delete Internship</Button>
+        <Button type="button" variant="secondary" disabled={deletion.isPending} onClick={()=>change('')}>Cancel</Button></div>
+    </form>}
     <details><summary>Submission history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.createdAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>;
   }
   if(row&&section==='users')content=<><Details entries={[[ 'Full name',row.fullName],['Email',row.email],['Mobile',row.mobileNumber],['Role',row.role],['Registered',day(row.createdAt)],['Status',<Badge>{row.accountStatus}</Badge>]]}/>

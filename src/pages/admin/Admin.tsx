@@ -22,7 +22,7 @@ const paymentDate=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:
 const paymentStatus=(row:Row)=>row.status==='needs_review'?<Badge kind="review">Paid · needs review</Badge>:badge('status')(row);
 const sections={
   applications:{title:'Review Internship Applications',path:'/applications',description:'Review student profiles and decide which applications advance.',status:['pending','approved','rejected'],columns:[
-    ['Student',r=>r.applicationDetails.fullName],['Internship ID',r=>r.studentInternshipId],['Mobile',r=>r.applicationDetails.mobileNumber],['Email',r=>r.applicationDetails.email],['College',r=>r.applicationDetails.college],['Course',r=>r.applicationDetails.course],['Year',r=>r.applicationDetails.courseYear],['Domain',r=>r.domainName],['Applied',dateColumn('applicationDate')],['Status',badge('applicationStatus')],
+    ['Student',r=>r.applicationDetails.fullName],['Domain',r=>r.domainName],['Progress',r=><Badge>{r.progressLabel??r.internshipStatus}</Badge>],['Status',badge('applicationStatus')],['Applied',dateColumn('applicationDate')],['Internship ID',r=>r.studentInternshipId],['Mobile',r=>r.applicationDetails.mobileNumber],['Email',r=>r.applicationDetails.email],['College',r=>r.applicationDetails.college],['Course',r=>r.applicationDetails.course],['Year',r=>r.applicationDetails.courseYear],
   ]},
   submissions:{title:'Task Submission Applications',path:'/submissions',description:'Evaluate submitted projects, record feedback and request revisions.',status:['pending','approved','revision','rejected'],columns:[
     ['Student',r=>r.enrollment?.applicationDetails.fullName],['Certificate name',r=>r.certificateName],['Internship ID',r=>r.enrollment?.studentInternshipId],['Domain',r=>r.enrollment?.domainName],['Tasks',r=>r.taskLinks.length],['Paid',r=>r.paymentReceipt?rupees(r.paymentReceipt.amountInPaise):'—'],['Discount',r=>r.paymentReceipt?rupees(r.paymentReceipt.discountInPaise):'—'],['Submitted',dateColumn('submittedAt')],['Status',badge('status')],
@@ -55,10 +55,28 @@ const iso=(date?:string)=>date?.slice(0,10)||'';
 function Details({entries}:{entries:[string,ReactNode][]}){
   return <dl className="details">{entries.map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val??'—'}</dd></div>)}</dl>;
 }
+type OverviewCard={id:string;label:string;value:number;canView:boolean};
+type OverviewRecord={id:string;title:string;subtitle?:string;status?:string;date?:string;href:string;amountInPaise?:number;rating?:number};
+function OverviewDetails({card,mode,close}:{card:OverviewCard;mode:'live'|'test';close:()=>void}){
+  const query=useData<OverviewRecord[]>('/admin/dashboard/'+card.id+'?paymentMode='+mode);
+  return <Modal side title={card.label} close={close}>
+    {query.isPending&&<Loader text="Loading recent records…"/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
+    {query.data?.length===0&&<Empty title="No matching records"/>}
+    {Boolean(query.data?.length)&&<><p>Showing the {query.data!.length} most recent records.</p>
+      <ul className="overview-records">{query.data!.map(row=><li className="overview-record" key={row.id}>
+        <div className="actions"><strong>{row.title}</strong>{row.amountInPaise!==undefined&&<strong>{rupees(row.amountInPaise)}</strong>}{row.rating!==undefined&&<strong>{row.rating} / 5</strong>}</div>
+        {row.subtitle&&<p>{row.subtitle}</p>}
+        <div className="actions">{row.status&&<Badge>{row.status}</Badge>}{row.date&&<time dateTime={row.date}>{day(row.date)}</time>}</div>
+        <div><Link className="btn ghost" to={row.href}>View {row.href==='/admin/reviews'?'reviews':'details'}</Link></div>
+      </li>)}</ul>
+    </>}
+  </Modal>;
+}
 export function AdminOverview(){
   const [testMode,setTestMode]=useState(false);
+  const [selected,setSelected]=useState<OverviewCard|null>(null);
   const paymentMode=testMode?'test':'live';
-  const q=useData<{paymentMode:'live'|'test';stats:{label:string;value:number}[];charts:Record<string,{_id:string;value:number}[]>}>('/admin/dashboard?paymentMode='+paymentMode,true,30000);
+  const q=useData<{paymentMode:'live'|'test';stats:OverviewCard[];charts:Record<string,{_id:string;value:number}[]>}>('/admin/dashboard?paymentMode='+paymentMode,true,30000);
   const dashboard=q.data?.paymentMode===paymentMode?q.data:undefined;
   return <><PageHeading title="Admin Overview">Monitor programme activity, payments and support requests.</PageHeading>
     <div className="actions inbox-actions">
@@ -68,9 +86,16 @@ export function AdminOverview(){
     </div>
     {q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}
     {q.data&&!dashboard&&<div className="info" role="status">Payment reporting is updating. Refresh in a moment.</div>}
-    {dashboard&&<><div className="stat-grid">{dashboard.stats.map(({label,value})=><article className="panel stat" key={label}><span className="icon-tile"><ChartNoAxesColumnIncreasing size={19}/></span><strong>{label==='Certificate revenue'?rupees(Math.round(value*100)):Number(value).toLocaleString('en-IN',{maximumFractionDigits:1})}</strong><span>{testMode&&label==='Certificate revenue'?'Test payment value':label}</span></article>)}</div>
+    {dashboard&&<><div className="stat-grid">{dashboard.stats.map(card=>{
+      const revenue=card.id==='revenue';
+      const label=testMode&&revenue?'Test payment value':card.label;
+      const content=<><span className="icon-tile"><ChartNoAxesColumnIncreasing size={19} aria-hidden="true"/></span><strong>{revenue?rupees(Math.round(card.value*100)):Number(card.value).toLocaleString('en-IN',{maximumFractionDigits:1})}</strong><span>{label}</span></>;
+      return card.canView?<button type="button" className="panel stat stat-button" key={card.label} aria-haspopup="dialog" onClick={()=>setSelected({...card,label})}>{content}</button>
+        :<article className="panel stat" key={card.label}>{content}</article>;
+    })}</div>
       <div className="two-grid chart-grid">{Object.entries(dashboard.charts).map(([title,items])=><section className="panel chart" key={title}><h2>{testMode&&title==='Monthly revenue (₹)'?'Monthly test payments (₹)':title}</h2>{items.length?<div className="chart-series">{items.map(item=><div className="bar-row" key={item._id}><span>{item._id}</span><div className="bar-track"><div className="bar-fill" style={{width:(100*item.value/Math.max(1,...items.map(row=>row.value)))+'%'}}/></div><strong>{item.value.toLocaleString('en-IN')}</strong></div>)}</div>:<p>No records yet.</p>}</section>)}</div>
     </>}
+    {selected&&<OverviewDetails card={selected} mode={paymentMode} close={()=>setSelected(null)}/>}
   </>;
 }
 export function AdminList({section}:{section:Section}){
@@ -78,10 +103,11 @@ export function AdminList({section}:{section:Section}){
   const defaultStatus=section==='payments'?'successful':'';
   const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(defaultStatus),[sort,setSort]=useState('newest'),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
   const [kind,setKind]=useState(''),[paymentMode,setPaymentMode]=useState('');
+  const [progress,setProgress]=useState('');
   const q=useDebounced(search),record=params.get('record'),creating=params.get('new')==='1';
   const args=new URLSearchParams({page:String(page),q,status,sort});
-  for(const [name,val] of Object.entries({from,to,domain,category,kind,paymentMode}))if(val)args.set(name,val);
-  const list=useData<Page>('/admin'+config.path+'?'+args);
+  for(const [name,val] of Object.entries({from,to,domain,category,kind,paymentMode,progress}))if(val)args.set(name,val);
+  const list=useData<Page&{progressOptions?:{key:string;label:string;count:number}[]}>('/admin'+config.path+'?'+args);
   const activeDomains=useData<Domain[]>('/admin/domain-options',section==='applications'||section==='submissions');
   function update(setter:(value:string)=>void,val:string){setter(val);setPage(1);}
   const close=()=>setParams({});
@@ -90,6 +116,11 @@ export function AdminList({section}:{section:Section}){
     <div className="panel admin-list">
       <div className="filter-bar"><label className="search-field"><Search size={19}/><input type="search" aria-label="Search records" placeholder="Search records…" value={search} onChange={event=>update(setSearch,event.target.value)}/></label>
         <select aria-label="Status" value={status} onChange={event=>update(setStatus,event.target.value)}><option value="">All statuses</option>{config.status.map(item=><option key={item} value={item}>{item==='successful'?'Successful payments':item==='needs_review'?'Paid · needs review':item}</option>)}</select>
+        {section==='applications'&&<select aria-label="Internship progress" value={progress} disabled={!list.data?.progressOptions} onChange={event=>update(setProgress,event.target.value)}>
+          <option value="">All progress stages</option>
+          {progress&&!list.data&&<option value={progress}>Loading progress…</option>}
+          {list.data?.progressOptions?.map(item=><option key={item.key} value={item.key}>{item.label} ({item.count})</option>)}
+        </select>}
         {section==='payments'&&<>
           <select aria-label="Payment purpose" value={kind} onChange={event=>update(setKind,event.target.value)}><option value="">All payment purposes</option>{Object.entries(paymentKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
           <select aria-label="Payment mode" value={paymentMode} onChange={event=>update(setPaymentMode,event.target.value)}><option value="">Live and test</option><option value="live">Live only</option><option value="test">Test only</option></select>
@@ -105,8 +136,13 @@ export function AdminList({section}:{section:Section}){
         {section==='support'&&<select aria-label="Category" value={category} onChange={event=>update(setCategory,event.target.value)}><option value="">All categories</option>{supportCategories.map(item=><option key={item}>{item}</option>)}</select>}
         {['applications','payments','certificates'].includes(section)&&<div className="date-filters"><label>From <input type="date" value={from} max={to||undefined} onChange={event=>update(setFrom,event.target.value)}/></label><label>To <input type="date" value={to} min={from||undefined} onChange={event=>update(setTo,event.target.value)}/></label></div>}
         <select aria-label="Sort" value={sort} onChange={event=>update(setSort,event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort('newest');setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setPage(1);}}>Clear Filters</Button>
+        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort('newest');setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setProgress('');setPage(1);}}>Clear Filters</Button>
       </div>
+      {section==='applications'&&list.data&&<div className="actions inbox-actions">
+        {list.data.progressOptions?.filter(item=>['payment-pending','tasks-due'].includes(item.key)).map(item=><Button key={item.key} variant={progress===item.key?'primary':'secondary'}
+          aria-pressed={progress===item.key} onClick={()=>update(setProgress,progress===item.key?'':item.key)}>{item.label} ({item.count})</Button>)}
+        <span>{list.data.total.toLocaleString('en-IN')} matching {list.data.total===1?'application':'applications'}</span>
+      </div>}
       {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
       {list.data?.total===0&&<Empty title="No matching records"/>}
       {Boolean(list.data?.items.length)&&<div className="table-scroll" tabIndex={0} aria-label={config.title+' table'}><table><thead><tr>{config.columns.map(([label])=><th key={label}>{label}</th>)}<th>Actions</th></tr></thead><tbody>
@@ -221,7 +257,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   let content:ReactNode=null;
   if(row&&section==='applications'){
     const app=row.applicationDetails;
-    content=<><Details entries={[[ 'Student',app.fullName],['Internship ID',row.studentInternshipId],['Email',app.email],['Mobile number',app.mobileNumber],['Gender',app.gender],['College',app.college],['Course',app.course],['Year',app.courseYear],['Domain',row.domainName],['Application status',<Badge>{row.applicationStatus}</Badge>],['Progress',row.internshipStatus],['Start date',day(row.startDate)],['End date',day(row.endDate)],['Rejection reason',row.decisionReason]]}/>
+    content=<><Details entries={[[ 'Student',app.fullName],['Internship ID',row.studentInternshipId],['Email',app.email],['Mobile number',app.mobileNumber],['Gender',app.gender],['College',app.college],['Course',app.course],['Year',app.courseYear],['Domain',row.domainName],['Application status',<Badge>{row.applicationStatus}</Badge>],['Progress',row.progressLabel??row.internshipStatus],['Start date',day(row.startDate)],['End date',day(row.endDate)],['Rejection reason',row.decisionReason]]}/>
       <div className="actions">{row.applicationStatus==='pending'&&<><Button onClick={()=>change('approve')}>Approve</Button><Button variant="danger" onClick={()=>change('reject')}>Reject</Button>{canNotify&&<Button variant="secondary" onClick={()=>change('clarification')}>Request Clarification</Button>}</>}
       {['Rules Acceptance Pending','Internship In Progress','Revision Required'].includes(row.internshipStatus)&&<Button variant="secondary" onClick={()=>change('linkedin-alternative')}>Approve LinkedIn Alternative</Button>}
       {row.internshipStatus==='Review Pending'&&<Button variant="secondary" onClick={()=>change('review-assistance')}>Support-Assisted Certificate Access</Button>}

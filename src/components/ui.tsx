@@ -30,12 +30,12 @@ export function Badge({children,kind}:{children:ReactNode;kind?:string}){
 export function Field({label,children,error}:{label:string;children:ReactNode;error?:string}){
   return <label className="field"><span>{label}</span>{children}{error&&<small className="field-error">{error}</small>}</label>;
 }
-export function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
+export function Modal({title,children,close,side=false}:{title:string;children:ReactNode;close:()=>void;side?:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
   const reduced=useReducedMotion();
   useEffect(()=>{const node=dialog.current;node?.showModal();return ()=>node?.close();},[]);
-  return <dialog ref={dialog} aria-label={title} onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
-    <motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} className="dialog-body">
+  return <dialog ref={dialog} className={side?'side-panel':undefined} aria-label={title} onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+    <motion.div initial={reduced?false:side?{opacity:0,x:24}:{opacity:0,y:8}} animate={{opacity:1,x:0,y:0}} className="dialog-body">
       <header><h2>{title}</h2><button className="icon-btn" type="button" onClick={close} aria-label="Close"><X size={21}/></button></header>{children}
     </motion.div>
   </dialog>;

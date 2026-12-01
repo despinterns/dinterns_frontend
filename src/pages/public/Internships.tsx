@@ -5,7 +5,7 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {CircleCheck,Search} from 'lucide-react';
 import {useAccount,useAction,useData} from '../../api/client';
-import {Button,Empty,Fault,Field,Modal,PageHeading,Skeleton,useDebounced} from '../../components/ui';
+import {Button,Empty,Fault,Field,Loader,Modal,PageHeading,Skeleton,useDebounced} from '../../components/ui';
 import {CatalogueGuide} from '../../components/CatalogueGuide';
 import type {Account,Domain} from '../../types';
 import {DomainCard} from './Home';
@@ -13,8 +13,13 @@ const schema=z.object({fullName:z.string().trim().min(2).max(100),email:z.email(
 function Application({domain,user,close,complete}:{domain:Domain;user:Account;close:()=>void;complete:()=>void}){
   const {register,handleSubmit,formState:{errors}}=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{fullName:user.fullName,email:user.email,gender:'Prefer not to say'}});
   const action=useAction(['/student']);
-  return <Modal title="Apply for an internship" close={close}>
-    <form className="form-stack" onSubmit={handleSubmit(input=>action.mutate({path:'/student/applications',body:{...input,domainId:domain._id}},{onSuccess:complete}))}>
+  const slots=useData<{used:number;limit:number;message:string|null}>('/student/applications/availability');
+  const limitMessage=slots.data?.message;
+  return <Modal title={limitMessage?'Internship limit reached':'Apply for an internship'} close={close}>
+    {slots.isFetching&&!slots.data?<Loader text="Checking available internship slots…"/>:
+      slots.error?<Fault error={slots.error} retry={slots.refetch}/>:
+      limitMessage?<div className="form-stack"><p>{limitMessage}</p><div><Link className="btn primary" to="/student/internships">View Joined Internships</Link></div></div>:
+    <form className="form-stack" onSubmit={handleSubmit(input=>action.mutate({path:'/student/applications',body:{...input,domainId:domain._id}},{onSuccess:complete,onError:()=>{void slots.refetch();}}))}>
       <div className="form-grid">
         <Field label="Full Name" error={errors.fullName?.message}><input autoComplete="name" {...register('fullName')}/></Field>
         <Field label="Mobile Number"><input readOnly value={user.mobileNumber}/></Field>
@@ -26,7 +31,7 @@ function Application({domain,user,close,complete}:{domain:Domain;user:Account;cl
         <Field label="Internship Domain"><input readOnly value={domain.domainName}/></Field>
       </div>{action.error&&<Fault error={action.error}/>}
       <div className="actions"><Button type="submit" busy={action.isPending}>Apply</Button><Button type="button" variant="secondary" onClick={close}>Cancel</Button></div>
-    </form>
+    </form>}
   </Modal>;
 }
 export default function Internships(){
@@ -46,7 +51,7 @@ export default function Internships(){
   }
   const close=()=>setParams(selected?{domain:selected}:{});
   return <div className="container content-page">
-    <PageHeading title="Available Internships">Apply for virtual internships for free and start building your professional skills.</PageHeading>
+    <PageHeading title="Available Internships">Apply for virtual internships for free. You can have up to two internships at a time, including applications under review.</PageHeading>
     <div className="filter-bar">
       <label className="search-field"><Search size={19}/><input type="search" placeholder="Search internship domains..." aria-label="Search internship domains" value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <select aria-label="Domain" value={selected??''} onChange={e=>setParams(e.target.value?{domain:e.target.value}:{})}><option value="">All Domains</option>{data?.map(item=><option key={item._id} value={item._id}>{item.domainName}</option>)}</select>

@@ -1,6 +1,6 @@
 import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {ChevronDown,Menu,X,MapPin,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
+import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
@@ -108,7 +108,9 @@ const footerGroups=[
 function Footer(){return <footer className="footer">
   <div className="container footer-grid"><div><Brand light/><p>Empowering students through accessible virtual internships, practical projects and skill development.</p></div>
   {footerGroups.map(([group,links])=><div key={group}><h3>{group}</h3>{links.map(([title,to])=><Link key={title} to={to}>{title}</Link>)}</div>)}
-  <div><h3>Contact Us</h3><span><MapPin size={16}/>Delhi, India</span><a href={siteUrl}><Globe size={16}/>{new URL(siteUrl).hostname}</a></div></div>
+  <div><h3>Contact Us</h3><a href={siteUrl}><Globe size={16}/>{new URL(siteUrl).hostname}</a>
+    <div className="footer-msme"><BadgeCheck size={23} aria-hidden="true"/><strong>MSME Registered</strong></div>
+  </div></div>
   <div className="container footer-bottom"><span>© {new Date().getFullYear()} DInterns. All rights reserved.</span><div><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/cookies">Cookies Policy</Link></div></div>
 </footer>;}
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;

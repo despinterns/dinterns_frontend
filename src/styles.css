@@ -158,6 +158,8 @@ summary{cursor:pointer;font-weight:650}
 .footer-grid p,.footer-grid a:not(.brand),.footer-grid div>span,.footer-bottom{color:#b8c5db;font-size:.9rem}
 .footer-grid p{margin-top:15px;max-width:250px}
 .footer-grid a:not(.brand),.footer-grid div>span{display:flex;align-items:center;gap:8px;margin-top:8px}
+.footer-msme{display:inline-flex;align-items:center;gap:8px;margin-top:15px;padding:7px 9px;max-width:100%;border:1px solid #47648d;border-radius:8px;background:#1a2c48;color:#e1edff;font-size:.8rem;line-height:1.25}
+.footer-msme svg{flex:none;color:#90c3ff}
 .footer a:hover{color:white;text-decoration:underline}
 .footer-bottom{border-top:1px solid #29374e;padding-top:19px;display:flex;gap:15px;justify-content:space-between;flex-wrap:wrap}
 .footer-bottom div{display:flex;gap:17px;flex-wrap:wrap}

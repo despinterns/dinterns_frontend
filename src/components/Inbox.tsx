@@ -52,7 +52,7 @@ function NotificationForm({broadcast=false,userId,enrollmentId,clarification,onS
   const [search,setSearch]=useState('');
   const term=useDebounced(search.trim());
   const needsRecipient=!broadcast&&!userId;
-  const users=useData<Page>('/admin/users?q='+encodeURIComponent(term),needsRecipient&&term.length>=2);
+  const users=useData<Pick<Page,'items'>>('/admin/notification-recipients?q='+encodeURIComponent(term),needsRecipient&&term.length>=2);
   return <form className="form-stack" onSubmit={event=>{
     const form=event.currentTarget;
     const data=formData(event),title=value(data,'subject').trim()||'Message from DInterns',content=value(data,'content');
@@ -67,7 +67,7 @@ function NotificationForm({broadcast=false,userId,enrollmentId,clarification,onS
     {needsRecipient&&<>
       <Field label="Find a user by name or email"><input value={search} onChange={event=>setSearch(event.target.value)}/></Field>
       {term.length>=2&&users.error&&<Fault error={users.error}/>}
-      <Field label="Recipient"><select key={term} name="user" required defaultValue=""><option value="" disabled>Choose a recipient</option>{users.data?.items.filter(item=>item.accountStatus==='active').map(item=><option key={item._id} value={item._id}>{item.fullName} · {item.email}</option>)}</select></Field>
+      <Field label="Recipient"><select key={term} name="user" required defaultValue=""><option value="" disabled>Choose a recipient</option>{users.data?.items.map(item=><option key={item._id} value={item._id}>{item.fullName} · {item.email}</option>)}</select></Field>
     </>}
     <Field label="Title (optional)"><input name="subject" maxLength={150}/></Field>
     <Field label="Message"><textarea name="content" required maxLength={4000}/></Field>

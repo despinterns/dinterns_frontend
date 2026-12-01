@@ -30,6 +30,12 @@ const CoordinatorApplication=lazy(()=>import('./pages/Coordinators').then(module
 const CoordinatorPolicy=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorPolicy})));
 const CoordinatorDashboard=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorDashboard})));
 const AdminCoordinators=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.AdminCoordinators})));
+const PayoutManagement=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutManagement})));
+const PayoutHistory=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutHistory})));
+const PayoutSettings=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSettings})));
+const PayoutSetup=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSetup})));
+const Employees=lazy(()=>import('./pages/admin/Employees'));
+const EmployeePayouts=lazy(()=>import('./pages/employee/EmployeePayouts'));
 const sections:Section[]=['applications','submissions','users','domains','reviews','support','payments','certificates'];
 const policies=['terms','privacy','cookies','refunds','guidelines','about'] as const;
 function ContactRedirect(){
@@ -71,12 +77,20 @@ export default function App(){
     <Route path="coordinator" element={<DashboardLayout role="coordinator"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<CoordinatorDashboard/>}/>
     </Route>
+    <Route path="employee" element={<DashboardLayout role="employee"/>}>
+      <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<EmployeePayouts/>}/>
+    </Route>
     <Route path="admin" element={<DashboardLayout role="admin"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<AdminOverview/>}/>
       <Route path="examinations" element={<AdminExaminations/>}/>
       <Route path="support-mails" element={<SupportMails/>}/>
       <Route path="send-mail" element={<SendMail/>}/>
       <Route path="promos" element={<AdminPromos/>}/>
+      <Route path="employees" element={<Employees/>}/>
+      <Route path="payout-management" element={<PayoutManagement/>}/>
+      <Route path="payment-history" element={<PayoutHistory/>}/>
+      <Route path="payout-settings" element={<PayoutSettings/>}/>
+      <Route path="payout-setup" element={<PayoutSetup/>}/>
       {sections.map(section=><Route key={section} path={section} element={<AdminList key={section} section={section}/>}/>)}
       <Route path="messages" element={<Navigate to="/admin/notifications" replace/>}/><Route path="notifications" element={<SendNotifications/>}/><Route path="settings" element={<AdminSettings/>}/><Route path="coordinators" element={<AdminCoordinators/>}/>
     </Route>

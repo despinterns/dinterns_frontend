@@ -18,6 +18,7 @@ function Step({title,state,children}:{title:string;state:'done'|'current'|'locke
 const dayMs=86_400_000;
 const submissionStages=['Rules Acceptance Pending','Internship In Progress','Revision Required','Submission Rejected'];
 const dateTime=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
+const certificateDate=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 function countdown(milliseconds:number){
   const seconds=Math.max(0,Math.ceil(milliseconds/1000));
   const hours=Math.floor(seconds/3600);
@@ -34,11 +35,14 @@ function shiftCalendarMonth(value:string,offset:1|-1){
 }
 function CertificateDateFields({from,to,readOnly}:{from:string;to:string;readOnly:boolean}){
   const [dates,setDates]=useState(()=>({from,to:readOnly||shiftCalendarMonth(to,-1)===from?to:shiftCalendarMonth(from,1)}));
+  function readable(value:string){return value?certificateDate.format(new Date(value+'T00:00:00Z')):'';}
   return <div className="form-grid">
     <Field label="From date"><input type="date" name="startDate" required readOnly={readOnly} value={dates.from}
-      onChange={event=>{const from=event.currentTarget.value;setDates({from,to:shiftCalendarMonth(from,1)});}}/></Field>
+      onChange={event=>{const from=event.currentTarget.value;setDates({from,to:shiftCalendarMonth(from,1)});}}/>
+      {dates.from&&<small>{readable(dates.from)}</small>}</Field>
     <Field label="To date"><input type="date" name="endDate" required readOnly={readOnly} value={dates.to}
-      onChange={event=>{const to=event.currentTarget.value;setDates({from:shiftCalendarMonth(to,-1),to});}}/></Field>
+      onChange={event=>{const to=event.currentTarget.value;setDates({from:shiftCalendarMonth(to,-1),to});}}/>
+      {dates.to&&<small>{readable(dates.to)}</small>}</Field>
   </div>;
 }
 export default function Track(){

@@ -1,5 +1,5 @@
 import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
-import {Link,NavLink,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
+import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
@@ -55,7 +55,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
   </div>;
 }
 function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
-const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard'};
+const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard',employee:'Employee Dashboard'};
 function useLogout(){
   const client=useQueryClient(),navigate=useNavigate();
   const [error,setError]=useState<unknown>(null);
@@ -116,12 +116,15 @@ function Footer(){return <footer className="footer">
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
 const adminNav=[['Overview','overview',LayoutDashboard],['Internship Applications','applications',ClipboardList],['Task Submissions','submissions',FolderKanban],['Users & Management','users',UsersRound],['Internship Domains','domains',BriefcaseBusiness],['Manage Examinations','examinations',ClipboardList],['Reviews','reviews',Star],['Support Requests','support',LifeBuoy],['Support Mails','support-mails',Mail],['Send Mail','send-mail',Mail],['Send Notifications','notifications',Bell],['Payments','payments',CreditCard],['Promo Codes','promos',TicketPercent],['Certificates','certificates',Award],['College Coordinators','coordinators',GraduationCap],['Settings','settings',Settings]] as const;
 const coordinatorNav=[['Overview','overview',LayoutDashboard],['Student Dashboard','/student',GraduationCap],['Help & Support','/student/support',LifeBuoy]] as const;
-export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
+export const employeeAdminPages=adminNav.map(([label,path])=>({label,path}));
+export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'employee'}){
   const account=useAccount(),location=useLocation(),navigate=useNavigate();
   const [drawer,setDrawer]=useState(false);
   const {error,busy,logout}=useLogout();
   const user=account.data;
-  const canAccess=Boolean(user&&(user.role===role||(role==='student'&&user.role==='coordinator')));
+  const employeeAdmin=role==='admin'&&user?.role==='employee';
+  const canAccess=Boolean(user&&(user.role===role||employeeAdmin||(role==='student'&&user.role==='coordinator')));
+  const payoutAccess=useData<{manager:boolean;signInAvailable:boolean}>('/admin/payout-access',role==='admin'&&user?.role==='admin',15000);
   useEffect(()=>{
     if(!canAccess)return;
     // These bundles contain several sidebar destinations. Start loading them while the current page is open.
@@ -146,7 +149,18 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
   if(account.error)return <div className="container content-page"><Fault error={account.error} retry={account.refetch}/></div>;
   if(account.isPending||!user)return <Loader/>;
   if(!canAccess)return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to={'/'+user.role}>Go to your dashboard</Link></div>;
-  const nav=role==='admin'?adminNav:role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
+  const assigned=adminNav.filter(([,path])=>user.employeePages?.includes(path));
+  if(employeeAdmin&&!opened)return <Navigate to={assigned.length?'/admin/'+assigned[0][1]:'/employee'} replace/>;
+  if(employeeAdmin&&!assigned.some(([,path])=>path===opened))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to="/employee">Employee Dashboard</Link></div>;
+  const managerPage=['payout-management','payout-settings','payment-history'].includes(opened);
+  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:[
+    ...adminNav,['Employees','employees',UsersRound] as const,
+    ...(payoutAccess.data?.manager?[
+      ['Payout Management','payout-management',CreditCard] as const,['Payout Settings','payout-settings',Settings] as const,
+      ['Payment History','payment-history',ClipboardList] as const,
+    ]:payoutAccess.data?.signInAvailable?[['Sign in as Payout Manager','payout-setup',ShieldCheck] as const]:[]),
+  ]):role==='employee'?[['My Payouts','overview',CreditCard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
+    role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
   return <div className="dashboard">
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
     {drawer&&<button type="button" className="drawer-scrim" aria-label="Close sidebar" onClick={()=>setDrawer(false)}/>}
@@ -161,7 +175,8 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'}){
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>
-        <Suspense fallback={<Loader text="Loading page…"/>}><Outlet/></Suspense>
+      {role==='admin'&&managerPage&&!payoutAccess.data?.manager?(payoutAccess.isPending?<Loader/>:<div className="panel form-panel">Only the payout manager can open this page.</div>):
+        <Suspense fallback={<Loader text="Loading page…"/>}><Outlet/></Suspense>}
       </PageErrorBoundary>
     </main></div>
   </div>;

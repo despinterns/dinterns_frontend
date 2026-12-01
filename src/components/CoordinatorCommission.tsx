@@ -30,12 +30,12 @@ export function PublicCommissionTable(){
   return query.data?<CommissionTable settings={query.data}/>:null;
 }
 
-export function CommissionSettingsPanel(){
+export function CommissionSettingsPanel({readOnly=false}:{readOnly?:boolean}){
   const query=useData<CommissionSettings>(settingsPath);
   return <section className="panel form-panel form-stack">
     <h2>Coordinator Payout Settings</h2>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data&&<CommissionEditor settings={query.data}/>}
+    {query.data&&(readOnly?<CommissionTable settings={query.data}/>:<CommissionEditor settings={query.data}/>)}
   </section>;
 }
 

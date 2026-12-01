@@ -46,7 +46,7 @@ export default function AuthPage({mode}:{mode:'login'|'signup'|'recover'}){
     return ()=>window.clearTimeout(timer);
   },[resendIn]);
   const next=params.get('next')??'';
-  const safeNext=/^\/(internships|student|coordinator|college-coordinator|admin|documents|help|contact|skill-certification)(?:[/?#]|$)/.test(next)&&!next.includes('\\')?next:'';
+  const safeNext=/^\/(internships|student|coordinator|college-coordinator|admin|employee|documents|help|contact|skill-certification)(?:[/?#]|$)/.test(next)&&!next.includes('\\')?next:'';
   const referral=params.get('ref');
   const continuation=new URLSearchParams();
   if(safeNext)continuation.set('next',safeNext);

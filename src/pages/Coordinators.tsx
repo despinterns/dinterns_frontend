@@ -126,6 +126,7 @@ export function CoordinatorDashboard(){
 }
 type CoordinatorPage=Page&{month:string;currentMonth:string;testMode:boolean};
 export function AdminCoordinators(){
+  const isAdmin=useAccount().data?.role==='admin';
   const [status,setStatus]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
   const [selection,setSelection]=useState<{row:Row;mode:'review'|'payout'}|null>(null);
   const [referralPage,setReferralPage]=useState(1),[removing,setRemoving]=useState(false);
@@ -154,8 +155,8 @@ export function AdminCoordinators(){
     {data?.testMode&&<p className="info">Test Mode. Record simulated payouts here to test the workflow.</p>}
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
       {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge></td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
-        <Button variant="secondary" onClick={()=>select(item,'review')}>{item.status==='pending'?'Review':'Details'}</Button>
-        {['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise} onClick={()=>select(item,'payout')}>Pay</Button>}
+        <Button variant="secondary" onClick={()=>select(item,'review')}>{isAdmin&&item.status==='pending'?'Review':'Details'}</Button>
+        {isAdmin&&['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise} onClick={()=>select(item,'payout')}>Pay</Button>}
         {item.status==='approved'&&!item.upiId&&<small>UPI ID required</small>}
       </div></td></tr>)}
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
@@ -163,7 +164,7 @@ export function AdminCoordinators(){
       {selection.mode==='review'?<>
         <p><Link to="/coordinator-policy">College Coordinator Policy</Link> · {row.policyAcceptedAt?'Accepted '+day(row.policyAcceptedAt):'No acceptance recorded'}</p>
         <dl className="details">{[['Name',row.fullName],['Email',row.email],['Phone',row.mobileNumber],['College',row.college],['City',row.city],['Branch',row.branch],['Year',row.year],['Motivation',row.motivation||'—'],['Status',row.status],['Feedback',row.feedback||'—']].map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}</dl>
-        {row.status==='pending'&&<form className="form-stack" onSubmit={event=>{
+        {isAdmin&&row.status==='pending'&&<form className="form-stack" onSubmit={event=>{
           const form=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/review',body:{decision:value(form,'decision'),feedback:value(form,'feedback')}},{
             onSuccess:()=>{toast('Coordinator decision saved.');setSelection(null);}
           });
@@ -188,7 +189,7 @@ export function AdminCoordinators(){
             <tbody>{reports.data.map(report=><tr key={report._id}><td>{day(report.createdAt)}</td><td>{rupees(report.amountPaise)}</td><td>{report.upiId||'—'}</td><td>{report.reference}</td><td>{report.emailStatus||'—'}</td></tr>)}</tbody>
           </table></div>}
         </>}
-        {row.status==='approved'&&(!removing?<Button variant="danger" onClick={()=>setRemoving(true)}>Remove Coordinator</Button>:
+        {isAdmin&&row.status==='approved'&&(!removing?<Button variant="danger" onClick={()=>setRemoving(true)}>Remove Coordinator</Button>:
           <form className="form-stack" onSubmit={event=>{
             const fields=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/remove',body:{reason:value(fields,'reason')}},
               {onSuccess:()=>{toast('Coordinator removed.');setSelection(null);}});

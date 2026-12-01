@@ -41,7 +41,7 @@ export default function Home(){
           <h2 className="hero-tagline">From Desperate<br className="hero-line"/> to <em>Determined.</em></h2>
           <h3 className="hero-support">Your Career Starts With an Opportunity.</h3>
           <p>Gain practical experience, build real-world projects and develop industry-relevant skills through our virtual internship programmes.</p>
-          <div className="actions hero-actions"><Link to="/internships" className="btn primary"><BriefcaseBusiness size={18}/>Apply Internship</Link><Link to="/verify-certificate" className="btn secondary"><ShieldCheck size={18}/>Verify Certificate</Link></div>
+          <div className="actions hero-actions"><Link to="/internships" className="btn primary"><BriefcaseBusiness size={18}/>Apply Internship</Link><Link to="/verify-certificate" className="btn secondary"><ShieldCheck size={18}/>Verify Certificate</Link><Link to="/college-coordinator" className="btn secondary"><GraduationCap size={18}/>Become College Coordinator</Link></div>
         </motion.div>
         <div className="hero-visual">
           <div className="hero-photo"><img src="/student-work.webp" alt="Student working on a laptop in a campus study space" fetchPriority="high"/></div>

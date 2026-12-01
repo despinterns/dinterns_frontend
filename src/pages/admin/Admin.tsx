@@ -1,7 +1,7 @@
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
-import {openPdf,useAction,useData} from '../../api/client';
+import {openPdf,useAccount,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../../components/ui';
@@ -199,6 +199,9 @@ function PerformanceField(){
 }
 type DetailSection='applications'|'submissions'|'users'|'payments'|'certificates';
 function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:()=>void}){
+  const account=useAccount().data;
+  const isAdmin=account?.role==='admin';
+  const canNotify=isAdmin||account?.employeePages?.includes('notifications');
   const path='/admin'+sections[section].path+'/'+id;
   const q=useData<Row>(path),action=useAction(['/admin'+sections[section].path,'/admin/dashboard']);
   const deletion=useAction(['/admin','/reviews/public','/student']);
@@ -219,11 +222,11 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   if(row&&section==='applications'){
     const app=row.applicationDetails;
     content=<><Details entries={[[ 'Student',app.fullName],['Internship ID',row.studentInternshipId],['Email',app.email],['Mobile number',app.mobileNumber],['Gender',app.gender],['College',app.college],['Course',app.course],['Year',app.courseYear],['Domain',row.domainName],['Application status',<Badge>{row.applicationStatus}</Badge>],['Progress',row.internshipStatus],['Start date',day(row.startDate)],['End date',day(row.endDate)],['Rejection reason',row.decisionReason]]}/>
-      <div className="actions">{row.applicationStatus==='pending'&&<><Button onClick={()=>change('approve')}>Approve</Button><Button variant="danger" onClick={()=>change('reject')}>Reject</Button><Button variant="secondary" onClick={()=>change('clarification')}>Request Clarification</Button></>}
+      <div className="actions">{row.applicationStatus==='pending'&&<><Button onClick={()=>change('approve')}>Approve</Button><Button variant="danger" onClick={()=>change('reject')}>Reject</Button>{canNotify&&<Button variant="secondary" onClick={()=>change('clarification')}>Request Clarification</Button>}</>}
       {['Rules Acceptance Pending','Internship In Progress','Revision Required'].includes(row.internshipStatus)&&<Button variant="secondary" onClick={()=>change('linkedin-alternative')}>Approve LinkedIn Alternative</Button>}
       {row.internshipStatus==='Review Pending'&&<Button variant="secondary" onClick={()=>change('review-assistance')}>Support-Assisted Certificate Access</Button>}
-      <Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
-      {row.applicationStatus==='rejected'&&internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Application</Button>}</div>
+      {canNotify&&<Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>}
+      {isAdmin&&row.applicationStatus==='rejected'&&internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Application</Button>}</div>
       {mode==='approve'&&<div className="info">The internship runs for one month from the student’s application date.<Button busy={action.isPending} onClick={()=>doAction('/approve',{})}>Confirm Approval</Button></div>}
       {['reject','linkedin-alternative','review-assistance'].includes(mode)&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/'+mode,mode==='linkedin-alternative'?{instructions:value(form,'reason')}:{reason:value(form,'reason'),...(mode==='reject'?{reapply:form.has('reapply')}:{})});}}>
       <Field label={mode==='linkedin-alternative'?'Alternative submission instructions':'Reason'}><textarea name="reason" required minLength={mode==='reject'?3:5} maxLength={mode==='reject'?2000:1000}/></Field>
@@ -249,13 +252,13 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {row.status==='approved'&&!['Good','Excellent'].includes(row.performance)&&<form className="form-stack" onSubmit={event=>{
       const form=formData(event);doAction('/performance',{performance:value(form,'performance')},'PATCH');
     }}><PerformanceField/><Button type="submit" busy={action.isPending}>Save Performance</Button></form>}
-    <div className="actions"><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
-      {internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Internship and Submissions</Button>}
+    <div className="actions">{canNotify&&<Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>}
+      {isAdmin&&internshipId&&<Button variant="danger" disabled={deletion.isPending} onClick={confirmInternshipDeletion}>Delete Internship and Submissions</Button>}
     </div>
     <details><summary>Submission history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.createdAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>;
   }
   if(row&&section==='users')content=<><Details entries={[[ 'Full name',row.fullName],['Email',row.email],['Mobile',row.mobileNumber],['Role',row.role],['Registered',day(row.createdAt)],['Status',<Badge>{row.accountStatus}</Badge>]]}/>
-    {row.role!=='admin'&&<div className="actions"><Button variant={row.accountStatus==='active'?'danger':'primary'} onClick={()=>change('account')}>{row.accountStatus==='active'?'Suspend Account':'Restore Account'}</Button><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
+    {isAdmin&&row.role!=='admin'&&<div className="actions"><Button variant={row.accountStatus==='active'?'danger':'primary'} onClick={()=>change('account')}>{row.accountStatus==='active'?'Suspend Account':'Restore Account'}</Button><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
       <Button variant="danger" disabled={deletion.isPending} onClick={()=>{deletion.reset();setConfirmEmail('');change('delete-account');}}>Delete Account</Button></div>}
     {mode==='account'&&<div className="info">Confirm switching this account to {row.accountStatus==='active'?'suspended':'active'}.<Button variant="danger" busy={action.isPending} onClick={()=>doAction('/status',{accountStatus:row.accountStatus==='active'?'suspended':'active'},'PATCH')}>Confirm</Button></div>}
     {mode==='delete-account'&&<form className="form-stack" onSubmit={event=>{
@@ -285,7 +288,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     ['Previous dates',row.previousStartDate&&row.previousEndDate?day(row.previousStartDate)+' – '+day(row.previousEndDate):undefined],
     ['Requested dates',row.startDate&&row.endDate?day(row.startDate)+' – '+day(row.endDate):undefined],
   ]}/>
-    {row.gatewayOrderId&&row.amountInPaise>0&&<Button busy={action.isPending} onClick={()=>doAction('/reconcile')}>Reconcile Payment</Button>}
+    {isAdmin&&row.gatewayOrderId&&row.amountInPaise>0&&<Button busy={action.isPending} onClick={()=>doAction('/reconcile')}>Reconcile Payment</Button>}
     {action.isSuccess&&<Status>Payment checked against the gateway.</Status>}</>;
   if(row&&section==='certificates'){
     const skill=row.kind==='skill';
@@ -308,7 +311,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
       catch(failure){setError(failure);}
       finally{setPdfBusy(false);}
     }}><Eye size={17}/>Preview Certificate</Button>}
-    {!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button></>}</div>
+    {isAdmin&&!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button></>}</div>
     {mode==='revoke'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/revoke',{reason:value(form,'reason')});}}><Field label="Revocation reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" variant="danger" busy={action.isPending}>Confirm Revocation</Button></form>}
     {mode==='reissue'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/reissue',{candidateName:value(form,'candidateName'),startDate:value(form,'startDate')||undefined,endDate:value(form,'endDate')||undefined,reason:value(form,'reason')});}}><Field label="Candidate name"><input name="candidateName" required defaultValue={row.candidateName}/></Field>{!row.datesFixed&&<div className="form-grid"><Field label="Start Date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field><Field label="End Date"><input name="endDate" type="date" required defaultValue={iso(row.endDate)}/></Field></div>}<Field label="Correction reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" busy={action.isPending}>Reissue Certificate</Button></form>}
     {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
@@ -333,15 +336,16 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {action.error&&<Fault error={action.error}/>}{error!=null&&<Fault error={error}/>}</div></Modal>;
 }
 export function AdminSettings(){
+  const readOnly=useAccount().data?.role==='employee';
   const query=useData<Row>('/admin/settings'),action=useAction(['/admin/settings','/settings/public','/reviews/public','/coordinator']);
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews')}});}}>
-      <Field label="Authorized Signatory Designation"><input name="signatory" required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
-      <Field label="Application Review Timing (optional)"><input name="reviewTime" maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
-      <label className="checkbox"><input type="checkbox" name="showPublicReviews" defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
-      <label className="checkbox"><input type="checkbox" name="showProgramReviews" defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
-      {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}<Button type="submit" busy={action.isPending}>Save Settings</Button></form></section>}
-    <CommissionSettingsPanel/>
+      <Field label="Authorized Signatory Designation"><input name="signatory" readOnly={readOnly} required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
+      <Field label="Application Review Timing (optional)"><input name="reviewTime" readOnly={readOnly} maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
+      <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
+      <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
+      {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}{!readOnly&&<Button type="submit" busy={action.isPending}>Save Settings</Button>}</form></section>}
+    <CommissionSettingsPanel readOnly={readOnly}/>
   </>;
 }

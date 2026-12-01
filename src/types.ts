@@ -1,5 +1,6 @@
 export interface Account {
-  _id:string;fullName:string;email:string;mobileNumber:string;role:'student'|'coordinator'|'admin';
+  _id:string;fullName:string;email:string;mobileNumber:string;role:'student'|'coordinator'|'admin'|'employee';
+  employeePages?:string[];
   emailVerified:boolean;mobileVerified:boolean;createdAt:string;
 }
 export interface Domain {

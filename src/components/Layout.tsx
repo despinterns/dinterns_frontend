@@ -1,6 +1,6 @@
 import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent} from 'lucide-react';
+import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
@@ -8,6 +8,7 @@ import {initials} from '../types';
 import {Brand,Fault,Loader} from './ui';
 import {Notifications} from './Notifications';
 import {PageErrorBoundary} from './PageErrorBoundary';
+import {officialTelegramUrl} from './TelegramLink';
 
 const internshipLinks=[['Apply Internship','/internships'],['Verify Certificate','/verify-certificate'],['Internship Documents','/documents']];
 const legalLinks=[['Terms & Conditions','/terms'],['Privacy Policy','/privacy'],['College Coordinator Policy','/coordinator-policy']];
@@ -111,7 +112,13 @@ function Footer(){return <footer className="footer">
   <div><h3>Contact Us</h3><a href={siteUrl}><Globe size={16}/>{new URL(siteUrl).hostname}</a>
     <div className="footer-msme"><BadgeCheck size={23} aria-hidden="true"/><strong>MSME Registered</strong></div>
   </div></div>
-  <div className="container footer-bottom"><span>© {new Date().getFullYear()} DInterns. All rights reserved.</span><div><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/cookies">Cookies Policy</Link></div></div>
+  <div className="container footer-bottom"><span>© {new Date().getFullYear()} DInterns. All rights reserved.</span>
+    <div className="footer-social" aria-label="DInterns social channels">
+      <a href={officialTelegramUrl} target="_blank" rel="noopener noreferrer" aria-label="DInterns Official Telegram Channel"><Send size={19} aria-hidden="true"/>Telegram</a>
+      <a href="https://www.instagram.com/dinterns_official?knvt=aTN5czNwYjVrdHVv" target="_blank" rel="noopener noreferrer" aria-label="DInterns on Instagram"><Instagram size={19} aria-hidden="true"/>Instagram</a>
+    </div>
+    <div className="footer-legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/cookies">Cookies Policy</Link></div>
+  </div>
 </footer>;}
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
 const adminNav=[['Overview','overview',LayoutDashboard],['Internship Applications','applications',ClipboardList],['Task Submissions','submissions',FolderKanban],['Users & Management','users',UsersRound],['Internship Domains','domains',BriefcaseBusiness],['Manage Examinations','examinations',ClipboardList],['Reviews','reviews',Star],['Support Requests','support',LifeBuoy],['Support Mails','support-mails',Mail],['Send Mail','send-mail',Mail],['Send Notifications','notifications',Bell],['Payments','payments',CreditCard],['Promo Codes','promos',TicketPercent],['Certificates','certificates',Award],['College Coordinators','coordinators',GraduationCap],['Settings','settings',Settings]] as const;

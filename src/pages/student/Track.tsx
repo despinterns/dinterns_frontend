@@ -11,6 +11,7 @@ import {openCheckout,type CheckoutOrder} from '../../api/checkout';
 import {PayuConfirmation,usePayuConfirmation} from '../../components/PayuConfirmation';
 import {CertificateCheckout} from '../../components/CertificateCheckout';
 import {ReviewDialog} from '../../components/ReviewDialog';
+import {officialTelegramUrl,TelegramLink} from '../../components/TelegramLink';
 
 function Step({title,state,children}:{title:string;state:'done'|'current'|'locked';children?:ReactNode}){
   return <li className={'timeline-step '+state}><span className="step-symbol">{state==='done'?<Check size={17}/>:state==='current'?<Clock3 size={17}/>:<LockKeyhole size={15}/>}</span><div><h3>{title}</h3>{children}</div></li>;
@@ -198,7 +199,11 @@ export default function Track(){
       <Step title={row.applicationStatus==='rejected'?'Application Rejected':'Application Review'} state={row.applicationStatus==='pending'?'current':'done'}>{row.applicationStatus==='pending'?<p>Your application is being reviewed by the DInterns team.</p>:row.applicationStatus==='rejected'?<><p>{row.decisionReason}</p>{!row.active&&<Link className="btn secondary" to={'/internships?apply='+row.domainId}>Reapply</Link>}</>:<p>Application review completed.</p>}</Step>
       <Step title="Application Approved" state={approved?'done':'locked'}>{approved&&<p>Approved on {day(row.approvedAt)}.</p>}</Step>
       <Step title="Accept Internship Rules" state={row.rulesAcceptedAt?'done':approved&&!expired?'current':'locked'}>{approved&&(row.rulesAcceptedAt?<p>Accepted {day(row.rulesAcceptedAt)} · Version {row.rulesVersion}</p>:!expired&&<Button onClick={()=>show('rules')}>Accept Internship Rules</Button>)}</Step>
-      <Step title="Download Offer Letter" state={offered?'done':row.rulesAcceptedAt&&!expired?'current':'locked'}>{row.rulesAcceptedAt&&!expired&&<div className="actions"><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='offer-letter'} onClick={()=>document('offer-letter')}><Download size={17}/>Download Offer Letter</Button><Button variant="ghost" disabled={Boolean(busy)} busy={busy==='offer-letterpreview'} onClick={()=>document('offer-letter',true)}><Eye size={17}/>View PDF</Button></div>}</Step>
+      <Step title="Download Offer Letter" state={offered?'done':row.rulesAcceptedAt&&!expired?'current':'locked'}>{row.rulesAcceptedAt&&!expired&&<>
+        {!row.offerLetterUnlocked&&<p>Click Join Telegram to unlock your offer letter.</p>}
+        <TelegramLink url={officialTelegramUrl} label="Join Telegram" path="/student/telegram-click" unlocked={Boolean(row.offerLetterUnlocked)} refresh="/student/enrollments"/>
+        {row.offerLetterUnlocked&&<div className="actions"><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='offer-letter'} onClick={()=>document('offer-letter')}><Download size={17}/>Download Offer Letter</Button><Button variant="ghost" disabled={Boolean(busy)} busy={busy==='offer-letterpreview'} onClick={()=>document('offer-letter',true)}><Eye size={17}/>View PDF</Button></div>}
+      </>}</Step>
       <Step title="Download Internship Tasks" state={tasks?'done':offered&&!expired?'current':'locked'}>{offered&&!expired&&<><p>{row.totalTasks} available · {row.minimumRequiredTasks} required · Document version {row.taskVersion}</p><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='tasks'} onClick={()=>document('tasks')}><Download size={17}/>Download Internship Tasks</Button></>}</Step>
       <Step title="Submit Completed Tasks" state={submission&&!canSubmit?'done':tasks&&canSubmit?'current':'locked'}>
         {tasks&&canSubmit&&!refunded&&<>

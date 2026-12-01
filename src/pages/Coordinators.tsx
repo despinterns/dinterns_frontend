@@ -5,6 +5,7 @@ import {useAccount,useAction,useData} from '../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../components/ui';
 import {day,rupees,type Page,type Row} from '../types';
 import {CommissionTable,PublicCommissionTable,type CommissionSettings} from '../components/CoordinatorCommission';
+import {TelegramLink} from '../components/TelegramLink';
 
 export function CoordinatorPolicy(){
   return <div className="container content-page prose-page">
@@ -14,7 +15,7 @@ export function CoordinatorPolicy(){
       <section><h2>Referral eligibility</h2><p>Share your own DInterns invitation link with students who want to register. A referral is attributed when a student registers through that link. Do not use spam, misleading claims, fake accounts or another coordinator’s link. Treat student contact details as private.</p></section>
       <section><h2>Certificate commission</h2><p>The starting commission is 10% of the eligible amount after the configured tax deduction, for each verified purchase of an eligible certificate by a referred student. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
       <section><h2>Commission rates and payout day</h2><PublicCommissionTable/></section>
-      <section><h2>Payouts</h2><p>Save a valid UPI ID in your coordinator dashboard to receive payment. DInterns records transfers after payment. A full payout reduces the outstanding balance to zero. The dashboard retains earnings and payout history.</p></section>
+      <section><h2>Payouts</h2><p>Open the coordinator Telegram channel from your dashboard and save a valid UPI ID to receive payment. DInterns records transfers after payment. A full payout reduces the outstanding balance to zero. The dashboard retains earnings and payout history.</p></section>
       <section><h2>Policy updates and removal</h2><p>DInterns may update this policy at any time and may remove a coordinator at any time, including for misuse or inaccurate information. Removal disables the referral link and future commission. Any outstanding eligible balance remains available for settlement after adjustments.</p></section>
       <Link to="/college-coordinator">College Coordinator Programme</Link>
     </section>
@@ -71,7 +72,7 @@ export function CoordinatorApplication(){
 }
 type Statement={month:string;earnedPaise:number;reversedPaise:number;paidPaise:number;payablePaise:number;qualified:number};
 type Payout={_id:string;month:string;amountPaise:number;reference:string;createdAt:string;upiId?:string;emailStatus?:string};
-type Dashboard={college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string};
+type Dashboard={college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
 export function CoordinatorDashboard(){
   const [month,setMonth]=useState(''),[copyError,setCopyError]=useState<unknown>(null);
   const query=useData<Dashboard>('/coordinator'+(month?'?month='+month:''),true,30000);
@@ -93,6 +94,9 @@ export function CoordinatorDashboard(){
       </section>}
       <section className="panel form-panel">
         <h2>Payout account</h2><p>Available balance <strong>{rupees(data.balancePaise)}</strong></p>
+        {!data.payoutUnlocked&&<p className="info">Click Join Coordinator Telegram to unlock UPI setup and payouts.</p>}
+        <TelegramLink url={data.telegramUrl} label="Join Coordinator Telegram" path="/coordinator/telegram-click" unlocked={data.payoutUnlocked} refresh="/coordinator"/>
+        {data.payoutUnlocked&&<>
         {!data.upiId&&<p className="info">Add your UPI ID to receive payouts.</p>}
         <form key={data.upiId||'new'} className="form-stack" onSubmit={event=>{
           const form=formData(event);
@@ -102,6 +106,7 @@ export function CoordinatorDashboard(){
           {upiAction.error&&<Fault error={upiAction.error}/>}
           <Button type="submit" busy={upiAction.isPending}>Save UPI ID</Button>
         </form>
+        </>}
       </section>
       <div className="two-grid">
         <section className="panel form-panel"><h2>Invitation link</h2><p>Share this link with new students. You earn one reward per person after their first qualifying certificate payment.</p>
@@ -114,7 +119,7 @@ export function CoordinatorDashboard(){
             <div><dt>Refund adjustments this month</dt><dd>{rupees(totals.reversedPaise)}</dd></div>
             <div><dt>Payout recorded for this month</dt><dd>{rupees(totals.paidPaise)}</dd></div>
             <div><dt>Outstanding through this month</dt><dd>{rupees(totals.payablePaise)}</dd></div>
-          </dl><p>Admins can pay your available balance after you save a UPI ID. Refunds can reduce the balance.</p>
+          </dl><p>Admins can pay your available balance after you unlock payouts and save a UPI ID. Refunds can reduce the balance.</p>
         </section>
       </div>
       <div className="section-title"><h2>Payout history</h2></div>
@@ -156,8 +161,8 @@ export function AdminCoordinators(){
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
       {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge></td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
         <Button variant="secondary" onClick={()=>select(item,'review')}>{isAdmin&&item.status==='pending'?'Review':'Details'}</Button>
-        {isAdmin&&['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise} onClick={()=>select(item,'payout')}>Pay</Button>}
-        {item.status==='approved'&&!item.upiId&&<small>UPI ID required</small>}
+        {isAdmin&&['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
+        {item.status==='approved'&&(!item.telegramClickedAt?<small>Telegram link required</small>:!item.upiId&&<small>UPI ID required</small>)}
       </div></td></tr>)}
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
     {selection&&row&&<Modal title={selection.mode==='review'?'Coordinator application':'Pay coordinator'} close={()=>setSelection(null)}>

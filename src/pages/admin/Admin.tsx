@@ -107,7 +107,7 @@ export function AdminList({section}:{section:Section}){
   const q=useDebounced(search),record=params.get('record'),creating=params.get('new')==='1';
   const args=new URLSearchParams({page:String(page),q,status,sort});
   for(const [name,val] of Object.entries({from,to,domain,category,kind,paymentMode,progress}))if(val)args.set(name,val);
-  const list=useData<Page&{progressOptions?:{key:string;label:string;count:number}[]}>('/admin'+config.path+'?'+args);
+  const list=useData<Page&{progressOptions?:{key:string;label:string;students:number}[]}>('/admin'+config.path+'?'+args);
   const activeDomains=useData<Domain[]>('/admin/domain-options',section==='applications'||section==='submissions');
   function update(setter:(value:string)=>void,val:string){setter(val);setPage(1);}
   const close=()=>setParams({});
@@ -119,7 +119,7 @@ export function AdminList({section}:{section:Section}){
         {section==='applications'&&<select aria-label="Internship progress" value={progress} disabled={!list.data?.progressOptions} onChange={event=>update(setProgress,event.target.value)}>
           <option value="">All progress stages</option>
           {progress&&!list.data&&<option value={progress}>Loading progress…</option>}
-          {list.data?.progressOptions?.map(item=><option key={item.key} value={item.key}>{item.label} ({item.count})</option>)}
+          {list.data?.progressOptions?.map(item=><option key={item.key} value={item.key}>{item.label} ({item.students} {item.students===1?'student':'students'})</option>)}
         </select>}
         {section==='payments'&&<>
           <select aria-label="Payment purpose" value={kind} onChange={event=>update(setKind,event.target.value)}><option value="">All payment purposes</option>{Object.entries(paymentKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
@@ -140,7 +140,7 @@ export function AdminList({section}:{section:Section}){
       </div>
       {section==='applications'&&list.data&&<div className="actions inbox-actions">
         {list.data.progressOptions?.filter(item=>['payment-pending','tasks-due'].includes(item.key)).map(item=><Button key={item.key} variant={progress===item.key?'primary':'secondary'}
-          aria-pressed={progress===item.key} onClick={()=>update(setProgress,progress===item.key?'':item.key)}>{item.label} ({item.count})</Button>)}
+          aria-pressed={progress===item.key} onClick={()=>update(setProgress,progress===item.key?'':item.key)}>{item.label} ({item.students} {item.students===1?'student':'students'})</Button>)}
         <span>{list.data.total.toLocaleString('en-IN')} matching {list.data.total===1?'application':'applications'}</span>
       </div>}
       {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}

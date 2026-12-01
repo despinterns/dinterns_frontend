@@ -66,7 +66,13 @@ export const seoPages:Record<string,SeoPage>={
   '/college-coordinator':{
     title:'College Coordinator Programme | DInterns',
     heading:'DInterns College Coordinator Programme',
-    description:'Learn about the DInterns college coordinator programme and help students find virtual internships with free applications and skill-building opportunities.',
+    description:'Represent DInterns at your college and help students discover virtual internships and skill certification exams. See who can apply, what coordinators do and how referrals work.',
+    points:[
+      ['What does a college coordinator do?','You share DInterns internship and skill exam opportunities with students at your college and help them find the right application page. Once approved, you get a personal invitation link and a dashboard to track referrals.'],
+      ['Who can apply?','Students can apply using a DInterns student account. DInterns reviews each application and appoints one approved coordinator per college.'],
+      ['How do I apply?','Sign in, enter your college, city, branch and academic year, and accept the College Coordinator Policy. You can check your application status on this page.'],
+      ['How do referrals and payouts work?','When a student registers through your invitation link, the referral appears in your dashboard. Eligible certificate purchases can earn commission under the current policy. After approval, open the coordinator Telegram link in your dashboard and save a valid UPI ID to receive payouts.'],
+    ],
   },
   '/coordinator-policy':{
     title:'College Coordinator Policy | DInterns',

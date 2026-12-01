@@ -7,6 +7,7 @@ const meta=(kind:'name'|'property',key:string,value:string)=>`<meta ${kind}="${k
 const publicLinks=[
   ['Free internships','/internships'],['Skill certification','/skill-certification'],
   ['Verify a certificate','/verify-certificate'],['Contact and FAQs','/contact'],
+  ['College Coordinator Programme','/college-coordinator'],
 ] as const;
 
 function pageHtml(template:string,path:string){
@@ -41,7 +42,8 @@ function pageHtml(template:string,path:string){
     `<script type="application/ld+json">${data}</script>`,
   ];
   const answers=page.points?.map(([question,answer])=>`<section><h2>${escapeHtml(question)}</h2><p>${escapeHtml(answer)}</p></section>`).join('\n')??'';
-  const links=publicLinks.filter(([,href])=>href!==path).map(([label,href])=>`<li><a href="${href}">${label}</a></li>`).join('');
+  const links=(path==='/college-coordinator'?[...publicLinks,['College Coordinator Policy','/coordinator-policy']]:publicLinks)
+    .filter(([,href])=>href!==path).map(([label,href])=>`<li><a href="${href}">${label}</a></li>`).join('');
   const content=`<main class="container content-page"><a href="/">DInterns</a><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.description)}</p>
 ${answers}
 <nav aria-label="Explore DInterns"><ul>${links}</ul></nav></main>`;

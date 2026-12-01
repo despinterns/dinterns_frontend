@@ -6,6 +6,7 @@ import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Paginat
 import {day,rupees,type Page,type Row} from '../types';
 import {CommissionTable,PublicCommissionTable,type CommissionSettings} from '../components/CoordinatorCommission';
 import {TelegramLink} from '../components/TelegramLink';
+import {seoPages} from '../seo';
 
 export function CoordinatorPolicy(){
   return <div className="container content-page prose-page">
@@ -28,10 +29,14 @@ export function CoordinatorApplication(){
   const action=useAction(['/coordinator-application']);
   const [editing,setEditing]=useState(false);
   const row=query.data;
-  return <div className="container content-page prose-page"><PageHeading title="Become a College Coordinator">Represent DInterns at your college and invite students to apply for internships.</PageHeading>
-    <p><Link className="btn secondary" to="/coordinator-policy">Read the College Coordinator Policy</Link></p>
-    {account.isPending&&<Loader/>}{account.error&&<Fault error={account.error} retry={account.refetch}/>}
-    {user===null&&<Empty title="Sign in to apply"><div className="actions"><Link className="btn primary" to="/login?next=%2Fcollege-coordinator">Sign in</Link><Link className="btn secondary" to="/signup?next=%2Fcollege-coordinator">Create an account</Link></div></Empty>}
+  const programme=seoPages['/college-coordinator'];
+  return <div className="container content-page prose-page"><PageHeading title={programme.heading}>{programme.description}</PageHeading>
+    <section className="panel policy" aria-label="About the College Coordinator Programme">
+      {programme.points?.map(([heading,answer])=><section key={heading}><h2>{heading}</h2><p>{answer}</p></section>)}
+      <Link to="/coordinator-policy">Read the College Coordinator Policy</Link>
+    </section>
+    {account.isPending&&<Loader/>}
+    {(user===null||account.isError)&&<Empty title="Sign in to apply"><div className="actions"><Link className="btn primary" to="/login?next=%2Fcollege-coordinator">Sign in</Link><Link className="btn secondary" to="/signup?next=%2Fcollege-coordinator">Create an account</Link></div></Empty>}
     {user?.role==='coordinator'&&<Link className="btn primary" to="/coordinator">Open Coordinator Dashboard</Link>}
     {user?.role==='admin'&&<Link className="btn primary" to="/admin/coordinators">Manage Coordinator Applications</Link>}
     {user?.role==='student'&&<>

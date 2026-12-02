@@ -12,11 +12,16 @@ type Person={_id:string;fullName:string;email:string;employeeUpiId?:string};
 type SettingsData={settings:Settings;admins:Person[];employees:Person[]};
 type Row=Allocation&{recipient?:string;amount:number;redirected:number;effectiveBps:number};
 type Transfer={allocationId:string;reference:string;amount:number;recordedAt:string};
+type Expense={id:string;date:string;category:string;note:string;amount:number;revision:number};
+type Settlement={received:number;carryForward:number;pendingGross:number;priorShortfall:number;fundingShortfall:number;
+  entries:{_id:string;settlementId:string;settledOn:string;salesMonth:string;utr:string;amount:number}[]};
 type Report={month:string;revenue:{kind:string;count:number;gross:number;refunds:number;total:number;tax:number;gst:number}[];
   gross:number;refunds:number;tax:number;gst:number;net:number;coordinatorAllocation:number;distributable:number;reserve:number;rows:Row[];transfers:Transfer[];
-  taxBps:number;gstBps:number;refundShortfall:number;coordinatorEarned:number;coordinatorReversed:number;coordinatorPaid:number;coordinatorShortfall:number};
+  taxBps:number;gstBps:number;refundShortfall:number;coordinatorEarned:number;coordinatorReversed:number;coordinatorPaid:number;coordinatorShortfall:number;
+  expenses?:Expense[];expenseTotal?:number;settlement?:Settlement};
 type Schedule={activeMonth:string;currentMonth:string;payOn:string};
-type MonthData=Schedule&{status:'open'|'locked'|'archiving'|'archived';report:Report;archivedReserve:number;canPay:boolean;canClose:boolean;archiveConfigured:boolean};
+type MonthData=Schedule&{status:'open'|'locked'|'archiving'|'archived';report:Report;archivedReserve:number;canPay:boolean;canClose:boolean;archiveConfigured:boolean;
+  settlementConfigured?:boolean;settlementSynced?:boolean;settlementSyncDate?:string;unmatchedSettlements?:number};
 type Prepared={amount:number;upiId:string;recipient:string;qr:string};
 const accessPath='/admin/payout-access';
 const base='/admin/company-payouts';
@@ -69,6 +74,7 @@ function SettingsForm({data}:{data:SettingsData}){
         <Field label="GST (%)"><input type="number" min="0" max="100" step="0.01" required value={draft.gstBps/100}
           onChange={event=>setDraft({...draft,gstBps:Math.round(Number(event.target.value)*100)})}/></Field>
       </div>
+      <p>These rates apply to estimates based on payment records. PayU settlement reports use the net amount credited by PayU.</p>
       <h2>Allocation rules</h2>
       <p>Coordinator commission comes from the coordinator ledger. Other shares use the remaining net amount. Reserve balances the allocation to 100%. Maintenance and reserve split shares that have no UPI ID.</p>
       <div className="table-scroll"><table><thead><tr><th>No.</th><th>Role or label</th><th>Type</th><th>Share (%)</th><th>Employee or UPI ID</th><th>Action</th></tr></thead><tbody>
@@ -181,12 +187,16 @@ export function PayoutManagement(){
   const [selectedMonth,setSelectedMonth]=useState(''),[closing,setClosing]=useState(false),[confirm,setConfirm]=useState('');
   const [selected,setSelected]=useState<Row|null>(null),[prepared,setPrepared]=useState<Prepared|null>(null);
   const [busy,setBusy]=useState(''),[error,setError]=useState<unknown>(null);
+  const [expenseDraft,setExpenseDraft]=useState<Expense|'new'|null>(null);
   const cache=useQueryClient();
   const schedule=useData<Schedule>(base+'/schedule',true,30000);
   const month=selectedMonth||schedule.data?.activeMonth||'';
   const path=base+'/months/'+month,query=useData<MonthData>(path,Boolean(month),30000);
   const data=query.data,report=data?.report;
   const transfer=useAction([path,'/employee/payout']);
+  const expenseAction=useAction([base+'/months/','/employee/payout']);
+  const editingExpense=expenseDraft==='new'?null:expenseDraft;
+  const settlement=report?.settlement;
   async function perform(key:string,work:()=>Promise<void>){
     setError(null);setBusy(key);
     try{await work();}catch(failure){setError(failure);}finally{setBusy('');}
@@ -198,6 +208,12 @@ export function PayoutManagement(){
       <div className="actions"><Field label="Reporting month"><input type="month" value={month} max={schedule.data?.currentMonth}
         disabled={!schedule.data} onChange={event=>{if(event.target.value){setSelectedMonth(event.target.value);setError(null);}}}/></Field>
         <Button variant="secondary" disabled={!data||Boolean(busy)} busy={busy==='export'} onClick={()=>perform('export',()=>downloadReport(path+'/export',month))}>Download Excel</Button>
+        {data?.settlementConfigured&&data.status==='open'&&month===data.activeMonth&&
+          <Button variant="secondary" disabled={Boolean(busy)} busy={busy==='sync'} onClick={()=>perform('sync',async()=>{
+            await request(path+'/sync-settlements');await query.refetch();
+            void cache.invalidateQueries({queryKey:['/employee/payout']});
+            toast('PayU settlements synced.');
+          })}>Sync from PayU</Button>}
         {data&&month===data.activeMonth&&month<data.currentMonth&&data.status!=='archived'&&<Button variant="danger" disabled={!data.canClose||!data.archiveConfigured||Boolean(busy)}
           onClick={()=>{setConfirm('');setClosing(true);}}>Archive &amp; Reset Month</Button>}
         <Link className="btn secondary" to="/admin/payout-settings">Payout Settings</Link>
@@ -208,6 +224,9 @@ export function PayoutManagement(){
       {data&&<p>Payouts for this report open on <strong>{displayDate(data.payOn)}</strong> (IST).
         {month!==data.activeMonth&&data.status!=='archived'&&' Only the active month can be paid and archived.'}</p>}
       {data?.canPay&&!data.canClose&&<p>Record outstanding UPI transfers to enable the monthly archive.</p>}
+      {data?.settlementConfigured&&data.status==='open'&&month===data.activeMonth&&!data.settlementSynced&&
+        <p className="info">Sync today’s PayU settlements before preparing payouts or archiving.</p>}
+      {data?.settlementConfigured===false&&data.status==='open'&&<p>Live PayU credentials are required for bank settlement sync.{!settlement&&' This report uses payment records and configured deductions.'}</p>}
       {data&&!data.archiveConfigured&&<p>Configure Cloudinary on the backend to archive payout PDFs.</p>}
     </div>
     {(schedule.isPending||(month&&query.isPending))&&<Loader/>}
@@ -217,8 +236,8 @@ export function PayoutManagement(){
     {data&&report&&<>
       <div className="stat-grid">
         <article className="panel stat"><strong>{rupees(report.gross)}</strong><span>Gross receipts</span></article>
-        <article className="panel stat"><strong>{rupees(report.net)}</strong><span>Net after refunds, tax and GST</span></article>
-        <article className="panel stat"><strong>{rupees(report.distributable)}</strong><span>Available for distribution after coordinators</span></article>
+        <article className="panel stat"><strong>{rupees(settlement?settlement.received:report.net)}</strong><span>{settlement?'Bank settlements for this sales month':'Net after deductions'}</span></article>
+        <article className="panel stat"><strong>{rupees(report.distributable)}</strong><span>Available for distribution</span></article>
         <article className="panel stat"><strong>{rupees(report.reserve)}</strong><span>Selected month reserve</span></article>
         <article className="panel stat"><strong>{rupees(data.archivedReserve)}</strong><span>Total archived reserve</span></article>
       </div>
@@ -226,8 +245,30 @@ export function PayoutManagement(){
         <div className="table-scroll"><table><thead><tr><th>Source</th><th>Payments</th><th>Gross</th><th>Refunded</th><th>Net receipts</th><th>Tax</th><th>GST</th></tr></thead><tbody>
           {report.revenue.map(row=><tr key={row.kind}><td>{row.kind}</td><td>{row.count}</td><td>{rupees(row.gross)}</td><td>{rupees(row.refunds)}</td><td>{rupees(row.total)}</td><td>{rupees(row.tax)}</td><td>{rupees(row.gst)}</td></tr>)}
         </tbody></table></div>
-        <p>Tax ({percent(report.taxBps)}) {rupees(report.tax)} · GST ({percent(report.gstBps)}) {rupees(report.gst)}</p>
+        {!settlement&&<p>Tax ({percent(report.taxBps)}) {rupees(report.tax)} · GST ({percent(report.gstBps)}) {rupees(report.gst)}</p>}
         {report.refundShortfall>0&&<p className="info">Refunds exceeded this month’s collections by {rupees(report.refundShortfall)} after deductions.</p>}
+      </section>
+      {settlement&&<section className="panel form-panel form-stack"><h2>PayU bank settlements</h2>
+        {data.settlementSyncDate&&<p>Last synced {displayDate(data.settlementSyncDate)} (IST).</p>}
+        <p>Gross payments awaiting settlement {rupees(settlement.pendingGross)}. Carry-forward {rupees(settlement.carryForward)}.</p>
+        {settlement.priorShortfall>0&&<p>Previous payout funding shortfall {rupees(settlement.priorShortfall)}.</p>}
+        {settlement.fundingShortfall>0&&<p className="info">Funding shortfall {rupees(settlement.fundingShortfall)}.</p>}
+        {Boolean(data.unmatchedSettlements)&&<p className="info">{data.unmatchedSettlements} PayU batches are awaiting reconciliation before they can be allocated.</p>}
+        {settlement.entries.length>0?<div className="table-scroll"><table>
+          <thead><tr><th>Settlement date</th><th>Bank UTR</th><th>Sales month</th><th>Net allocation</th></tr></thead>
+          <tbody>{settlement.entries.map(entry=><tr key={entry._id}><td>{displayDate(entry.settledOn)}</td><td>{entry.utr}</td><td>{entry.salesMonth}</td><td>{rupees(entry.amount)}</td></tr>)}</tbody>
+        </table></div>:<p>No matched bank settlements for this payout.</p>}
+      </section>}
+      <section className="panel form-panel form-stack"><h2>Company expenses</h2>
+        <p>Net expenses {rupees(report.expenseTotal??0)}</p>
+        {data.status==='open'&&<Button variant="secondary" onClick={()=>{expenseAction.reset();setExpenseDraft('new');}}>Add Expense</Button>}
+        {report.expenses?.length?<div className="table-scroll"><table>
+          <thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th>{data.status==='open'&&<th>Action</th>}</tr></thead>
+          <tbody>{report.expenses.map(expense=><tr key={expense.id}>
+            <td>{displayDate(expense.date)}</td><td>{expense.category}</td><td>{expense.note}</td><td>{rupees(expense.amount)}</td>
+            {data.status==='open'&&<td><Button variant="ghost" onClick={()=>{expenseAction.reset();setExpenseDraft(expense);}}>Edit</Button></td>}
+          </tr>)}</tbody>
+        </table></div>:<p>No expenses recorded for this month.</p>}
       </section>
       <section className="panel form-panel form-stack"><h2>Monthly distribution</h2>
         <p>Pay opens an exact-amount UPI QR code and locks that month’s allocations. Record the transfer reference after payment.</p>
@@ -250,6 +291,26 @@ export function PayoutManagement(){
         </tbody><tfoot><tr><th colSpan={3}>Distribution total</th><th>{percent(report.rows.reduce((sum,row)=>sum+row.effectiveBps,0))}</th><th>{rupees(report.distributable)}</th><td colSpan={2}/></tr></tfoot></table></div>
       </section>
     </>}
+    {expenseDraft&&<Modal title={editingExpense?'Edit Expense':'Add Expense'} close={()=>{if(!expenseAction.isPending)setExpenseDraft(null);}}>
+      <form className="form-stack" onSubmit={event=>{
+        const form=formData(event);
+        const body={date:value(form,'date'),category:value(form,'category'),note:value(form,'note'),
+          amount:Math.round(Number(value(form,'amount'))*100)*(value(form,'direction')==='credit'?-1:1),
+          ...(editingExpense?{revision:editingExpense.revision}:{})};
+        expenseAction.mutate({path:path+'/expenses'+(editingExpense?'/'+editingExpense.id:''),method:editingExpense?'PATCH':'POST',body},
+          {onSuccess:()=>{setExpenseDraft(null);toast('Expense saved.');}});
+      }}>
+        <Field label="Expense date"><input type="date" name="date" min={month+'-01'} defaultValue={editingExpense?.date??month+'-01'} required/></Field>
+        <Field label="Entry type"><select name="direction" defaultValue={editingExpense&&editingExpense.amount<0?'credit':'expense'}>
+          <option value="expense">Company expense</option><option value="credit">Expense credit or correction</option>
+        </select></Field>
+        <Field label="Category"><input name="category" required minLength={2} maxLength={80} defaultValue={editingExpense?.category}/></Field>
+        <Field label="Amount (₹)"><input type="number" name="amount" min="0.01" step="0.01" max="1000000000" required defaultValue={editingExpense?Math.abs(editingExpense.amount)/100:undefined}/></Field>
+        <Field label="Note"><textarea name="note" maxLength={280} defaultValue={editingExpense?.note}/></Field>
+        {expenseAction.error&&<Fault error={expenseAction.error}/>}
+        <Button type="submit" busy={expenseAction.isPending}>Save Expense</Button>
+      </form>
+    </Modal>}
     {selected&&<Modal title="Record a UPI payout" close={()=>{if(!busy&&!transfer.isPending){setSelected(null);setError(null);}}}>
       {busy==='prepare'&&<Loader/>}{error!=null&&<Fault error={error}/>}
       {prepared&&<form className="form-stack" onSubmit={event=>{

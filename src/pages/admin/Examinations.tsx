@@ -6,7 +6,7 @@ import {Badge,Button,Empty,Fault,Field,Loader,PageHeading,Pagination,toast} from
 import {parseExamQuestions,type Exam,type ExamQuestion} from '../../examination';
 import type {Page} from '../../types';
 
-type ExamRecord=Exam&{status:'published'|'draft';questions:ExamQuestion[];revision:number};
+type ExamRecord=Exam&{status:'published'|'draft';questions:ExamQuestion[];revision:number;examTakerCount?:number};
 const blankQuestion=():ExamQuestion=>({question:'',options:['','','',''],correctIndex:-1});
 const example='[{"question":"What does HTML stand for?","options":["HyperText Markup Language","Home Tool Markup Language"],"correctAnswer":"A"}]';
 
@@ -131,6 +131,7 @@ export default function Examinations(){
         <div className="exam-card-content">
           <Badge kind={exam.status==='published'?'active':'draft'}>{exam.status==='published'?'Live':'Draft'}</Badge>
           <h2>{exam.name}</h2><p>{exam.totalQuestions} questions · {exam.durationMinutes} minutes · {exam.passingPercentage}% to pass</p>
+          <p><strong>{(exam.examTakerCount??0).toLocaleString('en-IN')}</strong> students took this exam</p>
           <Button variant="secondary" onClick={()=>setSelected(exam._id)}>Edit Exam</Button>
         </div>
       </article>)}</div>

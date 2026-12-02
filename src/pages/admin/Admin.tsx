@@ -31,7 +31,7 @@ const sections={
     ['Name',r=>r.fullName],['Email',r=>r.email],['Mobile',r=>r.mobileNumber],['Role',r=><Badge>{r.role}</Badge>],['Registered',dateColumn('createdAt')],['Applications',r=>r.stats.applied],['Completed',r=>r.stats.completed],['Status',badge('accountStatus')],
   ]},
   domains:{title:'Manage Internship Domains',path:'/domains',description:'Configure domains and upload versioned internship tasks.',status:['active','inactive','archived'],columns:[
-    ['Domain',r=>r.domainName],['Code',r=>r.domainCode],['Category',r=>r.category],['Duration',()=> '1 month'],['Tasks',r=>r.totalTasks],['Minimum',r=>r.minimumRequiredTasks],['Version',r=>r.version],['Status',badge('status')],
+    ['Domain',r=>r.domainName],['Applicants',r=>(r.applicantCount??0).toLocaleString('en-IN')],['Code',r=>r.domainCode],['Category',r=>r.category],['Duration',()=> '1 month'],['Tasks',r=>r.totalTasks],['Minimum',r=>r.minimumRequiredTasks],['Version',r=>r.version],['Status',badge('status')],
   ]},
   reviews:{title:'Reviews',path:'/reviews',description:'Moderate student reviews while keeping certificate access independent.',status:['pending','approved','hidden','removed'],columns:[
     ['Review type',r=>r.kind==='program'?'Program':'Site'],
@@ -76,7 +76,7 @@ export function AdminOverview(){
   const [testMode,setTestMode]=useState(false);
   const [selected,setSelected]=useState<OverviewCard|null>(null);
   const paymentMode=testMode?'test':'live';
-  const q=useData<{paymentMode:'live'|'test';stats:OverviewCard[];charts:Record<string,{_id:string;value:number}[]>}>('/admin/dashboard?paymentMode='+paymentMode,true,30000);
+  const q=useData<{paymentMode:'live'|'test';stats:OverviewCard[];charts:Record<string,{_id:string;label?:string;value:number}[]>}>('/admin/dashboard?paymentMode='+paymentMode,true,30000);
   const dashboard=q.data?.paymentMode===paymentMode?q.data:undefined;
   return <><PageHeading title="Admin Overview">Monitor programme activity, payments and support requests.</PageHeading>
     <div className="actions inbox-actions">
@@ -93,7 +93,7 @@ export function AdminOverview(){
       return card.canView?<button type="button" className="panel stat stat-button" key={card.label} aria-haspopup="dialog" onClick={()=>setSelected({...card,label})}>{content}</button>
         :<article className="panel stat" key={card.label}>{content}</article>;
     })}</div>
-      <div className="two-grid chart-grid">{Object.entries(dashboard.charts).map(([title,items])=><section className="panel chart" key={title}><h2>{testMode&&title==='Monthly revenue (₹)'?'Monthly test payments (₹)':title}</h2>{items.length?<div className="chart-series">{items.map(item=><div className="bar-row" key={item._id}><span>{item._id}</span><div className="bar-track"><div className="bar-fill" style={{width:(100*item.value/Math.max(1,...items.map(row=>row.value)))+'%'}}/></div><strong>{item.value.toLocaleString('en-IN')}</strong></div>)}</div>:<p>No records yet.</p>}</section>)}</div>
+      <div className="two-grid chart-grid">{Object.entries(dashboard.charts).map(([title,items])=><section className="panel chart" key={title}><h2>{testMode&&title==='Monthly revenue (₹)'?'Monthly test payments (₹)':title}</h2>{items.length?<div className="chart-series">{items.map(item=><div className="bar-row" key={item._id}><span>{item.label??item._id}</span><div className="bar-track"><div className="bar-fill" style={{width:(100*item.value/Math.max(1,...items.map(row=>row.value)))+'%'}}/></div><strong>{item.value.toLocaleString('en-IN')}</strong></div>)}</div>:<p>No records yet.</p>}</section>)}</div>
     </>}
     {selected&&<OverviewDetails card={selected} mode={paymentMode} close={()=>setSelected(null)}/>}
   </>;
@@ -101,12 +101,13 @@ export function AdminOverview(){
 export function AdminList({section}:{section:Section}){
   const config=sections[section];
   const defaultStatus=section==='payments'?'successful':'';
-  const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(defaultStatus),[sort,setSort]=useState('newest'),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
+  const defaultSort=section==='domains'?'':'newest';
+  const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(defaultStatus),[sort,setSort]=useState(defaultSort),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
   const [kind,setKind]=useState(''),[paymentMode,setPaymentMode]=useState('');
   const [progress,setProgress]=useState('');
   const q=useDebounced(search),record=params.get('record'),creating=params.get('new')==='1';
-  const args=new URLSearchParams({page:String(page),q,status,sort});
-  for(const [name,val] of Object.entries({from,to,domain,category,kind,paymentMode,progress}))if(val)args.set(name,val);
+  const args=new URLSearchParams({page:String(page),q,status});
+  for(const [name,val] of Object.entries({sort,from,to,domain,category,kind,paymentMode,progress}))if(val)args.set(name,val);
   const list=useData<Page&{progressOptions?:{key:string;label:string;students:number}[]}>('/admin'+config.path+'?'+args);
   const activeDomains=useData<Domain[]>('/admin/domain-options',section==='applications'||section==='submissions');
   function update(setter:(value:string)=>void,val:string){setter(val);setPage(1);}
@@ -135,8 +136,8 @@ export function AdminList({section}:{section:Section}){
         {(section==='applications'||section==='submissions')&&<select aria-label="Domain" value={domain} onChange={event=>update(setDomain,event.target.value)}><option value="">All domains</option>{activeDomains.data?.map(item=><option key={item._id} value={item._id}>{item.domainName}</option>)}</select>}
         {section==='support'&&<select aria-label="Category" value={category} onChange={event=>update(setCategory,event.target.value)}><option value="">All categories</option>{supportCategories.map(item=><option key={item}>{item}</option>)}</select>}
         {['applications','payments','certificates'].includes(section)&&<div className="date-filters"><label>From <input type="date" value={from} max={to||undefined} onChange={event=>update(setFrom,event.target.value)}/></label><label>To <input type="date" value={to} min={from||undefined} onChange={event=>update(setTo,event.target.value)}/></label></div>}
-        <select aria-label="Sort" value={sort} onChange={event=>update(setSort,event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort('newest');setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setProgress('');setPage(1);}}>Clear Filters</Button>
+        <select aria-label="Sort" value={sort} onChange={event=>update(setSort,event.target.value)}>{section==='domains'&&<option value="">Most applicants</option>}<option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort(defaultSort);setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setProgress('');setPage(1);}}>Clear Filters</Button>
       </div>
       {section==='applications'&&list.data&&<div className="actions inbox-actions">
         {list.data.progressOptions?.filter(item=>['payment-pending','tasks-due'].includes(item.key)).map(item=><Button key={item.key} variant={progress===item.key?'primary':'secondary'}

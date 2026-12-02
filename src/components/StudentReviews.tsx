@@ -1,7 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import type {CSSProperties} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {useReducedMotion} from 'framer-motion';
-import {Check,Pause,Play,Star} from 'lucide-react';
+import {Check,Star} from 'lucide-react';
 import {get} from '../api/client';
 import {day,initials,type PublicReview,type ReviewPage} from '../types';
 import {Empty,Fault} from './ui';
@@ -29,76 +28,22 @@ function ReviewCard({review,program,duplicate=false}:{review:PublicReview;progra
 }
 
 function ReviewCarousel({items,program}:{items:PublicReview[];program:boolean}){
-  const reducedMotion=useReducedMotion();
-  const [paused,setPaused]=useState(false);
-  const [interacting,setInteracting]=useState(false);
-  const viewportRef=useRef<HTMLDivElement>(null);
-  const groupRef=useRef<HTMLDivElement>(null);
-  const loops=!reducedMotion&&items.length>1;
-  const playing=loops&&!paused&&!interacting;
+  const loops=items.length>1;
   // Keep each copy wider than the viewport, even with just two reviews.
   const copies=loops?Math.ceil(4/items.length):1;
   const cards=Array.from({length:copies},()=>items).flat();
 
-  useEffect(()=>{
-    const viewport=viewportRef.current;
-    const group=groupRef.current;
-    if(!playing||!viewport||!group)return;
-    let width=group.getBoundingClientRect().width;
-    let position=viewport.scrollLeft;
-    let lastScroll=position;
-    let previousTime:number|undefined;
-    let frame=0;
-    const resize=new ResizeObserver(()=>{width=group.getBoundingClientRect().width;});
-    resize.observe(group);
-
-    function advance(time:number){
-      if(!viewport)return;
-      if(width>0&&previousTime!==undefined){
-        if(viewport.scrollLeft!==lastScroll)position=viewport.scrollLeft;
-        const delta=Math.min(time-previousTime,50)*0.028*(program?1:-1);
-        position=((position+delta)%width+width)%width;
-        viewport.scrollLeft=position;
-        lastScroll=viewport.scrollLeft;
-      }
-      previousTime=time;
-      frame=requestAnimationFrame(advance);
-    }
-
-    const visibility=new IntersectionObserver(([entry])=>{
-      cancelAnimationFrame(frame);
-      previousTime=undefined;
-      if(entry.isIntersecting)frame=requestAnimationFrame(advance);
-    });
-    visibility.observe(viewport);
-    return ()=>{
-      visibility.disconnect();
-      resize.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  },[playing,program]);
-
-  return <>
-    {loops&&<div className="review-controls">
-      <button className="btn secondary" type="button" onClick={()=>setPaused(value=>!value)}>
-        {paused?<Play size={16}/>:<Pause size={16}/>} {paused?'Play reviews':'Pause reviews'}
-      </button>
-    </div>}
-    <div className="review-viewport" ref={viewportRef} tabIndex={items.length>1?0:undefined} role="region" aria-label="Student review cards"
-      onPointerEnter={event=>{if(event.pointerType==='mouse')setInteracting(true);}}
-      onPointerLeave={event=>{if(event.pointerType==='mouse')setInteracting(false);}}
-      onPointerDown={event=>{if(event.pointerType!=='mouse')setPaused(true);}}
-      onFocus={event=>{if(event.currentTarget.matches(':focus-visible'))setPaused(true);}}>
-      <div className="review-track">
-        <div className="review-group" ref={groupRef}>
-          {cards.map((review,index)=><ReviewCard key={index<items.length?review._id:'repeat-'+index} review={review} program={program} duplicate={index>=items.length}/>)}
-        </div>
-        {loops&&<div className="review-group" aria-hidden="true">
-          {cards.map((review,index)=><ReviewCard key={index} review={review} program={program}/>)}
-        </div>}
+  return <div className="review-viewport" tabIndex={loops?0:undefined} role="region" aria-label={program?'Program review cards':'Site review cards'}>
+    <div className="review-track" data-direction={loops?(program?'left':'right'):undefined}
+      style={loops?{'--review-cards':cards.length} as CSSProperties:undefined}>
+      <div className="review-group">
+        {cards.map((review,index)=><ReviewCard key={index<items.length?review._id:'repeat-'+index} review={review} program={program} duplicate={index>=items.length}/>)}
       </div>
+      {loops&&<div className="review-group" aria-hidden="true">
+        {cards.map((review,index)=><ReviewCard key={index} review={review} program={program}/>)}
+      </div>}
     </div>
-  </>;
+  </div>;
 }
 
 export function StudentReviews({kind='site'}:{kind?:'site'|'program'}){

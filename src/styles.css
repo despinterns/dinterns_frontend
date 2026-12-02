@@ -142,11 +142,22 @@ summary{cursor:pointer;font-weight:650}
 .sample-status{position:absolute;bottom:5px;right:-9px;display:flex;align-items:center;gap:9px;border:1px solid #d0e8de;background:#f7fffb;border-radius:11px;color:#146148;padding:10px 13px;font-size:.84rem;font-weight:700;box-shadow:var(--shadow)}
 .rating-summary,.stars{display:flex;align-items:center;gap:6px;color:#986208;flex-wrap:wrap}
 .rating-summary span{color:var(--muted)}
-.review-controls{display:flex;justify-content:flex-end;margin-bottom:12px}
-.review-viewport{overflow-x:auto;direction:ltr;overscroll-behavior-x:contain;scrollbar-width:thin}
+.review-viewport{overflow:hidden;overflow:clip;direction:ltr}
 .review-track,.review-group{display:flex;width:max-content}
-.review-group{gap:16px;padding-inline-end:16px;padding-block:2px 12px}
+.review-group{flex:none;gap:16px;padding-inline-end:16px;padding-block:2px 12px}
 .review-group .review-card{width:min(340px,78vw);grid-template-rows:auto auto 1fr auto;overflow-wrap:anywhere}
+.review-track[data-direction]{animation:review-loop calc(var(--review-cards) * 12.7s) linear infinite}
+.review-track[data-direction="right"]{animation-direction:reverse}
+.review-viewport:focus-visible .review-track{animation-play-state:paused}
+@keyframes review-loop{to{transform:translateX(-50%)}}
+@media(hover:hover){.review-viewport:hover .review-track{animation-play-state:paused}}
+@media(prefers-reduced-motion:reduce){
+  .review-track{width:100%}
+  .review-track[data-direction]{animation:none}
+  .review-group{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));padding-inline-end:0}
+  .review-group .review-card{width:100%}
+  .review-group[aria-hidden="true"],.review-group .review-card[aria-hidden="true"]{display:none}
+}
 .review-card,.document-card{display:grid;gap:13px;padding:20px}
 .review-author{display:flex;align-items:center;gap:11px}
 .review-author small{display:block;color:var(--muted)}

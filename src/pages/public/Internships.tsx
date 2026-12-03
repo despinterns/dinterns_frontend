@@ -5,7 +5,7 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {CircleCheck,Search} from 'lucide-react';
 import {useAccount,useAction,useData} from '../../api/client';
-import {Button,Empty,Fault,Field,Loader,Modal,PageHeading,Skeleton,useDebounced} from '../../components/ui';
+import {Button,EmailPromotionsNote,Empty,Fault,Field,Loader,Modal,PageHeading,Skeleton,useDebounced} from '../../components/ui';
 import {CatalogueGuide} from '../../components/CatalogueGuide';
 import type {Account,Domain} from '../../types';
 import {DomainCard} from './Home';
@@ -67,6 +67,12 @@ export default function Internships(){
     {active&&account.data&&account.data.role!=='admin'&&<Application domain={active} user={account.data} close={close} complete={()=>{close();setSuccess(true);}}/>}
     {active&&account.data?.role==='admin'&&<Modal title="Student registration required" close={close}><p>Applications are available to student accounts.</p><Link to="/admin" className="btn primary">Admin Dashboard</Link></Modal>}
     {active&&account.data===null&&<Modal title="Sign in to apply" close={close}><p>Sign in to continue applying for {active.domainName}.</p><Link className="btn primary" to={'/login?next='+encodeURIComponent('/internships?apply='+active._id)}>Login</Link></Modal>}
-    {success&&<Modal title="Application Submitted Successfully!" close={()=>setSuccess(false)}><div className="success-icon"><CircleCheck size={42}/></div><p>Your internship application is under review. You’ll receive an email at your registered address once your application is approved.</p><p>Visit your Student Dashboard to track your application, download your offer letter and access your tasks after approval, and unlock your certificate once you complete the internship.</p><div className="actions"><Link className="btn primary" to="/student">Go to Student Dashboard</Link><Button variant="secondary" onClick={()=>setSuccess(false)}>Explore More Internships</Button></div></Modal>}
+    {success&&<Modal title="Application Submitted Successfully!" close={()=>setSuccess(false)}>
+      <div className="success-icon"><CircleCheck size={42}/></div>
+      <p>Your internship application is under review. You’ll receive an email at your registered address once your application is approved.</p>
+      <EmailPromotionsNote/>
+      <p>Visit your Student Dashboard to track your application, download your offer letter and access your tasks after approval, and unlock your certificate once you complete the internship.</p>
+      <div className="actions"><Link className="btn primary" to="/student">Go to Student Dashboard</Link><Button variant="secondary" onClick={()=>setSuccess(false)}>Explore More Internships</Button></div>
+    </Modal>}
   </div>;
 }

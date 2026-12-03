@@ -6,7 +6,7 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {Eye,EyeOff,LockKeyhole,ShieldCheck} from 'lucide-react';
 import {get,request} from '../../api/client';
-import {Button,Fault,Field,Status,toast} from '../../components/ui';
+import {Button,EmailPromotionsNote,Fault,Field,Status,toast} from '../../components/ui';
 import type {Account} from '../../types';
 
 const strong=z.string().min(12,'Use at least 12 characters').max(72).refine(value=>/[A-Z]/.test(value)&&/[a-z]/.test(value)&&/\d/.test(value)&&/[^a-zA-Z0-9]/.test(value)&&new TextEncoder().encode(value).length<=72,'Include uppercase, lowercase, a number and a symbol');
@@ -87,6 +87,7 @@ export default function AuthPage({mode}:{mode:'login'|'signup'|'recover'}){
       void submit(async()=>signIn(await request<Account>('/auth/signup','POST',{...registration,code,referral:referral||undefined})));
     }}>
       <Status>We sent a six-digit code to {registration.email}.</Status>
+      <EmailPromotionsNote/>
       <Field label="Email verification code"><input autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event=>setCode(event.target.value)}/></Field>
       <Button type="submit" busy={busy}>Verify Email &amp; Create Account</Button>
       <div className="actions">
@@ -114,6 +115,7 @@ export default function AuthPage({mode}:{mode:'login'|'signup'|'recover'}){
       navigate('/login'+nextParam,{replace:true});
     }))}>
       <Status>If an account matches {sentEmail}, a six-digit code will arrive shortly.</Status>
+      <EmailPromotionsNote/>
       <Field label="Email reset code" error={recoveryForm.formState.errors.code?.message}><input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...recoveryForm.register('code')}/></Field>
       <Field label="New password" error={recoveryForm.formState.errors.password?.message}>{pass(recoveryForm.register('password'))}</Field>
       <Button type="submit" busy={busy}>Reset Password</Button>

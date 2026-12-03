@@ -68,3 +68,4 @@ export function ToastRegion(){
   return <div className="toast-region" aria-live="polite">{message&&<Status>{message}</Status>}</div>;
 }
 export function Status({children}:{children:ReactNode}){return <div className="success" role="status"><CheckCircle2 size={19}/>{children}</div>;}
+export function EmailPromotionsNote(){return <small>The email may appear in your Promotions tab.</small>;}

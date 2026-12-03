@@ -116,6 +116,7 @@ export default function SendMail(){
     {mailConfigured===false&&<p className="fault">Email sending is currently unavailable.</p>}
     {deliver.error&&<Fault error={deliver.error}/>}
     {status&&<Status>{status}</Status>}
+    {status&&deliver.isSuccess&&<small>The email may appear in the recipient’s Promotions tab.</small>}
     <div className="actions"><Button type="submit" busy={deliver.isPending} disabled={busy||!validRecipients||!validActivity||!mailConfigured}>
       <Send size={16}/>{grouped?'Send to '+rows.length+' recipients':'Send Email'}
     </Button></div>

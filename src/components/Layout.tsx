@@ -57,6 +57,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
 }
 function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
 const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard',employee:'Employee Dashboard'};
+const accountRoleLabel={student:'Student',coordinator:'College Coordinator',admin:'Admin',employee:'Employee'};
 function useLogout(){
   const client=useQueryClient(),navigate=useNavigate();
   const [error,setError]=useState<unknown>(null);
@@ -171,14 +172,30 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   return <div className="dashboard">
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
     {drawer&&<button type="button" className="drawer-scrim" aria-label="Close sidebar" onClick={()=>setDrawer(false)}/>}
-    <aside className={'sidebar '+(drawer?'shown':'')}><Brand light/><div className="sidebar-label">{role==='admin'?'Administration':dashboardLabel[role]}</div><nav aria-label={role+' navigation'}>
-      {nav.map(([label,path,Icon])=><NavLink key={path} to={path.startsWith('/')?path:'/'+role+'/'+path}
-        onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
-        <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
-      </NavLink>)}
-      <NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>
-    </nav><button className="sidebar-logout" onClick={logout} disabled={busy}><LogOut size={18}/>Logout</button></aside>
-    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/><span className="avatar">{initials(user.fullName)}</span><strong className="dash-name">{user.fullName}</strong></div></header>
+    <aside id="dashboard-sidebar" className={'sidebar '+(drawer?'shown':'')}>
+      <div className="sidebar-header">
+        <Brand light/>
+        <div className="sidebar-label">{role==='admin'?'Administration':dashboardLabel[role]}</div>
+      </div>
+      <nav aria-label={role+' navigation'}>
+        {nav.map(([label,path,Icon])=><NavLink key={path} to={path.startsWith('/')?path:'/'+role+'/'+path}
+          onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
+          <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
+        </NavLink>)}
+        <NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>
+      </nav>
+      <div className="sidebar-account">
+        <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+        <div className="sidebar-account-details">
+          <strong>{user.fullName}</strong>
+          <div className="sidebar-account-actions">
+            <small>{accountRoleLabel[user.role]}</small>
+            <button type="button" className="sidebar-logout" onClick={logout} disabled={busy}><LogOut size={14} aria-hidden="true"/>Logout</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/></div></header>
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>

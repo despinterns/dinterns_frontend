@@ -341,14 +341,21 @@ dialog.side-panel>.dialog-body{min-height:100%;align-content:start}
 .bell{position:relative}
 .bell small{position:absolute;top:2px;right:1px;background:#2563eb;color:white;border-radius:30px;min-width:16px;padding:0 4px;font-size:.7rem}
 .dashboard{min-height:100dvh;background:var(--wash)}
-.sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:#111d34;color:#dce6fa;overflow:auto;display:flex;flex-direction:column;padding:19px 14px;z-index:35}
+.sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:#111d34;color:#dce6fa;display:flex;flex-direction:column;z-index:35}
+.sidebar-header{flex:none;padding:19px 14px 0}
 .sidebar .brand{margin:0 0 24px 6px}
 .sidebar-label{font-size:.77rem;color:#a8bbd9;font-weight:750;margin:0 7px 11px}
-.sidebar nav{display:grid;gap:4px}
-.sidebar nav a,.sidebar-logout{display:flex;align-items:center;gap:10px;padding:11px 10px;color:#c7d4ec;border-radius:9px;font-size:.9rem;font-weight:620;line-height:1.2;text-align:left}
+.sidebar nav{display:grid;align-content:start;gap:4px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 14px 10px;scrollbar-width:thin;scrollbar-color:#536786 transparent}
+.sidebar nav a{display:flex;align-items:center;gap:10px;padding:11px 10px;color:#c7d4ec;border-radius:9px;font-size:.9rem;font-weight:620;line-height:1.2;text-align:left}
+.sidebar nav a>svg{flex:none}
 .sidebar nav a:hover,.sidebar-logout:hover{background:#243451;color:white}
 .sidebar nav a.active{background:#244885;color:white;box-shadow:inset 3px 0 #77a5ff}
-.sidebar-logout{margin-top:auto;background:none;border:0}
+.sidebar-account{flex:none;display:flex;align-items:center;gap:9px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #344560}
+.sidebar-account-details{flex:1;min-width:0}
+.sidebar-account-details>strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:white;font-size:.88rem}
+.sidebar-account-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#a8bbd9}
+.sidebar-account-actions>small{font-size:.7rem;line-height:1.15}
+.sidebar-logout{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:3px 5px;border:0;border-radius:6px;background:none;color:#c7d4ec;font-size:.72rem;font-weight:650}
 .dashboard-main{margin-left:245px;min-width:0}
 .dash-top{height:68px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px;padding-inline:25px}
 .dash-top>div{display:flex;align-items:center;gap:12px;color:#3c4d68;font-size:.93rem}
@@ -517,7 +524,6 @@ tbody tr:hover{background:#fafcff}
   .card-grid,.dashboard .card-grid,.form-grid{grid-template-columns:minmax(0,1fr)}
   .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.footer-grid>div:first-child{grid-column:1/-1}
   .sample-status{right:0}
-  .dash-name{display:none}
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .stat{padding:11px}.dash-content{padding-top:23px}
   .dialog-body{padding:16px}

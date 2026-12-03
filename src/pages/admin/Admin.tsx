@@ -3,6 +3,7 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAccount,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
+import {MailManagement} from '../../components/MailManagement';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../../components/ui';
 import {day,rupees,type Domain,type Page,type Row} from '../../types';
@@ -373,7 +374,8 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {action.error&&<Fault error={action.error}/>}{error!=null&&<Fault error={error}/>}</div></Modal>;
 }
 export function AdminSettings(){
-  const readOnly=useAccount().data?.role==='employee';
+  const role=useAccount().data?.role;
+  const readOnly=role==='employee';
   const query=useData<Row>('/admin/settings'),action=useAction(['/admin/settings','/settings/public','/reviews/public','/coordinator']);
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
@@ -383,6 +385,7 @@ export function AdminSettings(){
       <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
       <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
       {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}{!readOnly&&<Button type="submit" busy={action.isPending}>Save Settings</Button>}</form></section>}
+    {role==='admin'&&<MailManagement/>}
     <CommissionSettingsPanel readOnly={readOnly}/>
   </>;
 }

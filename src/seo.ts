@@ -1,3 +1,5 @@
+import {internshipProgrammeDetails,internshipProgrammePath,internshipProgrammes} from './internship-programmes';
+
 export const siteOrigin='https://dinterns.online';
 export const siteName='DInterns';
 
@@ -10,9 +12,9 @@ type SeoPage={
 
 export const seoPages:Record<string,SeoPage>={
   '/':{
-    title:'DInterns | Virtual Internships & Skill Certification',
+    title:'DInterns | Virtual Internships for Students & Skill Exams',
     heading:'Virtual Internships and Skill Certification',
-    description:'DInterns (Desperate Interns) offers virtual internships with free applications, practical projects and digital offer letters. Explore internships and skill certification exams.',
+    description:'Apply for virtual internships at DInterns (Desperate Interns), build portfolio projects and take online skill exams. Internship applications are free.',
     points:[
       ['What is free in a DInterns internship?','Registration, accessing internship tasks and offer letters are free. A ₹99 fee applies when submitting tasks for evaluation, before eligible promo discounts.'],
       ['How long is a DInterns internship?','DInterns virtual internships run for one calendar month and include practical projects.'],
@@ -20,9 +22,9 @@ export const seoPages:Record<string,SeoPage>={
     ],
   },
   '/internships':{
-    title:'Online Internships for Students · Free to Apply | DInterns',
+    title:'Virtual Internships for Students | Free to Apply | DInterns',
     heading:'Available Virtual Internships',
-    description:'Explore one-month virtual internships at DInterns. Apply online for free, download your offer letter after approval and build practical projects from anywhere.',
+    description:'Explore one-month virtual internships in Python, frontend development, AI engineering and more. Apply for free and build practical projects.',
     points:[
       ['Which internship domains can I explore?','DInterns offers project-based tracks in areas such as AI engineering, Python programming, and frontend, backend and full-stack development. Check the live catalogue for the tracks currently accepting applications.'],
       ['How do I apply?','Choose an internship domain, sign in and submit the application for free. After approval, accept the guidelines to download your offer letter and access your tasks.'],
@@ -31,9 +33,9 @@ export const seoPages:Record<string,SeoPage>={
     ],
   },
   '/skill-certification':{
-    title:'Online Skill Certification Exams | DInterns',
-    heading:'Skill Certification Exams',
-    description:'Explore available online skill exams from DInterns. Take a timed multiple-choice test and earn eligibility for a verifiable skill certificate when you pass.',
+    title:'Online Skill Exams & Verifiable Certificates | DInterns',
+    heading:'Online Skill Certification Exams',
+    description:'Take free, timed online skill exams at DInterns. Pass an exam to unlock an optional verifiable certificate for ₹29 before any eligible discount.',
     points:[
       ['How do I take an exam?','Sign in, choose a subject and check the exam duration and passing score before you start. Each exam has multiple-choice questions. Taking or retaking an exam is free.'],
       ['How do I get my certificate?','Meet the displayed passing score to unlock the optional skill certificate for ₹29 before any eligible promo discount. You can download it after checkout.'],
@@ -106,6 +108,17 @@ export const seoPages:Record<string,SeoPage>={
     heading:'DInterns Refund Policy',
     description:'Read the DInterns refund policy for optional certificate purchases and find out how to request help with a payment.',
   },
+  ...Object.fromEntries(internshipProgrammes.map(programme=>[internshipProgrammePath(programme),{
+    title:programme.title,
+    heading:programme.heading,
+    description:programme.description,
+    points:[
+      ['Example project · '+programme.project,programme.projectDescription],
+      ['Skills you can practise',programme.skills],
+      ['Before you start',programme.preparation],
+      ...internshipProgrammeDetails,
+    ],
+  }])),
 };
 
 const accountTitles:Record<string,string>={

@@ -1,5 +1,6 @@
 import type {Plugin} from 'vite';
 import {pageTitle,seoPage,seoPages,siteName,siteOrigin} from './src/seo';
+import {internshipProgrammePath,internshipProgrammes} from './src/internship-programmes';
 
 const shareImage=siteOrigin+'/dinterns-share.jpg';
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
@@ -9,6 +10,7 @@ const publicLinks=[
   ['Verify a certificate','/verify-certificate'],['Contact and FAQs','/contact'],
   ['College Coordinator Programme','/college-coordinator'],
 ] as const;
+const programmeLinks=internshipProgrammes.map(programme=>[programme.heading,internshipProgrammePath(programme)] as const);
 
 function pageHtml(template:string,path:string){
   const page=seoPage(path);
@@ -42,8 +44,10 @@ function pageHtml(template:string,path:string){
     `<script type="application/ld+json">${data}</script>`,
   ];
   const answers=page.points?.map(([question,answer])=>`<section><h2>${escapeHtml(question)}</h2><p>${escapeHtml(answer)}</p></section>`).join('\n')??'';
-  const links=(path==='/college-coordinator'?[...publicLinks,['College Coordinator Policy','/coordinator-policy']]:publicLinks)
-    .filter(([,href])=>href!==path).map(([label,href])=>`<li><a href="${href}">${label}</a></li>`).join('');
+  const relatedLinks=[...publicLinks];
+  const links=(path==='/college-coordinator'?[...relatedLinks,['College Coordinator Policy','/coordinator-policy']]:
+    path==='/'||path==='/internships'||path.startsWith('/internships/')?[...relatedLinks,...programmeLinks]:relatedLinks)
+    .filter(([,href])=>href!==path).map(([label,href])=>`<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join('');
   const content=`<main class="container content-page"><a href="/">DInterns</a><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.description)}</p>
 ${answers}
 <nav aria-label="Explore DInterns"><ul>${links}</ul></nav></main>`;

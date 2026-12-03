@@ -7,6 +7,7 @@ import type {Domain,Page} from '../../types';
 import {ExamCard} from '../../components/ExamCard';
 import {StudentReviews} from '../../components/StudentReviews';
 import type {Exam} from '../../examination';
+import {internshipProgrammePath,internshipProgrammes} from '../../internship-programmes';
 
 const benefits=[[Wallet,'Free Applications'],[CodeXml,'Practical Projects'],[CalendarClock,'Flexible Learning'],[ShieldCheck,'Verifiable Certificates']] as const;
 const features=[
@@ -20,11 +21,13 @@ const features=[
   [ListChecks,'Transparent Evaluation','See your submission status, feedback, and next steps in one place.'],
 ] as const;
 export function DomainCard({domain,action}:{domain:Domain;action?:()=>void}){
+  const programme=internshipProgrammes.find(item=>item.code===domain.domainCode.toUpperCase());
+  const explore=programme?internshipProgrammePath(programme):'/internships?domain='+domain._id;
   return <article className="domain-card">
     {domain.imageUrl?<img src={domain.imageUrl} alt="" loading="lazy" className="domain-image"/>:<div className="domain-image domain-art"><Layers3 size={45}/></div>}
-    <div className="domain-body"><div className="domain-category">{domain.category}</div><h3>{domain.domainName}</h3><p>{domain.description}</p>
+    <div className="domain-body"><div className="domain-category">{domain.category}</div><h3>{action&&programme?<Link to={explore}>{domain.domainName}</Link>:domain.domainName}</h3><p>{domain.description}</p>
       <div className="domain-meta"><span><Clock3 size={16}/>1 month</span><span><ListChecks size={16}/>{domain.totalTasks} tasks</span></div>
-      <div className="domain-actions"><span className="badge green">Free to Apply</span>{action?<button className="btn primary" onClick={action}>Apply Now</button>:<Link className="btn secondary" to={'/internships?domain='+domain._id}>Explore Internship</Link>}</div>
+      <div className="domain-actions"><span className="badge green">Free to Apply</span>{action?<button className="btn primary" onClick={action}>Apply Now</button>:<Link className="btn secondary" to={explore}>Explore Internship</Link>}</div>
     </div>
   </article>;
 }

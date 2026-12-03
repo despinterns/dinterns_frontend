@@ -105,7 +105,7 @@ export default function SkillCertification(){
   return <div className="container content-page">
     <PayuConfirmation confirmation={actions.confirmation}/>
     {actions.review&&<ReviewDialog path="/student/site-review" close={()=>actions.setReview(false)} onSaved={()=>actions.setReview(false)}/>}
-    <PageHeading title="Skill Certification">Take a timed exam and earn a verifiable DInterns certificate.</PageHeading>
+    <PageHeading title="Online Skill Certification Exams">Take a timed exam and earn a verifiable DInterns certificate.</PageHeading>
     {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
     {progress.error&&<Fault error={progress.error} retry={progress.refetch}/>}
     {actions.error!=null&&<Fault error={actions.error}/>}

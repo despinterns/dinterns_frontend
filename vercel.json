@@ -16,6 +16,10 @@
       "destination": "/_pages/:page.html"
     },
     {
+      "source": "/internships/:programme(python-programming|frontend-development|ai-engineering)",
+      "destination": "/_pages/internships/:programme.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/_pages/spa.html"
     }

@@ -6,6 +6,7 @@ import {pageTitle} from './seo';
 import type {Section} from './pages/admin/Admin';
 const Home=lazy(()=>import('./pages/public/Home'));
 const Internships=lazy(()=>import('./pages/public/Internships'));
+const InternshipProgramme=lazy(()=>import('./pages/public/InternshipProgramme'));
 const Verify=lazy(()=>import('./pages/public/Verify'));
 const SkillCertification=lazy(()=>import('./pages/public/SkillCertification'));
 const ExaminationAttempt=lazy(()=>import('./pages/public/SkillCertification').then(module=>({default:module.ExaminationAttempt})));
@@ -61,6 +62,7 @@ export default function App(){
   return <BrowserRouter><RouteEffects/><ToastRegion/><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
     <Route element={<PublicLayout/>}>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
+      <Route path="internships/:slug" element={<InternshipProgramme/>}/>
       <Route path="skill-certification" element={<SkillCertification/>}/><Route path="skill-certification/attempts/:attemptId" element={<ExaminationAttempt/>}/>
       <Route path="college-coordinator" element={<CoordinatorApplication/>}/>
       <Route path="coordinator-policy" element={<CoordinatorPolicy/>}/>

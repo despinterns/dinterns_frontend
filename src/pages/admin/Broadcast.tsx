@@ -1,4 +1,5 @@
 import {useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
 import {useAction,useData} from '../../api/client';
 import {Button,Fault,Field,Loader,Modal,PageHeading,Status} from '../../components/ui';
 
@@ -30,6 +31,7 @@ export default function Broadcast(){
         <strong>{data.count} eligible subscribers</strong>
         <Button variant="secondary" onClick={()=>void audience.refetch()} disabled={audience.isFetching}>Refresh audience</Button>
       </div>:<p className="info">Set RESEND_BROADCAST_API_KEY and RESEND_BROADCAST_SEGMENT_ID on the backend to enable sending.</p>}
+      {data.configured&&data.count===0&&<p>Verified users appear here after they subscribe in <Link to="/email-preferences">Email Preferences</Link>.</p>}
       {data.ineligible>0&&<p className="info">{data.ineligible} contacts in this Resend segment have no active verified DInterns account. Remove those contacts from the segment to enable sending.</p>}
       <form className="form-stack" onSubmit={event=>{
         event.preventDefault();

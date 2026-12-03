@@ -27,6 +27,8 @@ const AdminPromos=lazy(()=>import('./pages/admin/Promos'));
 const AdminExaminations=lazy(()=>import('./pages/admin/Examinations'));
 const SupportMails=lazy(()=>import('./pages/admin/SupportMails'));
 const SendMail=lazy(()=>import('./pages/admin/SendMail'));
+const Broadcast=lazy(()=>import('./pages/admin/Broadcast'));
+const EmailPreferences=lazy(()=>import('./pages/public/EmailPreferences'));
 const CoordinatorApplication=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorApplication})));
 const CoordinatorPolicy=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorPolicy})));
 const CoordinatorDashboard=lazy(()=>import('./pages/Coordinators').then(module=>({default:module.CoordinatorDashboard})));
@@ -67,6 +69,7 @@ export default function App(){
       <Route path="college-coordinator" element={<CoordinatorApplication/>}/>
       <Route path="coordinator-policy" element={<CoordinatorPolicy/>}/>
       <Route path="documents" element={<Documents/>}/><Route path="contact" element={<Contact/>}/><Route path="help" element={<ContactRedirect/>}/>
+      <Route path="email-preferences" element={<EmailPreferences/>}/>
       {policies.map(policy=><Route key={policy} path={policy} element={<Policy policy={policy}/>}/>)}
       <Route path="login" element={<Auth key="login" mode="login"/>}/><Route path="signup" element={<Auth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
       <Route path="*" element={<div className="container content-page"><h1>Page not found</h1><Link className="btn primary" to="/">Return Home</Link></div>}/>
@@ -87,6 +90,7 @@ export default function App(){
       <Route path="examinations" element={<AdminExaminations/>}/>
       <Route path="support-mails" element={<SupportMails/>}/>
       <Route path="send-mail" element={<SendMail/>}/>
+      <Route path="broadcast" element={<Broadcast/>}/>
       <Route path="promos" element={<AdminPromos/>}/>
       <Route path="employees" element={<Employees/>}/>
       <Route path="payout-management" element={<PayoutManagement/>}/>

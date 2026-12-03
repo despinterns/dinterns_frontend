@@ -105,7 +105,7 @@ export function PublicLayout(){
 const footerGroups=[
   ['Explore',[['Home','/'],['Available Internships','/internships'],['Apply Internship','/internships'],['Verify Certificate','/verify-certificate'],['Internship Documents','/documents']]],
   ['Company',[['About DInterns','/about'],['Contact Us','/contact'],...legalLinks]],
-  ['Resources',[['Internship Guidelines','/guidelines'],['Frequently Asked Questions','/contact#faq'],['Student Dashboard','/student'],['Certificate Verification','/verify-certificate'],['Payment & Refund Policy','/refunds']]],
+  ['Resources',[['Internship Guidelines','/guidelines'],['Frequently Asked Questions','/contact#faq'],['Student Dashboard','/student'],['Certificate Verification','/verify-certificate'],['Payment & Refund Policy','/refunds'],['Email Preferences','/email-preferences']]],
 ] as const;
 function Footer(){return <footer className="footer">
   <div className="container footer-grid"><div><Brand light/><p>Empowering students through accessible virtual internships, practical projects and skill development.</p></div>
@@ -162,7 +162,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   if(employeeAdmin&&!assigned.some(([,path])=>path===opened))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to="/employee">Employee Dashboard</Link></div>;
   const managerPage=['payout-management','payout-settings','payment-history'].includes(opened);
   const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:[
-    ...adminNav,['Employees','employees',UsersRound] as const,
+    ...adminNav,['Broadcast','broadcast',Send] as const,['Employees','employees',UsersRound] as const,
     ...(payoutAccess.data?.manager?[
       ['Payout Management','payout-management',CreditCard] as const,['Payout Settings','payout-settings',Settings] as const,
       ['Payment History','payment-history',ClipboardList] as const,

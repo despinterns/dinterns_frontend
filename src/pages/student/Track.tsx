@@ -53,7 +53,7 @@ export default function Track(){
   const base='/student/enrollments/'+enrollmentId;
   const query=useData<Row>(base,true,query=>query.state.data?.internshipStatus==='Submission Under Review'?5000:20000),settings=useData<SiteSettings>('/settings/public');
   const cache=useQueryClient();
-  const action=useAction<{awaitingPayment?:boolean}>([base,'/student/dashboard','/student/enrollments?','/notifications']);
+  const action=useAction([base,'/student/dashboard','/student/enrollments?','/notifications']);
   const [modal,setModal]=useState<'rules'|'submit'|'review'|'certificateEdit'|null>(null),[taskName,setTaskName]=useState(''),[submissionError,setSubmissionError]=useState('');
   const [busy,setBusy]=useState(''),[error,setError]=useState<unknown>(null),[status,setStatus]=useState('');
   const row=query.data;
@@ -91,21 +91,20 @@ export default function Track(){
   }
   function pay(promoCode?:string){
     if(!row)return;
-    const submissionCheckout=row.internshipStatus!=='Certificate Unlock Pending';
     void perform('payment',async()=>{
       const order=await request<CheckoutOrder&{_id:string;status:string}>('/payments/create-order','POST',{enrollmentId:row._id,promoCode});
       if(order.status==='paid'){
-        setStatus(submissionCheckout?'Payment confirmed. Your tasks have been submitted for admin review.':'Payment confirmed. Submit your internship review to access the certificate.');
+        setStatus('Payment confirmed. Your certificate is ready to download.');
         return;
       }
       if(order.status==='pending'&&row.payment?.status==='pending')setStatus('Checking existing payment order.');
-      await checkout(order,false,submissionCheckout);
+      await checkout(order,false);
     });
   }
-  async function checkout(order:CheckoutOrder&{_id:string},dateEdit:boolean,submissionCheckout=false){
+  async function checkout(order:CheckoutOrder&{_id:string},dateEdit:boolean){
     const path=dateEdit?'/payments/date-edit':'/payments';
-    const description=dateEdit?'Certificate date correction':submissionCheckout?'Internship task submission':'Internship certificate';
-    const successText=dateEdit?'Your certificate dates were updated. Your new certificate is ready to download.':submissionCheckout?'Your tasks have been submitted for admin review.':'You can now submit your internship review to access the certificate.';
+    const description=dateEdit?'Certificate date correction':'Internship certificate';
+    const successText=dateEdit?'Your certificate dates were updated. Your new certificate is ready to download.':'Your certificate is ready to download.';
     function paymentResult(result:Row){
       if(dateEdit)dateEditStatus(result);
       else if(result.status==='paid')setStatus('Payment verified. '+successText);
@@ -152,17 +151,17 @@ export default function Track(){
   const refunded=row.certificatePaymentStatus==='refunded';
   const canPay=row.internshipStatus==='Certificate Unlock Pending'&&!refunded;
   const draft=row.submissionDraft;
-  const canPayForSubmission=Boolean(draft&&canSubmit&&!paid&&!refunded);
-  const paymentStatusButton=(submissionCheckout:boolean)=>row.payment?._id&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy==='check'} onClick={()=>perform('check',async()=>{
+  const lorAvailable=cert&&Boolean(row.reviewSubmitted||row.reviewAssistance);
+  const paymentStatusButton=row.payment?._id&&!paid&&!refunded&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy==='check'} onClick={()=>perform('check',async()=>{
     const result=await request<Row>('/payments/'+row.payment._id+'/reconcile');
-    setStatus(result.status==='paid'?(submissionCheckout?'Payment verified. Your tasks have been submitted for admin review.':'Payment verified.'):'Payment status: '+result.status+'.');
+    setStatus(result.status==='paid'?'Payment verified. Check your internship tracker for the next step.':'Payment status: '+result.status+'.');
   })}>Check Payment Status</Button>;
-  const checkoutControls=(submissionCheckout:boolean)=><>
+  const checkoutControls=<>
     {settings.isPending&&<Loader text="Checking payment availability…"/>}{settings.error&&<Fault error={settings.error} retry={settings.refetch}/>}
     {settings.data&&<CertificateCheckout key={row._id} product="internship" referenceId={row._id}
       amount={row.payment?.amountInPaise??settings.data.fee} canPay={settings.data.paymentsConfigured}
-      canApplyPromo={Boolean(settings.data.promoCodesEnabled)} disabled={Boolean(busy)||action.isPending} busy={busy==='payment'} onUnlock={pay} submission={submissionCheckout}/>}
-    {paymentStatusButton(submissionCheckout)}
+      canApplyPromo={Boolean(settings.data.promoCodesEnabled)} disabled={Boolean(busy)||action.isPending} busy={busy==='payment'} onUnlock={pay}/>}
+    {paymentStatusButton}
   </>;
   const idLink=new URL('/verify-certificate',siteUrl);idLink.searchParams.set('id',row.studentInternshipId);
   return <div className="track-page">
@@ -177,11 +176,11 @@ export default function Track(){
           <Button busy={busy==='reapply'} disabled={Boolean(busy)} onClick={()=>perform('reapply',async()=>{
             await request(base+'/reapply','POST',{});setModal(null);setStatus('Internship resumed. You have another month to submit.');
           })}>Reapply</Button>
-          {!paid&&!refunded&&paymentStatusButton(true)}
+          {paymentStatusButton}
         </div>
       </>:<p>The three-day reapplication window has closed.</p>):<>
         <strong className="deadline-countdown" role="timer">{countdown(deadline-now)}</strong>
-        <p>Deadline {dateTime.format(deadline)} IST. Complete task submission and checkout before the deadline. Once your tasks are in admin review, you can wait for the decision.</p>
+        <p>Deadline {dateTime.format(deadline)} IST. Submit your projects before the deadline. Once your tasks are in admin review, you can wait for the decision.</p>
         <p>If you miss the deadline, you have three days to reapply and keep your progress.</p>
       </>}
     </section>}
@@ -189,7 +188,7 @@ export default function Track(){
     {error!=null&&<Fault error={error}/>}
     {status&&<Status>{status}</Status>}
     {!status&&params.get('paymentReturn')==='payu'&&(
-      returnedStatus==='paid'?<Status>{returnedDateEdit?'Payment verified. Your updated certificate is ready.':row.internshipStatus==='Review Pending'?'Payment verified. You can now submit your internship review.':'Payment verified. See your task submission status below.'}</Status>:
+      returnedStatus==='paid'?<Status>{returnedDateEdit?'Payment verified. Your updated certificate is ready.':cert?'Payment verified. Your certificate is ready to download.':'Payment verified. See your internship status below.'}</Status>:
       returnedStatus==='failed'?<div className="fault" role="status">Payment failed. You can retry in checkout.</div>:
       <div className="info" role="status">{returnedStatus==='needs_review'?'Payment verified. Contact support to complete the certificate update.':'Check the latest payment or certificate status below.'}</div>
     )}
@@ -206,24 +205,28 @@ export default function Track(){
       </>}</Step>
       <Step title="Download Internship Tasks" state={tasks?'done':offered&&!expired?'current':'locked'}>{offered&&!expired&&<><p>{row.totalTasks} available · {row.minimumRequiredTasks} required · Document version {row.taskVersion}</p><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='tasks'} onClick={()=>document('tasks')}><Download size={17}/>Download Internship Tasks</Button></>}</Step>
       <Step title="Submit Completed Tasks" state={submission&&!canSubmit?'done':tasks&&canSubmit?'current':'locked'}>
-        {tasks&&canSubmit&&!refunded&&<>
-          <p>{paid?'Your existing payment covers this revision.':draft?'Your tasks are saved. Complete checkout to send them for admin review.':'Add your project links and pay the ₹99 submission fee to send your tasks for admin review. Promo codes can reduce the fee.'}</p>
-          <Button variant={draft?'secondary':'primary'} disabled={Boolean(busy)} onClick={()=>show('submit')}>{draft?'Edit Saved Tasks':submission?'Resubmit Tasks':paid?'Submit Tasks':'Add Tasks'}</Button>
-          {canPayForSubmission&&<>
-            <p>After your tasks are approved, submit your internship review to download your certificate. <Link to="/terms#charges">Fees and charges</Link></p>
-            {checkoutControls(true)}
-          </>}
+        {tasks&&canSubmit&&<>
+          <p>{draft?'Your saved links are ready to submit for free.':'Submit your project links for free and wait for the admin review.'}</p>
+          <Button disabled={Boolean(busy)} onClick={()=>show('submit')}>{draft?'Review Saved Tasks':submission?'Resubmit Tasks':'Submit Tasks'}</Button>
         </>}
-        {paid&&typeof row.payment?.amountInPaise==='number'&&<p>Verified payment {rupees(row.payment.amountInPaise)}</p>}
-        {refunded&&<p>Your payment was refunded. Contact support for help with this internship.</p>}
+        {!expired&&!canPay&&paymentStatusButton}
       </Step>
       <Step title="Task Submission Review" state={submission?(submission.status==='pending'?'current':'done'):'locked'}>
         {submission&&<><Badge>{submission.status}</Badge><p>{submission.status==='pending'?'Your internship projects are being evaluated by the DInterns team.':submission.feedback}</p>
           <details><summary>Submission history</summary><ul>{row.history.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.submittedAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>}
       </Step>
-      {canPay&&<Step title="Certificate Unlocking Payment" state="current">
-        <p>Your internship projects were approved. Complete your existing certificate checkout.</p>{checkoutControls(false)}
-      </Step>}
+      <Step title="Certificate Unlock" state={paid?'done':canPay?'current':'locked'}>
+        {canPay&&<><p>Your tasks were approved. Unlock your certificate to download it immediately. Eligible promo codes can reduce the fee.</p>{checkoutControls}</>}
+        {paid&&typeof row.payment?.amountInPaise==='number'&&<p>Verified payment {rupees(row.payment.amountInPaise)}</p>}
+        {refunded&&<p>Your certificate payment was refunded. Contact support for help.</p>}
+      </Step>
+      <Step title="Completion Certificate" state={cert?'done':row.certificate?.status==='revoked'?'current':'locked'}>
+        {cert&&<div className="actions"><Button disabled={Boolean(busy)} busy={busy==='certificate'} onClick={()=>document('certificate')}><Download size={17}/>Download Certificate</Button><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='certificatepreview'} onClick={()=>document('certificate',true)}><Eye size={17}/>View Certificate</Button>
+          <Button variant="secondary" disabled={Boolean(busy)} onClick={()=>{action.reset();setCertificateEditError(null);setModal('certificateEdit');}}>Edit Certificate</Button>
+          <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(row.studentInternshipId);setStatus('Verification ID copied.');})}><Copy size={16}/>Copy Verification ID</Button>
+          <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(idLink.toString());setStatus('Verification link copied.');})}>Copy Verification Link</Button></div>}
+        {row.certificate?.status==='revoked'&&<p>Your certificate has been revoked. Contact support for assistance.</p>}
+      </Step>
       <Step title="Site Review" state={row.siteReviewSubmitted||row.reviewSubmitted||row.reviewAssistance?'done':row.internshipStatus==='Review Pending'&&paid?'current':'locked'}>
         {row.siteReviewSubmitted?<p>Your DInterns site review is saved.</p>:row.internshipStatus==='Review Pending'&&paid&&
           <Button onClick={()=>show('review')}>Write Site Review</Button>}
@@ -235,20 +238,13 @@ export default function Track(){
         </div>}
         {row.reviewSubmitted&&<p>Internship review saved.</p>}{row.reviewAssistance&&<p>Support-assisted document access approved.</p>}
       </Step>
-      <Step title="Completion Certificate" state={cert?'done':row.certificate?.status==='revoked'?'current':'locked'}>
-        {cert&&<div className="actions"><Button disabled={Boolean(busy)} busy={busy==='certificate'} onClick={()=>document('certificate')}><Download size={17}/>Download Certificate</Button><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='certificatepreview'} onClick={()=>document('certificate',true)}><Eye size={17}/>View Certificate</Button>
-          <Button variant="secondary" disabled={Boolean(busy)} onClick={()=>{action.reset();setCertificateEditError(null);setModal('certificateEdit');}}>Edit Certificate</Button>
-          <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(row.studentInternshipId);setStatus('Verification ID copied.');})}><Copy size={16}/>Copy Verification ID</Button>
-          <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(idLink.toString());setStatus('Verification link copied.');})}>Copy Verification Link</Button></div>}
-        {row.certificate?.status==='revoked'&&<p>Your certificate has been revoked. Contact support for assistance.</p>}
-      </Step>
-      <Step title="Letter of Recommendation" state={cert?'done':'locked'}>
-        {cert&&<div className="actions">
+      <Step title="Letter of Recommendation" state={row.completedAt?'done':lorAvailable?'current':'locked'}>
+        {lorAvailable&&<div className="actions">
           <Button variant="secondary" disabled={Boolean(busy)} busy={busy==='recommendation-letter'} onClick={()=>document('recommendation-letter')}><Download size={17}/>Download Letter of Recommendation</Button>
           <Button variant="ghost" disabled={Boolean(busy)} busy={busy==='recommendation-letterpreview'} onClick={()=>document('recommendation-letter',true)}><Eye size={17}/>View Letter</Button>
         </div>}
       </Step>
-      <Step title="Internship Completed" state={row.completedAt?'done':cert?'current':'locked'}>{row.completedAt&&<p>Congratulations! You have successfully completed your DInterns internship.</p>}</Step>
+      <Step title="Internship Completed" state={row.completedAt?'done':'locked'}>{row.completedAt&&<p>Congratulations! You have successfully completed your DInterns internship.</p>}</Step>
     </ol></section>
     {modal==='rules'&&!expired&&<Modal title="DInterns Internship Guidelines" close={()=>setModal(null)}><ol className="rules">{rules.map(rule=><li key={rule}>{rule}</li>)}</ol><p>Keep private contact details and sensitive information out of your posts. <Link to={'/student/support?new=1&enrollment='+row._id}>Ask support for an alternative</Link>.</p>
       {settings.isPending&&<Loader text="Loading guidelines version…"/>}{settings.error&&<Fault error={settings.error} retry={settings.refetch}/>}
@@ -277,11 +273,7 @@ export default function Track(){
       }
       setSubmissionError('');
       action.mutate({path:base+'/submissions',body:{certificateName:taskName,taskLinks,linkedinPostLink:linkedin||undefined,confirmed:true}},{
-        onSuccess:(result)=>{
-          if(result?.awaitingPayment){
-            setModal(null);setError(null);setStatus('Tasks saved. Complete checkout to submit them for admin review.');refresh();
-          }else saved();
-        },
+        onSuccess:saved,
       });
     }}><div className="form-grid"><Field label="Student Internship ID"><input readOnly value={row.studentInternshipId}/></Field><Field label="Internship Domain"><input readOnly value={row.domainName}/></Field></div>
       <Field label="Name on Certificate"><input required minLength={2} maxLength={100} value={taskName} onChange={event=>setTaskName(event.target.value)}/></Field>
@@ -290,7 +282,7 @@ export default function Track(){
       {row.linkedinAlternative&&<div className="info">Approved alternative: {row.linkedinAlternative}</div>}
       <Field label="Offer Letter Link"><input name="linkedin" type="url" placeholder="https://lnkd.in/… or another web link" maxLength={2048} required={!row.linkedinAlternative} defaultValue={(draft??submission)?.linkedinPostLink}/></Field>
       <label className="checkbox"><input type="checkbox" required/>I confirm that the submitted projects are my own work and the information provided is correct.</label>
-      {submissionError&&<div className="fault" role="alert">{submissionError}</div>}{action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>{paid?'Submit for Review':'Continue to Payment'}</Button></form></Modal>}
+      {submissionError&&<div className="fault" role="alert">{submissionError}</div>}{action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Submit for Review</Button></form></Modal>}
     {modal==='certificateEdit'&&cert&&<Modal title="Edit Certificate" close={()=>setModal(null)}>
       <form className="form-stack" onSubmit={event=>{
         const form=formData(event);

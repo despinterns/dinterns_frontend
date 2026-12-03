@@ -19,13 +19,13 @@ export const rules=[
   'Submit a link to your offer letter or the post where you shared it. LinkedIn short links are accepted.',
   'Submit genuine work you can explain.',
   'Plagiarised or fraudulent work may be rejected.',
-  'Registration, access to tasks and offer letters are free. The ₹99 task submission fee is due when you send your work for evaluation. An eligible promo code can reduce that fee.',
-  'Before downloading your completion certificate, submit a site review if you have not already done so, then review your internship program. Publication consent is optional.',
+  'Registration, task access, offer letters and task submission are free. Once your work is approved, unlock and download your certificate for ₹99 before any eligible promo discount.',
+  'To download your letter of recommendation, submit a site review if needed and then review your internship program. Publication consent is optional.',
 ];
 const charges=[
-  ['Registration, access to internship tasks and offer letter','Free (₹0)'],
+  ['Registration, internship tasks, offer letter and task submission','Free (₹0)'],
   ['Taking or retaking a skill examination','Free (₹0)'],
-  ['Internship task submission for evaluation, including certificate and letter of recommendation if approved','₹99 before evaluation. Eligible promos may reduce this fee.'],
+  ['Internship certificate unlock after task approval','₹99. Eligible promos may reduce this fee.'],
   ['Skill examination certificate','₹29'],
   ['Name correction on an issued internship certificate','Free (₹0)'],
   ['Date correction on an issued internship certificate','₹19'],
@@ -34,13 +34,14 @@ export function Policy({policy}:{policy:PolicyKey|'guidelines'|'about'}){
   if(policy==='about')return <div className="container content-page prose-page"><PageHeading title="About DInterns">From Desperate to Determined.</PageHeading><section className="panel policy"><h2>Everyone Deserves an Opportunity.</h2><p>DInterns (Desperate Interns) is a Delhi-based virtual internship platform. Students can apply for free, complete practical projects and get feedback from the programme team.</p><p>Eligible students can unlock a verifiable completion certificate.</p><Link to="/internships" className="btn primary">Explore Internships</Link></section></div>;
   if(policy==='guidelines')return <div className="container content-page prose-page"><PageHeading title="Internship Guidelines"/><section className="panel policy"><ol>{rules.map(rule=><li key={rule}>{rule}</li>)}</ol><p>Keep private contact details and sensitive information out of published material. <Link to="/contact">Contact support</Link> if you need an alternative to LinkedIn.</p></section></div>;
   const page=policies[policy];
+  const feesUpdated=policy==='terms'||policy==='refunds';
   return <div className="container content-page prose-page">
     <PageHeading title={page.title}>{page.intro}</PageHeading>
     <section className="panel policy">
-      <p>Last updated <time dateTime="2026-11-27">{policyUpdated}</time></p>
+      <p>Last updated <time dateTime={feesUpdated?'2026-12-03':'2026-11-27'}>{feesUpdated?'3 December 2026':policyUpdated}</time></p>
       {policy==='terms'&&<section className="policy-charges" id="charges">
         <h2>Fees and Charges</h2>
-        <p>These are one-time charges in Indian rupees. The internship task submission fee is due before your work enters evaluation.</p>
+        <p>These are one-time charges in Indian rupees. The internship certificate unlock is available after task approval.</p>
         <table aria-label="DInterns fees and charges">
           <thead><tr><th scope="col">Service</th><th scope="col">Charge</th></tr></thead>
           <tbody>{charges.map(([service,charge])=><tr key={service}><td>{service}</td><td><strong>{charge}</strong></td></tr>)}</tbody>
@@ -58,7 +59,7 @@ export function Policy({policy}:{policy:PolicyKey|'guidelines'|'about'}){
   </div>;
 }
 const faqs=[
-  ['What is free in a DInterns internship?','Registration, access to internship tasks and offer letters cost ₹0. Sending completed tasks for evaluation costs ₹99 before any eligible promo discount.'],
+  ['What is free in a DInterns internship?','Registration, access to internship tasks, offer letters and project submission are free. After task approval, certificate unlock costs ₹99 before any eligible promo discount.'],
   ['How do I apply for an internship?','Choose an open domain under Available Internships, sign in and submit your application.'],
   ['How long does application approval take?','Review timing depends on application volume. Check your tracker for updates.'],
   ['How do I download my offer letter?','Open your approved internship and accept the guidelines. The offer letter will then be available from your tracker.'],
@@ -66,8 +67,8 @@ const faqs=[
   ['How many tasks are compulsory?','Complete at least two distinct tasks. Your domain may require more. The tracker displays its minimum.'],
   ['How do I submit my project links?','Paste a distinct HTTP or HTTPS link for each project in the submission form. You can use GitHub repositories, GitHub Pages, or another site the team can access.'],
   ['What happens if my submission is rejected?','Read the evaluator’s feedback. If the team requests changes, you can update your work and resubmit. Contact support about a final rejection.'],
-  ['How do I unlock my certificate?','Add your tasks and pay the ₹99 submission fee through the tracker. Once the team approves your work, submit a site review if needed, then review your internship program to download the certificate.'],
-  ['Can I use a promo code for internship task submission?','Yes. Apply an eligible code at checkout. A 100% discount lets you submit for evaluation for ₹0.'],
+  ['How do I unlock my certificate?','Submit your tasks for free. Once the team approves your work, unlock and download the certificate from the tracker for ₹99. Complete both reviews to download your letter of recommendation.'],
+  ['Can I use a promo code for my internship certificate?','Yes. Apply an eligible code at checkout. A 100% discount unlocks your certificate for ₹0.'],
   ['What if my payment succeeds but my certificate is locked?','Use Check payment status in the tracker. If the payment remains unresolved, send a support request with the internship and gateway references.'],
   ['How do I verify my certificate?','Enter your certificate ID on the verification page or click the certificate ID in your PDF.'],
   ['How do I correct my certificate name?','Open Edit Certificate in your internship tracker and save the corrected name for free. Contact support if you cannot access the option.'],
@@ -130,7 +131,7 @@ export function Documents(){
     {Boolean(account.data&&account.data.role!=='admin')&&query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {error!=null&&<Fault error={error}/>}
     {query.data?.total===0&&<Empty title="You have no internship documents yet"><Link className="btn primary" to="/internships">Explore Internships</Link></Empty>}
-    <div className="card-grid">{query.data?.items.map((row:Row)=><article className="panel document-card" key={row._id}><span className="icon-tile">{offerOnly?<FileText size={24}/>:<BadgeCheck size={24}/>}</span><h2>{row.domainName}</h2><p>{row.studentInternshipId} · {day(row.applicationDate)}</p><div className="actions">{row.rulesAcceptedAt&&row.offerLetterUnlocked&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy===row._id+'offer-letter'} onClick={()=>download(row._id,'offer-letter')}>Offer Letter</Button>}{!offerOnly&&row.certificateStatus==='issued'&&<Button disabled={Boolean(busy)} busy={busy===row._id+'certificate'} onClick={()=>download(row._id,'certificate')}>Certificate</Button>}{!offerOnly&&row.certificateStatus==='issued'&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy===row._id+'recommendation-letter'} onClick={()=>download(row._id,'recommendation-letter')}>Letter of Recommendation</Button>}<Link to={'/student/internships/'+row._id} className="btn ghost">{row.rulesAcceptedAt&&!row.offerLetterUnlocked?'Unlock Offer Letter':'Track Internship'}</Link></div></article>)}</div>
+    <div className="card-grid">{query.data?.items.map((row:Row)=><article className="panel document-card" key={row._id}><span className="icon-tile">{offerOnly?<FileText size={24}/>:<BadgeCheck size={24}/>}</span><h2>{row.domainName}</h2><p>{row.studentInternshipId} · {day(row.applicationDate)}</p><div className="actions">{row.rulesAcceptedAt&&row.offerLetterUnlocked&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy===row._id+'offer-letter'} onClick={()=>download(row._id,'offer-letter')}>Offer Letter</Button>}{!offerOnly&&row.certificateStatus==='issued'&&<Button disabled={Boolean(busy)} busy={busy===row._id+'certificate'} onClick={()=>download(row._id,'certificate')}>Certificate</Button>}{!offerOnly&&row.certificateStatus==='issued'&&(row.reviewSubmitted||row.reviewAssistance)&&<Button variant="secondary" disabled={Boolean(busy)} busy={busy===row._id+'recommendation-letter'} onClick={()=>download(row._id,'recommendation-letter')}>Letter of Recommendation</Button>}<Link to={'/student/internships/'+row._id} className="btn ghost">{row.rulesAcceptedAt&&!row.offerLetterUnlocked?'Unlock Offer Letter':'Track Internship'}</Link></div></article>)}</div>
     {query.data&&<Pagination page={query.data} change={setPage}/>}
   </div>;
 }

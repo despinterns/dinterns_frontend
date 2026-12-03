@@ -16,7 +16,7 @@ export const seoPages:Record<string,SeoPage>={
     heading:'Virtual Internships and Skill Certification',
     description:'Apply for virtual internships at DInterns (Desperate Interns), build portfolio projects and take online skill exams. Internship applications are free.',
     points:[
-      ['What is free in a DInterns internship?','Registration, accessing internship tasks and offer letters are free. A ₹99 fee applies when submitting tasks for evaluation, before eligible promo discounts.'],
+      ['What is free in a DInterns internship?','Registration, access to tasks, offer letters and task submission are free. After approval, unlocking a certificate costs ₹99 before eligible promo discounts.'],
       ['How long is a DInterns internship?','DInterns virtual internships run for one calendar month and include practical projects.'],
       ['How can I get started?','Choose an internship domain and apply online, or take a timed exam in the Skill Certification section.'],
     ],
@@ -29,7 +29,7 @@ export const seoPages:Record<string,SeoPage>={
       ['Which internship domains can I explore?','DInterns offers project-based tracks in areas such as AI engineering, Python programming, and frontend, backend and full-stack development. Check the live catalogue for the tracks currently accepting applications.'],
       ['How do I apply?','Choose an internship domain, sign in and submit the application for free. After approval, accept the guidelines to download your offer letter and access your tasks.'],
       ['How long is the internship?','Each internship runs for one calendar month from approval. You can have up to two internships at a time, including applications under review.'],
-      ['How are my projects evaluated?','Submit your project links from the internship tracker. The ₹99 submission fee is due before evaluation, and eligible promo codes can reduce it. If your work is approved, submit your review to download your completion certificate.'],
+      ['How are my projects evaluated?','Submit project links for free from your tracker. Once approved, you can unlock and download your certificate for ₹99 before eligible discounts. Complete the site and programme reviews to download your letter of recommendation.'],
     ],
   },
   '/skill-certification':{

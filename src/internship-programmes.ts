@@ -42,5 +42,5 @@ export const internshipProgrammePath=(programme:InternshipProgramme)=>`/internsh
 
 export const internshipProgrammeDetails=[
   ['Who can apply?','Students can apply online through a DInterns account. The preparation listed above helps you get started with the sample project.'],
-  ['Duration and fees','The internship runs remotely for one calendar month from approval. Applying is free. A ₹99 fee applies when you submit tasks for evaluation, before any eligible promo discount.'],
+  ['Duration and fees','The internship runs remotely for one calendar month from approval. Applications and task submissions are free. After task approval, you can unlock and download your certificate for ₹99 before any eligible promo discount.'],
 ] as const;

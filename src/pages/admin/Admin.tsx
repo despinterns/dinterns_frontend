@@ -276,7 +276,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     const receipt=row.paymentReceipt;
     content=<><Details entries={[[ 'Student',enrollment?.applicationDetails.fullName],['Certificate name',row.certificateName],['Internship ID',enrollment?.studentInternshipId],['Domain',enrollment?.domainName],['Start date',day(enrollment?.startDate)],['End date',day(enrollment?.endDate)],['Status',<Badge>{row.status}</Badge>],['Feedback',row.feedback],['Certificate performance',row.performance],['Offer letter link',row.linkedinPostLink?<a href={row.linkedinPostLink} target="_blank" rel="noopener noreferrer">Open Offer Letter Link</a>:row.linkedinAlternative]]}/>
     {receipt&&<Details entries={[
-      ['Submission fee',rupees(receipt.originalAmountInPaise)],['Amount paid',rupees(receipt.amountInPaise)],
+      ['Original fee',rupees(receipt.originalAmountInPaise)],['Amount paid',rupees(receipt.amountInPaise)],
       ['Promo code',receipt.promoCode||'None'],['Discount',rupees(receipt.discountInPaise)],
       ['Payment mode',receipt.testMode?'Test payment':undefined],
     ]}/>}

@@ -53,7 +53,7 @@ export default function Track(){
   const base='/student/enrollments/'+enrollmentId;
   const query=useData<Row>(base,true,query=>query.state.data?.internshipStatus==='Submission Under Review'?5000:20000),settings=useData<SiteSettings>('/settings/public');
   const cache=useQueryClient();
-  const action=useAction([base,'/student/dashboard','/student/enrollments?','/notifications']);
+  const action=useAction<{updated?:boolean}>([base,'/student/dashboard','/student/enrollments?','/notifications']);
   const [modal,setModal]=useState<'rules'|'submit'|'review'|'certificateEdit'|null>(null),[taskName,setTaskName]=useState(''),[submissionError,setSubmissionError]=useState('');
   const [busy,setBusy]=useState(''),[error,setError]=useState<unknown>(null),[status,setStatus]=useState('');
   const row=query.data;
@@ -284,16 +284,17 @@ export default function Track(){
       <label className="checkbox"><input type="checkbox" required/>I confirm that the submitted projects are my own work and the information provided is correct.</label>
       {submissionError&&<div className="fault" role="alert">{submissionError}</div>}{action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Submit for Review</Button></form></Modal>}
     {modal==='certificateEdit'&&cert&&<Modal title="Edit Certificate" close={()=>setModal(null)}>
-      <form className="form-stack" onSubmit={event=>{
+      {row.nameEditUsed?<p>You’ve used your free name change. <Link to={'/student/support?new=1&enrollment='+row._id}>Contact support</Link> for another correction.</p>:<form className="form-stack" onSubmit={event=>{
         const form=formData(event);
-        action.mutate({path:base+'/certificate/name',method:'PATCH',body:{candidateName:value(form,'candidateName')}},{onSuccess:()=>{
-          setModal(null);refresh();toast('Name updated. Your new certificate is ready to download.');
+        action.mutate({path:base+'/certificate/name',method:'PATCH',body:{candidateName:value(form,'candidateName')}},{onSuccess:result=>{
+          setModal(null);refresh();toast(result.updated?'Name updated. Your new certificate is ready to download.':'This name is already on your certificate.');
         }});
       }}>
+        <p>You can change the name on this certificate once for free.</p>
         <Field label="Certificate name"><input name="candidateName" defaultValue={row.certificate.candidateName} required minLength={2} maxLength={100}/></Field>
         {action.error&&<Fault error={action.error}/>}
         <Button type="submit" busy={action.isPending} disabled={dateEditing}>Save name for free</Button>
-      </form>
+      </form>}
       <form className="form-stack" key={pendingDateEdit?._id??row.certificate.documentVersion} onSubmit={event=>{
         const form=formData(event);
         void payForDateEdit(pendingDateEdit?.startDate?.slice(0,10)||value(form,'startDate'),pendingDateEdit?.endDate?.slice(0,10)||value(form,'endDate'));

@@ -71,7 +71,7 @@ const faqs=[
   ['Can I use a promo code for my internship certificate?','Yes. Apply an eligible code at checkout. A 100% discount unlocks your certificate for ₹0.'],
   ['What if my payment succeeds but my certificate is locked?','Use Check payment status in the tracker. If the payment remains unresolved, send a support request with the internship and gateway references.'],
   ['How do I verify my certificate?','Enter your certificate ID on the verification page or click the certificate ID in your PDF.'],
-  ['How do I correct my certificate name?','Open Edit Certificate in your internship tracker and save the corrected name for free. Contact support if you cannot access the option.'],
+  ['How do I correct my certificate name?','Open Edit Certificate in your internship tracker to change the name once for free. Contact support if you need another correction.'],
   ['How do I recover my account?','Choose Forgot password on the login page and enter the email address on your account. Use the six-digit code sent to that address to set a new password. If you have lost access to that inbox, contact DInterns Support.'],
   ['How do I change the dates on my internship certificate?','Use Edit Certificate in your internship tracker. Choose either date and the other updates to keep the dates one calendar month apart. The date correction costs ?19 and takes effect after payment is verified.'],
   ['How do I get a Skill Certification certificate?','Take a timed skill exam and meet the passing percentage. You can then unlock the optional exam certificate for ?29.'],

@@ -245,6 +245,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   const deletion=useAction(['/admin','/reviews/public','/student']);
   const [confirmEmail,setConfirmEmail]=useState(''),[confirmInternshipId,setConfirmInternshipId]=useState('');
   const [mode,setMode]=useState(''),[decision,setDecision]=useState(''),[error,setError]=useState<unknown>(null),[pdfBusy,setPdfBusy]=useState(false);
+  const [reissueEndDate,setReissueEndDate]=useState('');
   const row=q.data;
   const internshipId=section==='applications'?row?.studentInternshipId:row?.enrollment?.studentInternshipId;
   const deletingApplication=section==='applications';
@@ -334,6 +335,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
       ['Exam completed on',day(row.completedAt)],
     ]:[
       ['Internship ID',row.studentInternshipId],['Performance',row.performance||'Not rated'],
+      ['Start date',day(row.startDate)],['End date',day(row.endDate)],
       ['Version',row.documentVersion],['Revocation reason',row.revocationReason],
     ];
     content=<><Details entries={[
@@ -349,10 +351,27 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
       catch(failure){setError(failure);}
       finally{setPdfBusy(false);}
     }}><Eye size={17}/>Preview Certificate</Button>}
-    {isAdmin&&!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button></>}</div>
+    {isAdmin&&!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>{setReissueEndDate(iso(row.endDate));change('reissue');}}>Correct &amp; Reissue</Button></>}</div>
     {mode==='revoke'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/revoke',{reason:value(form,'reason')});}}><Field label="Revocation reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" variant="danger" busy={action.isPending}>Confirm Revocation</Button></form>}
-    {mode==='reissue'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/reissue',{candidateName:value(form,'candidateName'),startDate:value(form,'startDate')||undefined,endDate:value(form,'endDate')||undefined,reason:value(form,'reason')});}}><Field label="Candidate name"><input name="candidateName" required defaultValue={row.candidateName}/></Field>{!row.datesFixed&&<div className="form-grid"><Field label="Start Date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field><Field label="End Date"><input name="endDate" type="date" required defaultValue={iso(row.endDate)}/></Field></div>}<Field label="Correction reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" busy={action.isPending}>Reissue Certificate</Button></form>}
-    {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
+    {mode==='reissue'&&<form className="form-stack" onSubmit={event=>{
+      const form=formData(event);
+      doAction('/reissue',{candidateName:value(form,'candidateName'),domainName:value(form,'domainName'),startDate:value(form,'startDate'),
+        endDate:value(form,'endDate'),issueDate:value(form,'issueDate'),reason:value(form,'reason'),documentVersion:row.documentVersion});
+    }}>
+      <div className="form-grid">
+        <Field label="Candidate name"><input name="candidateName" required minLength={2} maxLength={100} defaultValue={row.candidateName}/></Field>
+        <Field label="Internship domain on certificate"><input name="domainName" required minLength={2} maxLength={100} defaultValue={row.domainName}/></Field>
+        <Field label="Start date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field>
+        <Field label="End date"><input name="endDate" type="date" required value={reissueEndDate} onChange={event=>setReissueEndDate(event.target.value)}/></Field>
+        <Field label="Issue date"><input name="issueDate" type="date" required max={reissueEndDate||undefined}
+          defaultValue={iso(row.issueDate)>iso(row.endDate)?iso(row.endDate):iso(row.issueDate)} aria-describedby="certificate-issue-date-limit"/></Field>
+      </div>
+      <p id="certificate-issue-date-limit">The issue date must be on or before the internship end date.</p>
+      {row.oneMonth&&<p>Keep the start and end dates one calendar month apart.</p>}
+      <Field label="Correction reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field>
+      <Button type="submit" busy={action.isPending}>Reissue Certificate</Button>
+    </form>}
+    {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {item.domainName} · {day(item.startDate)} to {day(item.endDate)} · Issued {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
   }
   if(row&&(mode==='message'||mode==='clarification'))return <MessageComposer userId={row.userId??row._id} enrollmentId={section==='applications'?row._id:row.enrollmentId} clarification={mode==='clarification'} close={()=>setMode('')}/>;
   return <Modal title={title} close={close}>{q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}<div className="form-stack">{content}

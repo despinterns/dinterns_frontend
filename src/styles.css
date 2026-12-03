@@ -322,6 +322,9 @@ dialog.side-panel>.dialog-body{min-height:100%;align-content:start}
 .faq p{padding-top:8px}
 .catalogue-guide{margin-top:clamp(30px,5vw,62px)}
 .catalogue-guide>h2{margin-bottom:16px}
+.catalogue-guide-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px 24px}
+.catalogue-guide-answers h3{font-size:1rem;margin-bottom:5px}
+.catalogue-guide-answers p{margin:0}
 .mail-topic{border:0;padding:0;display:grid;gap:12px;min-width:0}
 .mail-topic legend{font-weight:600;margin-bottom:8px}
 .mail-topic .actions label{display:inline-flex;align-items:center;gap:8px}

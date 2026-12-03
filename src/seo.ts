@@ -24,7 +24,9 @@ export const seoPages:Record<string,SeoPage>={
     heading:'Available Virtual Internships',
     description:'Explore one-month virtual internships at DInterns. Apply online for free, download your offer letter after approval and build practical projects from anywhere.',
     points:[
+      ['Which internship domains can I explore?','DInterns offers project-based tracks in areas such as AI engineering, Python programming, and frontend, backend and full-stack development. Check the live catalogue for the tracks currently accepting applications.'],
       ['How do I apply?','Choose an internship domain, sign in and submit the application for free. After approval, accept the guidelines to download your offer letter and access your tasks.'],
+      ['How long is the internship?','Each internship runs for one calendar month from approval. You can have up to two internships at a time, including applications under review.'],
       ['How are my projects evaluated?','Submit your project links from the internship tracker. The ₹99 submission fee is due before evaluation, and eligible promo codes can reduce it. If your work is approved, submit your review to download your completion certificate.'],
     ],
   },

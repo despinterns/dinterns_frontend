@@ -259,6 +259,11 @@ dialog.side-panel>.dialog-body{min-height:100%;align-content:start}
 .payment-confirmation-status p{margin:0;color:var(--muted)}
 .payment-confirmation .actions{justify-content:flex-end}
 .certificate-checkout{margin-block:8px;max-width:420px}
+.certificate-plans{display:grid;gap:.55rem;min-width:0;margin:.65rem 0;padding:0;border:0}
+.certificate-plans legend{margin-bottom:.45rem;font-weight:700}
+.certificate-plans .checkbox{align-items:flex-start;gap:.55rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;cursor:pointer}
+.certificate-plans .checkbox:has(input:checked){border-color:var(--blue);background:var(--wash)}
+.certificate-plans small{color:var(--muted)}
 .certificate-checkout .info p{margin:4px 0 0}
 .prose-page{max-width:850px}
 .policy,.form-panel{padding:24px;display:grid;gap:16px;align-content:start}

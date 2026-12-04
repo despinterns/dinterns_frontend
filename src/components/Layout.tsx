@@ -1,6 +1,6 @@
 import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send} from 'lucide-react';
+import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
@@ -55,7 +55,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
     <AnimatePresence>{open&&<motion.div id={menuId} className="dropdown" initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}}>{children}</motion.div>}</AnimatePresence>
   </div>;
 }
-function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
+function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
 const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard',employee:'Employee Dashboard'};
 const accountRoleLabel={student:'Student',coordinator:'College Coordinator',admin:'Admin',employee:'Employee'};
 function useLogout(){
@@ -121,7 +121,7 @@ function Footer(){return <footer className="footer">
     <div className="footer-legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/cookies">Cookies Policy</Link></div>
   </div>
 </footer>;}
-const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
+const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Virtual Labs','virtual-labs',Monitor],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
 const adminNav=[['Overview','overview',LayoutDashboard],['Internship Applications','applications',ClipboardList],['Task Submissions','submissions',FolderKanban],['Users & Management','users',UsersRound],['Internship Domains','domains',BriefcaseBusiness],['Manage Examinations','examinations',ClipboardList],['Reviews','reviews',Star],['Support Requests','support',LifeBuoy],['Support Mails','support-mails',Mail],['Send Mail','send-mail',Mail],['Send Notifications','notifications',Bell],['Payments','payments',CreditCard],['Promo Codes','promos',TicketPercent],['Certificates','certificates',Award],['College Coordinators','coordinators',GraduationCap],['Settings','settings',Settings]] as const;
 const coordinatorNav=[['Overview','overview',LayoutDashboard],['Student Dashboard','/student',GraduationCap],['Help & Support','/student/support',LifeBuoy]] as const;
 export const employeeAdminPages=adminNav.map(([label,path])=>({label,path}));
@@ -162,7 +162,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   if(employeeAdmin&&!assigned.some(([,path])=>path===opened))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to="/employee">Employee Dashboard</Link></div>;
   const managerPage=['payout-management','payout-settings','payment-history'].includes(opened);
   const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:[
-    ...adminNav,['Broadcast','broadcast',Send] as const,['Employees','employees',UsersRound] as const,
+    ...adminNav,['Manage Labs','virtual-labs',Monitor] as const,['Broadcast','broadcast',Send] as const,['Employees','employees',UsersRound] as const,
     ...(payoutAccess.data?.manager?[
       ['Payout Management','payout-management',CreditCard] as const,['Payout Settings','payout-settings',Settings] as const,
       ['Payment History','payment-history',ClipboardList] as const,

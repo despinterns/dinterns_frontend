@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
+import {useQueryClient} from '@tanstack/react-query';
 import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAccount,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
@@ -7,6 +8,7 @@ import {MailManagement} from '../../components/MailManagement';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../../components/ui';
 import {day,rupees,type Domain,type Page,type Row} from '../../types';
+import {labStatusPath} from '../public/VirtualLabs';
 
 type Column=[string,(row:Row)=>ReactNode];
 const badge=(key:string)=>(row:Row)=><Badge>{row[key]??'—'}</Badge>;
@@ -15,8 +17,9 @@ const paymentKinds={
   internship:'Internship certificate',
   skill:'Skill exam certificate',
   'date-edit':'Certificate date correction',
+  'virtual-lab':'Virtual Lab Senior access',
 } as const;
-const paymentKind=(row:Row)=>paymentKinds[row.kind as keyof typeof paymentKinds]??'Certificate payment';
+const paymentKind=(row:Row)=>row.kind==='internship'&&row.plan==='certificate-lab'?'Internship certificate + Virtual Lab':paymentKinds[row.kind as keyof typeof paymentKinds]??'Certificate payment';
 const certificateKinds={internship:'Internship',skill:'Skill exam'} as const;
 const certificateKind=(row:Row)=>certificateKinds[row.kind as keyof typeof certificateKinds];
 const paymentDate=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
@@ -41,9 +44,9 @@ const sections={
   support:{title:'Help & Support Requests',path:'/support/tickets',description:'Reply to students and manage request status and priority.',status:ticketStatuses,columns:[
     ['Ticket',r=>r.ticketId],['Student',r=>r.studentName],['Subject',r=>r.subject],['Category',r=>r.category],['Priority',r=>r.priority],['Created',dateColumn('createdAt')],['Status',badge('status')],
   ]},
-  payments:{title:'Payments',path:'/payments',description:'Review internship, skill exam and certificate date-correction transactions.',status:['successful','created','pending','paid','needs_review','failed','cancelled','refunded'],columns:[
-    ['Student',r=>r.candidateName],['Purpose',paymentKind],['Internship or exam',r=>r.programName],
-    ['Certificate ID',r=>r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
+  payments:{title:'Payments',path:'/payments',description:'Review internship, skill exam, certificate date correction and Virtual Lab payments.',status:['successful','created','pending','paid','needs_review','failed','cancelled','refunded'],columns:[
+    ['Student',r=>r.candidateName],['Purpose',paymentKind],['Programme',r=>r.programName],
+    ['Certificate ID',r=>r.kind==='virtual-lab'?'—':r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
     ['Paid on (IST)',r=>r.verifiedAt?paymentDate.format(new Date(r.verifiedAt)):'—'],['Payment status',paymentStatus],
   ]},
   certificates:{title:'Certificates',path:'/certificates',description:'View the internship and skill exam certificates students have received.',status:['issued','revoked'],columns:[
@@ -104,15 +107,32 @@ export function AdminList({section}:{section:Section}){
   const defaultStatus=section==='payments'?'successful':'';
   const defaultSort=section==='domains'?'':'newest';
   const [params,setParams]=useSearchParams(),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(defaultStatus),[sort,setSort]=useState(defaultSort),[from,setFrom]=useState(''),[to,setTo]=useState(''),[domain,setDomain]=useState(''),[category,setCategory]=useState('');
-  const [kind,setKind]=useState(''),[paymentMode,setPaymentMode]=useState('');
+  const [localKind,setKind]=useState(''),[paymentMode,setPaymentMode]=useState('');
   const [progress,setProgress]=useState('');
   const q=useDebounced(search),record=params.get('record'),creating=params.get('new')==='1';
+  const requestedKind=params.get('kind')??'';
+  const kind=section==='payments'?(Object.hasOwn(paymentKinds,requestedKind)?requestedKind:''):localKind;
   const args=new URLSearchParams({page:String(page),q,status});
   for(const [name,val] of Object.entries({sort,from,to,domain,category,kind,paymentMode,progress}))if(val)args.set(name,val);
   const list=useData<Page&{progressOptions?:{key:string;label:string;students:number}[]}>('/admin'+config.path+'?'+args);
   const activeDomains=useData<Domain[]>('/admin/domain-options',section==='applications'||section==='submissions');
   function update(setter:(value:string)=>void,val:string){setter(val);setPage(1);}
-  const close=()=>setParams({});
+  function changePaymentKind(value:string){
+    const next=new URLSearchParams(params);
+    if(value)next.set('kind',value);else next.delete('kind');
+    setParams(next,{replace:true});
+    setPage(1);
+  }
+  const close=()=>{
+    const next=new URLSearchParams(params);
+    next.delete('record');next.delete('new');
+    setParams(next);
+  };
+  function showRecord(id:string){
+    const next=new URLSearchParams(params);
+    next.set('record',id);
+    setParams(next);
+  }
   return <><PageHeading title={config.title}>{config.description}</PageHeading>
     {section==='domains'&&<div className="actions inbox-actions"><Button onClick={()=>setParams({new:'1'})}><Plus size={18}/>Create Domain</Button></div>}
     <div className="panel admin-list">
@@ -124,7 +144,7 @@ export function AdminList({section}:{section:Section}){
           {list.data?.progressOptions?.map(item=><option key={item.key} value={item.key}>{item.label} ({item.students} {item.students===1?'student':'students'})</option>)}
         </select>}
         {section==='payments'&&<>
-          <select aria-label="Payment purpose" value={kind} onChange={event=>update(setKind,event.target.value)}><option value="">All payment purposes</option>{Object.entries(paymentKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+          <select aria-label="Payment purpose" value={kind} onChange={event=>changePaymentKind(event.target.value)}><option value="">All payment purposes</option>{Object.entries(paymentKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
           <select aria-label="Payment mode" value={paymentMode} onChange={event=>update(setPaymentMode,event.target.value)}><option value="">Live and test</option><option value="live">Live only</option><option value="test">Test only</option></select>
         </>}
         {section==='certificates'&&<select aria-label="Certificate type" value={kind} onChange={event=>update(setKind,event.target.value)}>
@@ -138,7 +158,7 @@ export function AdminList({section}:{section:Section}){
         {section==='support'&&<select aria-label="Category" value={category} onChange={event=>update(setCategory,event.target.value)}><option value="">All categories</option>{supportCategories.map(item=><option key={item}>{item}</option>)}</select>}
         {['applications','payments','certificates'].includes(section)&&<div className="date-filters"><label>From <input type="date" value={from} max={to||undefined} onChange={event=>update(setFrom,event.target.value)}/></label><label>To <input type="date" value={to} min={from||undefined} onChange={event=>update(setTo,event.target.value)}/></label></div>}
         <select aria-label="Sort" value={sort} onChange={event=>update(setSort,event.target.value)}>{section==='domains'&&<option value="">Most applicants</option>}<option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort(defaultSort);setFrom('');setTo('');setDomain('');setCategory('');setKind('');setPaymentMode('');setProgress('');setPage(1);}}>Clear Filters</Button>
+        <Button variant="ghost" onClick={()=>{setSearch('');setStatus(defaultStatus);setSort(defaultSort);setFrom('');setTo('');setDomain('');setCategory('');if(section==='payments')changePaymentKind('');else setKind('');setPaymentMode('');setProgress('');setPage(1);}}>Clear Filters</Button>
       </div>
       {section==='applications'&&list.data&&<div className="actions inbox-actions">
         {list.data.progressOptions?.filter(item=>['payment-pending','tasks-due'].includes(item.key)).map(item=><Button key={item.key} variant={progress===item.key?'primary':'secondary'}
@@ -148,7 +168,7 @@ export function AdminList({section}:{section:Section}){
       {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
       {list.data?.total===0&&<Empty title="No matching records"/>}
       {Boolean(list.data?.items.length)&&<div className="table-scroll" tabIndex={0} aria-label={config.title+' table'}><table><thead><tr>{config.columns.map(([label])=><th key={label}>{label}</th>)}<th>Actions</th></tr></thead><tbody>
-        {list.data!.items.map(row=><tr key={row._id}>{config.columns.map(([label,render])=><td key={label}>{render(row)??'—'}</td>)}<td><Button variant="ghost" onClick={()=>setParams({record:row._id})}>View Details</Button></td></tr>)}
+        {list.data!.items.map(row=><tr key={row._id}>{config.columns.map(([label,render])=><td key={label}>{render(row)??'—'}</td>)}<td><Button variant="ghost" onClick={()=>showRecord(row._id)}>View Details</Button></td></tr>)}
       </tbody></table></div>}
       {list.data&&<Pagination page={list.data} change={setPage}/>}
     </div>
@@ -313,12 +333,17 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     <details><summary>Recent internship history</summary><ul>{row.applications.map((item:Row)=><li key={item._id}><Link to={'/admin/applications?record='+item._id}>{item.domainName} · {item.studentInternshipId}</Link></li>)}</ul></details>
     <details><summary>Recent certificate history</summary><ul>{row.issued.map((item:Row)=><li key={item._id}><Link to={'/admin/certificates?record='+item._id}>{item.certificateId} · {item.status}</Link></li>)}</ul></details>
     <details><summary>Recent payment history</summary><ul>{row.transactions.map((item:Row)=><li key={item._id}><Link to={'/admin/payments?record='+item._id}>{item.studentInternshipId} · {rupees(item.amountInPaise)} · {item.status}</Link></li>)}</ul></details></>;
-  if(row&&section==='payments')content=<><Details entries={[
-    ['Student',row.candidateName],['Email',row.payerEmail],['Purpose',paymentKind(row)],['Internship or exam',row.programName],
-    ['Internship ID',row.studentInternshipId],['Certificate ID',row.certificateId??'Not issued'],
-    ['Certificate status',row.certificateStatus],['Certificate issued on',row.certificateIssueDate?day(row.certificateIssueDate):undefined],
+  if(row&&section==='payments'){
+    const reference:[string,ReactNode][]=row.kind==='virtual-lab'?[['Lab attempt ID',row.labAttemptId]]:[
+      ['Internship ID',row.studentInternshipId],['Certificate ID',row.certificateId??'Not issued'],
+      ['Certificate status',row.certificateStatus],['Certificate issued on',row.certificateIssueDate?day(row.certificateIssueDate):undefined],
+    ];
+    content=<><Details entries={[
+    ['Student',row.candidateName],['Email',row.payerEmail],['Purpose',paymentKind(row)],[row.kind==='virtual-lab'?'Lab domain':'Internship or exam',row.programName],
+    ...reference,
     ['Amount',rupees(row.amountInPaise)],['Payment mode',row.testMode?'Test':'Live'],['Status',paymentStatus(row)],
     ['Promo code',row.promoCode],['Original fee',row.originalAmountInPaise!=null?rupees(row.originalAmountInPaise):undefined],
+    ...(row.labPromoCode?[['Issued Virtual Lab promo',row.labPromoCode] as [string,ReactNode]]:[]),
     ['Discount',row.promoCode&&row.originalAmountInPaise!=null?rupees(row.originalAmountInPaise-row.amountInPaise):undefined],
     ['Order ID',row.gatewayOrderId],['Payment ID',row.gatewayPaymentId],
     ['Paid on (IST)',row.verifiedAt?paymentDate.format(new Date(row.verifiedAt)):undefined],
@@ -329,6 +354,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   ]}/>
     {isAdmin&&row.gatewayOrderId&&row.amountInPaise>0&&<Button busy={action.isPending} onClick={()=>doAction('/reconcile')}>Reconcile Payment</Button>}
     {action.isSuccess&&<Status>Payment checked against the gateway.</Status>}</>;
+  }
   if(row&&section==='certificates'){
     const skill=row.kind==='skill';
     const programmeDetails:[string,ReactNode][]=skill?[
@@ -396,6 +422,18 @@ export function AdminSettings(){
   const role=useAccount().data?.role;
   const readOnly=role==='employee';
   const query=useData<Row>('/admin/settings'),action=useAction(['/admin/settings','/settings/public','/reviews/public','/coordinator']);
+  const maintenance=useAction<{enabled:boolean}>(['/admin/settings',labStatusPath]);
+  const maintenanceEnabled=query.data?.virtualLabsMaintenance===true;
+  const client=useQueryClient();
+  function toggleLabMaintenance(){
+    maintenance.mutate({path:'/admin/settings/virtual-labs-maintenance',method:'PATCH',body:{enabled:!maintenanceEnabled}},{
+      onSuccess:({enabled})=>{
+        client.setQueryData<Row>(['/admin/settings'],current=>({...current,virtualLabsMaintenance:enabled}));
+        client.setQueryData([labStatusPath],{maintenance:enabled});
+        toast(enabled?'Virtual Labs maintenance is on.':'Virtual Labs are available again.');
+      },
+    });
+  }
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews')}});}}>
@@ -404,6 +442,19 @@ export function AdminSettings(){
       <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
       <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
       {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}{!readOnly&&<Button type="submit" busy={action.isPending}>Save Settings</Button>}</form></section>}
+    {query.data&&<section className="panel form-panel settings-panel">
+      <div className="form-stack">
+        <h2>Virtual Labs Maintenance</h2>
+        <p>Pause lab access, submissions and new Senior Developer payments while students’ saved work is retained.</p>
+        <div className="actions">
+          <Badge kind={maintenanceEnabled?'pending':'active'}>{maintenanceEnabled?'Maintenance on':'Maintenance off'}</Badge>
+          {role==='admin'&&<Button type="button" variant="secondary" busy={maintenance.isPending} onClick={toggleLabMaintenance}>
+            {maintenanceEnabled?'Turn off maintenance':'Turn on maintenance'}
+          </Button>}
+        </div>
+        {maintenance.error&&<Fault error={maintenance.error}/>}
+      </div>
+    </section>}
     {role==='admin'&&<MailManagement/>}
     <CommissionSettingsPanel readOnly={readOnly}/>
   </>;

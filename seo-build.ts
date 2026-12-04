@@ -6,7 +6,7 @@ const shareImage=siteOrigin+'/dinterns-share.jpg';
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
 const meta=(kind:'name'|'property',key:string,value:string)=>`<meta ${kind}="${key}" content="${escapeHtml(value)}">`;
 const publicLinks=[
-  ['Free internships','/internships'],['Skill certification','/skill-certification'],
+  ['Free internships','/internships'],['Skill certification','/skill-certification'],['Virtual labs','/virtual-labs'],
   ['Verify a certificate','/verify-certificate'],['Contact and FAQs','/contact'],
   ['College Coordinator Programme','/college-coordinator'],
 ] as const;

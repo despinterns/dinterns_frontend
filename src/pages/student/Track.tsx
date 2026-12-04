@@ -57,6 +57,8 @@ export default function Track(){
   const [modal,setModal]=useState<'rules'|'submit'|'review'|'certificateEdit'|null>(null),[taskName,setTaskName]=useState(''),[submissionError,setSubmissionError]=useState('');
   const [busy,setBusy]=useState(''),[error,setError]=useState<unknown>(null),[status,setStatus]=useState('');
   const row=query.data;
+  const [chosenPlan,setChosenPlan]=useState<'certificate'|'certificate-lab'>('certificate');
+  const selectedPlan=row?.payment?row.payment.plan??'certificate':chosenPlan;
   const [now,setNow]=useState(Date.now);
   const serverTime=row?.serverTime;
   const hasClock=Boolean(row?.deadlineAt&&(submissionStages.includes(row.internshipStatus)||row.internshipStatus==='Expired'));
@@ -92,7 +94,7 @@ export default function Track(){
   function pay(promoCode?:string){
     if(!row)return;
     void perform('payment',async()=>{
-      const order=await request<CheckoutOrder&{_id:string;status:string}>('/payments/create-order','POST',{enrollmentId:row._id,promoCode});
+      const order=await request<CheckoutOrder&{_id:string;status:string}>('/payments/create-order','POST',{enrollmentId:row._id,promoCode,plan:selectedPlan});
       if(order.status==='paid'){
         setStatus('Payment confirmed. Your certificate is ready to download.');
         return;
@@ -158,9 +160,21 @@ export default function Track(){
   })}>Check Payment Status</Button>;
   const checkoutControls=<>
     {settings.isPending&&<Loader text="Checking payment availability…"/>}{settings.error&&<Fault error={settings.error} retry={settings.refetch}/>}
-    {settings.data&&<CertificateCheckout key={row._id} product="internship" referenceId={row._id}
-      amount={row.payment?.amountInPaise??settings.data.fee} canPay={settings.data.paymentsConfigured}
-      canApplyPromo={Boolean(settings.data.promoCodesEnabled)} disabled={Boolean(busy)||action.isPending} busy={busy==='payment'} onUnlock={pay}/>}
+    {settings.data&&<>
+      {!row.payment&&settings.data.internshipBundleFee&&<fieldset className="certificate-plans" disabled={Boolean(busy)}>
+        <legend>Choose your certificate plan</legend>
+        <label className="checkbox"><input type="radio" name="certificatePlan" checked={selectedPlan==='certificate'} onChange={()=>setChosenPlan('certificate')}/>
+          <span><strong>{rupees(settings.data.fee)} · Internship certificate</strong><br/><small>Eligible promo codes apply.</small></span></label>
+        <label className="checkbox"><input type="radio" name="certificatePlan" checked={selectedPlan==='certificate-lab'} onChange={()=>setChosenPlan('certificate-lab')}/>
+          <span><strong>{rupees(settings.data.internshipBundleFee)} · Internship certificate + one Virtual Lab</strong><br/>
+            <small>Includes a personal code for one free Senior Developer unlock in any Virtual Lab.</small></span></label>
+      </fieldset>}
+      {row.payment&&<p>{selectedPlan==='certificate-lab'?'Selected plan: Internship certificate + one Virtual Lab':'Selected plan: Internship certificate'}</p>}
+      <CertificateCheckout key={row._id+':'+selectedPlan} product="internship" referenceId={row._id}
+        amount={row.payment?.amountInPaise??(selectedPlan==='certificate-lab'?settings.data.internshipBundleFee??12900:settings.data.fee)}
+        canPay={settings.data.paymentsConfigured} canApplyPromo={selectedPlan==='certificate'&&Boolean(settings.data.promoCodesEnabled)}
+        disabled={Boolean(busy)||action.isPending} busy={busy==='payment'} onUnlock={pay}/>
+    </>}
     {paymentStatusButton}
   </>;
   const idLink=new URL('/verify-certificate',siteUrl);idLink.searchParams.set('id',row.studentInternshipId);
@@ -216,8 +230,15 @@ export default function Track(){
           <details><summary>Submission history</summary><ul>{row.history.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.submittedAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>}
       </Step>
       <Step title="Certificate Unlock" state={paid?'done':canPay?'current':'locked'}>
-        {canPay&&<><p>Your tasks were approved. Unlock your certificate to download it immediately. Eligible promo codes can reduce the fee.</p>{checkoutControls}</>}
+        {canPay&&<><p>Your tasks were approved. Choose a plan to unlock and download your certificate.</p>{checkoutControls}</>}
         {paid&&typeof row.payment?.amountInPaise==='number'&&<p>Verified payment {rupees(row.payment.amountInPaise)}</p>}
+        {paid&&row.labPromo&&<div className="info">
+          <strong>Virtual Lab promo · {row.labPromo.used?'Redeemed':Date.parse(row.labPromo.expiresAt)<=Date.now()?'Expired':row.labPromo.code}</strong>
+          {!row.labPromo.used&&Date.parse(row.labPromo.expiresAt)>Date.now()&&<><p>Use this code on your account for one free Senior Developer unlock. Expires {day(row.labPromo.expiresAt)}.</p>
+            <div className="actions"><Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(row.labPromo.code);setStatus('Virtual Lab promo copied.');})}>Copy Promo Code</Button>
+              <Link className="btn secondary" to="/virtual-labs">Browse Virtual Labs</Link></div></>}
+        </div>}
+        {paid&&row.payment?.labPromoCode&&!row.labPromo&&<p>Your Virtual Lab promo has expired.</p>}
         {refunded&&<p>Your certificate payment was refunded. Contact support for help.</p>}
       </Step>
       <Step title="Completion Certificate" state={cert?'done':row.certificate?.status==='revoked'?'current':'locked'}>

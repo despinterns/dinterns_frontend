@@ -47,6 +47,10 @@ export const seoPages:Record<string,SeoPage>={
     heading:'Verify a DInterns Certificate',
     description:'Check a DInterns internship completion certificate or skill certification using its unique certificate ID on the official verification page.',
   },
+  '/virtual-labs':{
+    title:'Virtual Labs | DInterns',heading:'DInterns Virtual Labs',
+    description:'Work through guided Frontend Development, Backend Development and Full Stack labs in a virtual laptop, from Intern to Senior Developer.',
+  },
   '/documents':{
     title:'Internship Offer Letters and Documents | DInterns',
     heading:'Internship Documents',

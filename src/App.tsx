@@ -9,6 +9,9 @@ const Internships=lazy(()=>import('./pages/public/Internships'));
 const InternshipProgramme=lazy(()=>import('./pages/public/InternshipProgramme'));
 const Verify=lazy(()=>import('./pages/public/Verify'));
 const SkillCertification=lazy(()=>import('./pages/public/SkillCertification'));
+const VirtualLabs=lazy(()=>import('./pages/public/VirtualLabs'));
+const VirtualLab=lazy(()=>import('./pages/student/VirtualLab'));
+const ManageVirtualLabs=lazy(()=>import('./pages/admin/VirtualLabs'));
 const ExaminationAttempt=lazy(()=>import('./pages/public/SkillCertification').then(module=>({default:module.ExaminationAttempt})));
 const Auth=lazy(()=>import('./pages/auth/Auth'));
 const Track=lazy(()=>import('./pages/student/Track'));
@@ -66,6 +69,7 @@ export default function App(){
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="internships/:slug" element={<InternshipProgramme/>}/>
       <Route path="skill-certification" element={<SkillCertification/>}/><Route path="skill-certification/attempts/:attemptId" element={<ExaminationAttempt/>}/>
+      <Route path="virtual-labs" element={<VirtualLabs/>}/>
       <Route path="college-coordinator" element={<CoordinatorApplication/>}/>
       <Route path="coordinator-policy" element={<CoordinatorPolicy/>}/>
       <Route path="documents" element={<Documents/>}/><Route path="contact" element={<Contact/>}/><Route path="help" element={<ContactRedirect/>}/>
@@ -77,6 +81,7 @@ export default function App(){
     <Route path="student" element={<DashboardLayout role="student"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<Overview/>}/>
       <Route path="internships" element={<Joined/>}/><Route path="internships/:enrollmentId" element={<Track/>}/>
+      <Route path="virtual-labs" element={<VirtualLab/>}/>
       <Route path="messages" element={<Navigate to="/student/overview" replace/>}/><Route path="support" element={<StudentSupport/>}/><Route path="profile" element={<Profile/>}/>
     </Route>
     <Route path="coordinator" element={<DashboardLayout role="coordinator"/>}>
@@ -88,6 +93,7 @@ export default function App(){
     <Route path="admin" element={<DashboardLayout role="admin"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<AdminOverview/>}/>
       <Route path="examinations" element={<AdminExaminations/>}/>
+      <Route path="virtual-labs" element={<ManageVirtualLabs/>}/>
       <Route path="support-mails" element={<SupportMails/>}/>
       <Route path="send-mail" element={<SendMail/>}/>
       <Route path="broadcast" element={<Broadcast/>}/>

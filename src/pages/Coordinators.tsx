@@ -14,7 +14,7 @@ export function CoordinatorPolicy(){
     <section className="panel policy">
       <section><h2>Appointment</h2><p>DInterns appoints one approved coordinator per college. Applicants must provide accurate details about their college, branch, year and contact information. Approval and continued appointment are at DInterns’ discretion.</p></section>
       <section><h2>Referral eligibility</h2><p>Share your own DInterns invitation link with students who want to register. A referral is attributed when a student registers through that link. Do not use spam, misleading claims, fake accounts or another coordinator’s link. Treat student contact details as private.</p></section>
-      <section><h2>Certificate commission</h2><p>The starting commission is 10% of the eligible amount after the configured tax deduction, for each verified purchase of an eligible certificate by a referred student. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
+      <section><h2>Referral commission</h2><p>Verified purchases of eligible certificates and Virtual Lab Senior access by referred students can earn commission. The rate starts at 10% when a product is configured, and applies to the eligible amount after the configured tax deduction. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
       <section><h2>Commission rates and payout day</h2><PublicCommissionTable/></section>
       <section><h2>Payouts</h2><p>Open the coordinator Telegram channel from your dashboard and save a valid UPI ID to receive payment. DInterns records transfers after payment. A full payout reduces the outstanding balance to zero. The dashboard retains earnings and payout history.</p></section>
       <section><h2>Policy updates and removal</h2><p>DInterns may update this policy at any time and may remove a coordinator at any time, including for misuse or inaccurate information. Removal disables the referral link and future commission. Any outstanding eligible balance remains available for settlement after adjustments.</p></section>
@@ -94,7 +94,7 @@ export function CoordinatorDashboard(){
         <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{data.rewards}</strong><span>Qualifying certificate purchases</span></article>
         <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{rupees(data.balancePaise)}</strong><span>Outstanding commission balance</span></article>
       </div>
-      {data.commission&&<section className="panel form-panel form-stack"><h2>Certificate commission rates</h2>
+      {data.commission&&<section className="panel form-panel form-stack"><h2>Referral commission rates</h2>
         <CommissionTable settings={data.commission}/><Link to="/coordinator-policy">College Coordinator Policy</Link>
       </section>}
       <section className="panel form-panel">

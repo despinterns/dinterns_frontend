@@ -3,7 +3,11 @@ import {useAction,useData} from '../api/client';
 import {rupees} from '../types';
 import {Button,Fault,Field,Loader,Status} from './ui';
 
-const products={internship:'Internship Certificate',skill:'Skill Exam Certificate'} as const;
+const products={
+  internship:{label:'Internship Certificate',originalPaise:9900},
+  skill:{label:'Skill Exam Certificate',originalPaise:2900},
+  'virtual-lab':{label:'Virtual Lab Senior Access',originalPaise:4900},
+} as const;
 type Product=keyof typeof products;
 type Rule={product:Product;label:string;originalPaise:number;taxPercent:number;commissionPercent:number};
 export type CommissionSettings={payoutDay:number;rows:(Rule&{receivingPaise:number;commissionPaise:number})[]};
@@ -12,13 +16,13 @@ const settingsPath='/admin/coordinator-commission',publicPath='/coordinator-poli
 export function CommissionTable({settings}:{settings:CommissionSettings}){
   return <div className="form-stack">
     <div className="table-scroll"><table>
-      <thead><tr><th>Certificate type</th><th>Original price</th><th>Tax deduction</th><th>Receiving amount</th><th>Commission</th><th>Coordinator receives</th></tr></thead>
+      <thead><tr><th>Product</th><th>Original price</th><th>Tax deduction</th><th>Receiving amount</th><th>Commission</th><th>Coordinator receives</th></tr></thead>
       <tbody>{settings.rows.map(row=><tr key={row.product}>
         <td>{row.label}</td><td>{rupees(row.originalPaise)}</td><td>{row.taxPercent}%</td>
         <td>{rupees(row.receivingPaise)}</td><td>{row.commissionPercent}%</td><td><strong>{rupees(row.commissionPaise)}</strong></td>
       </tr>)}</tbody>
     </table></div>
-    {settings.rows.length===0&&<p>No certificate commission rates are configured.</p>}
+    {settings.rows.length===0&&<p>No commission rates are configured.</p>}
     <p>Amounts shown assume full-price purchases. Promo discounts reduce eligible earnings. Monthly payout day is {settings.payoutDay}, or the last day in shorter months.</p>
   </div>;
 }
@@ -55,7 +59,7 @@ function CommissionEditor({settings}:{settings:CommissionSettings}){
     {rows.map(row=>{
       const receiving=row.originalPaise-Math.round(row.originalPaise*row.taxPercent/100);
       return <fieldset className="panel form-panel form-stack" key={row.product} disabled={action.isPending}>
-        <legend>{products[row.product]}</legend>
+        <legend>{products[row.product].label}</legend>
         <div className="form-grid">
           <Field label="Display name"><input required minLength={2} maxLength={100} value={row.label}
             onChange={event=>update(row.product,{label:event.target.value})}/></Field>
@@ -71,14 +75,14 @@ function CommissionEditor({settings}:{settings:CommissionSettings}){
       </fieldset>;
     })}
     {unused.length>0&&<div className="actions">
-      <select aria-label="Certificate type to add" value={newType} onChange={event=>setNewType(event.target.value as Product|'')}>
-        <option value="">Select a certificate type</option>{unused.map(product=><option key={product} value={product}>{products[product]}</option>)}
+      <select aria-label="Product to add" value={newType} onChange={event=>setNewType(event.target.value as Product|'')}>
+        <option value="">Select a product</option>{unused.map(product=><option key={product} value={product}>{products[product].label}</option>)}
       </select>
       <Button type="button" variant="secondary" disabled={!newType||action.isPending} onClick={()=>{
         if(!newType||!unused.includes(newType))return;
-        setRows(items=>[...items,{product:newType,label:products[newType],originalPaise:newType==='internship'?9900:2900,taxPercent:0,commissionPercent:10}]);
+        setRows(items=>[...items,{product:newType,...products[newType],taxPercent:0,commissionPercent:10}]);
         setNewType('');
-      }}>Add certificate type</Button>
+      }}>Add product</Button>
     </div>}
     {action.error&&<Fault error={action.error}/>}
     {action.isSuccess&&<Status>Coordinator payout settings saved.</Status>}

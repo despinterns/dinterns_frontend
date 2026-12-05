@@ -1,7 +1,8 @@
 import {ArrowRight, BookOpenCheck, Braces, CodeXml, Monitor, Server} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {ReactNode} from 'react';
-import {useData} from '../../api/client';
+import {useAccount,useData} from '../../api/client';
+import {LabCertificateDownload,labAwardsPath,type LabAward} from '../../components/LabCertificateDownload';
 import {Empty,Fault,Loader} from '../../components/ui';
 import '../student/virtual-labs.css';
 
@@ -26,6 +27,18 @@ export function LabMaintenanceNotice({children}:{children?:ReactNode}){
 export default function VirtualLabs(){
   const status=useData<{maintenance:boolean}>(labStatusPath,true,30_000);
   const list=useData<LabCard[]>('/virtual-labs',status.data?.maintenance===false);
+  const account=useAccount();
+  const canEarnAwards=account.data?.role==='student'||account.data?.role==='coordinator';
+  const awards=useData<LabAward[]>(labAwardsPath,canEarnAwards&&status.data?.maintenance===false);
+  const completed=new Map<string,LabAward>();
+  if(canEarnAwards){
+    for(const award of awards.data??[]){
+      if(award.level==='senior'&&award.slug&&(!completed.get(award.slug)?.certificateId||award.certificateId)){
+        completed.set(award.slug,award);
+      }
+    }
+  }
+  const actionsReady=!account.isPending&&(!canEarnAwards||Boolean(awards.data));
   return <main className="lab-catalogue">
     <section className="lab-catalogue-intro"><div className="container">
       <div className="lab-eyebrow"><Monitor size={18}/> DInterns Virtual Lab</div>
@@ -38,13 +51,16 @@ export default function VirtualLabs(){
       {status.data?.maintenance===true&&<LabMaintenanceNotice/>}
       {status.data?.maintenance===false&&<>
         {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
+        {canEarnAwards&&awards.isPending&&<Loader text="Checking your lab certificates..."/>}
+        {canEarnAwards&&awards.error&&!awards.data&&<Fault error={awards.error} retry={awards.refetch}/>}
         {list.data?.length===0&&<Empty title="No labs are available yet"/>}
         <div className="lab-cards">{list.data?.map(lab=>{
-        const Icon=icons[lab.workspace];
+        const Icon=icons[lab.workspace],award=completed.get(lab.slug);
         return <article className="lab-card" key={lab.slug}>
           <Icon size={28} aria-hidden/><h3>{lab.title}</h3><p>{lab.summary}</p>
           <span className="lab-card-time"><BookOpenCheck size={17}/> About {Math.floor(lab.minutes/60)} hr {Boolean(lab.minutes%60)&&`${lab.minutes%60} min`} · 3 levels</span>
-          <Link className="btn primary" to={'/student/virtual-labs?lab='+lab.slug}>Open Lab <ArrowRight size={17}/></Link>
+          {actionsReady&&(award?award.certificateId?<LabCertificateDownload award={award}/>:<span>Certificate unavailable</span>:
+            <Link className="btn primary" to={'/student/virtual-labs?lab='+lab.slug}>Open Lab <ArrowRight size={17}/></Link>)}
         </article>;
       })}</div></>}
     </section>

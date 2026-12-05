@@ -1,11 +1,12 @@
 import {lazy,Suspense,useEffect,useReducer,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useQueryClient} from '@tanstack/react-query';
-import {ArrowLeft,Award,BookOpenCheck,Braces,Check,ChevronRight,FolderOpen,LayoutDashboard,LogOut,Monitor,Play,Send,Terminal,X} from 'lucide-react';
+import {ArrowLeft,BookOpenCheck,Braces,Check,ChevronRight,FolderOpen,LayoutDashboard,LogOut,Monitor,Play,Send,Terminal,X} from 'lucide-react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
-import {apiBase,errorText,openPdf,request,useAccount,useData} from '../../api/client';
+import {apiBase,errorText,request,useAccount,useData} from '../../api/client';
 import {openCheckout,type CheckoutOrder} from '../../api/checkout';
 import {CertificateCheckout} from '../../components/CertificateCheckout';
+import {LabCertificateDownload,labAwardsPath,type LabAward} from '../../components/LabCertificateDownload';
 import {Button,Fault,Field,Loader,Modal,toast} from '../../components/ui';
 import {LabMaintenanceNotice,labStatusPath,type LabCard,type Toolchain,type WorkspaceType} from '../public/VirtualLabs';
 import LabOffice from './LabOffice';
@@ -28,7 +29,7 @@ type CheckOutcome={label:string;passed:boolean;reproduce?:string;result?:string}
 type LabChecks={checks:CheckOutcome[];manualReview:boolean;practice?:boolean};
 type LevelSubmission={level:number;status:'pending'|'approved'|'revision';feedback?:string;checks:CheckOutcome[]};
 type Payment={_id:string;status:string;amountInPaise:number;promoCode?:string};
-type LabState={revision:number;fee:number;paymentsConfigured:boolean;awards:{attemptId:string;domain:string;issuedAt:string;level?:'junior'|'senior';hours?:number;durationMinutes?:number;certificateId?:string}[];active:null|{
+type LabState={revision:number;fee:number;paymentsConfigured:boolean;awards:LabAward[];active:null|{
   _id:string;slug:string;title:string;workspace:WorkspaceType;manager:string;intro:string;level:number;accepted:boolean;finished:boolean;locked:boolean;
   draft:Files|null;draftSavedAt?:string;toolchain?:Toolchain;runnerEnabled?:boolean;
   task:null|{title:string;brief:string;handoff?:string;steps:string[];manualReview:boolean;sampleInput?:string;browserChecks?:PythonPracticeCase[]};levels:{name:string;minutes:number}[];
@@ -66,8 +67,16 @@ export default function VirtualLab(){
   const selected=list.data?.find(item=>item.slug===requestedLab);
   const active=lab.data?.active;
   const showWorkspace=Boolean(active&&(!requestedLab||requestedLab===active.slug));
+  const completedAwards=lab.data?.awards.filter(award=>award.level==='senior'&&
+    (requestedLab?award.slug===requestedLab:award.attemptId===active?._id))??[];
+  const completedAward=completedAwards.filter(award=>award.certificateId).at(-1);
+  const completed=Boolean(completedAwards.length||showWorkspace&&active?.finished);
+  const otherAwards=lab.data?.awards.filter(award=>award!==completedAward&&(award.level!=='senior'||award.certificateId))??[];
   const unavailable=Boolean(list.data&&requestedLab&&!selected&&requestedLab!==active?.slug);
-  const update=(data:LabState)=>client.setQueryData([path],data);
+  const update=(data:LabState)=>{
+    client.setQueryData([path],data);
+    if(data.active?.finished)void client.invalidateQueries({queryKey:[labAwardsPath]});
+  };
   async function start(card:LabCard){
     if(maintenance)return;
     setError(null);setStarting(true);
@@ -81,20 +90,24 @@ export default function VirtualLab(){
     {status.isPending&&<Loader/>}
     {status.error&&!status.data&&<Fault error={status.error} retry={status.refetch}/>}
     {maintenance&&!showWorkspace&&<LabMaintenanceNotice/>}
-    {status.data&&lab.data&&active&&showWorkspace&&<Laptop key={active._id} state={lab.data} active={active} maintenance={maintenance}
+    {lab.data&&completed&&<section className="lab-join panel">
+      <div><h2>{completedAward?.domain??completedAwards.at(-1)?.domain??active?.title}</h2><p>Lab completed</p></div>
+      {completedAward?<LabCertificateDownload award={completedAward}/>:<p>Certificate unavailable</p>}
+    </section>}
+    {status.data&&lab.data&&active&&showWorkspace&&!completed&&<Laptop key={active._id} state={lab.data} active={active} maintenance={maintenance}
       update={update} reload={async()=>{await lab.refetch();}} exit={()=>navigate('/virtual-labs')}/>}
     {status.data?.maintenance===false&&<>
     {lab.isPending&&<Loader/>}{lab.error&&<Fault error={lab.error} retry={lab.refetch}/>}
     {list.error&&!active&&<Fault error={list.error} retry={list.refetch}/>}
     {error!=null&&!confirm&&<Fault error={error}/>}
-    {lab.data&&selected&&selected.slug!==active?.slug&&<section className="lab-join panel">
+    {lab.data&&selected&&!completed&&selected.slug!==active?.slug&&<section className="lab-join panel">
       <div><h2>{selected.title}</h2><p>{selected.summary}</p></div>
       <Button busy={starting} onClick={()=>active?setConfirm(selected):void start(selected)}>{active?'Switch Lab':'Start Lab'}</Button>
     </section>}
-    {lab.data&&active&&requestedLab&&requestedLab!==active.slug&&<Link className="btn secondary lab-back" to={path}>Resume {active.title}</Link>}
-    {lab.data&&(unavailable||!selected&&!active)&&<div className="panel lab-join"><div><h1>{unavailable?'Lab unavailable':'Your Virtual Lab'}</h1>
+    {lab.data&&active&&!active.finished&&!completed&&requestedLab&&requestedLab!==active.slug&&<Link className="btn secondary lab-back" to={path}>Resume {active.title}</Link>}
+    {lab.data&&!completed&&(unavailable||!selected&&!active)&&<div className="panel lab-join"><div><h1>{unavailable?'Lab unavailable':'Your Virtual Lab'}</h1>
       <p>{unavailable?'This lab is currently unavailable. You can choose another domain from the catalogue.':'Choose a domain to meet your manager and open the first task.'}</p></div><Link className="btn primary" to="/virtual-labs">Browse Labs</Link></div>}
-    {lab.data&&!active&&lab.data.awards.length>0&&<section className="panel lab-join"><Awards awards={lab.data.awards}/></section>}
+    {(!showWorkspace||completed)&&otherAwards.length>0&&<section className="panel lab-join"><Awards awards={otherAwards}/></section>}
     {confirm&&<Modal title={'Switch to '+confirm.title} close={()=>{if(!starting)setConfirm(null);}}>
       <div className="form-stack"><p>Switching deletes your current workspace, draft and task submissions. Certificates you already earned will stay in your account.</p>
         {active?.payment?.status==='paid'&&<p>Your Senior unlock was purchased for the current lab.</p>}
@@ -433,7 +446,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
                   {submission&&<div><ul>{submission.checks.map(check=><li key={check.label}>{check.passed?<Check size={14}/>:<X size={14}/>} {check.label}</li>)}</ul>{submission.feedback&&<p>{submission.feedback}</p>}</div>}
                 </li>;
               })}</ol>
-              {active.locked&&!active.finished&&<><p>Complete Senior Developer to earn your verifiable 6-hour Virtual Lab certificate.</p>
+              {active.locked&&!active.finished&&<><p>Complete Senior Developer to earn your verifiable Virtual Lab certificate.</p>
                 <CertificateCheckout key={active._id} product="virtual-lab" referenceId={active._id} amount={active.payment?.amountInPaise??state.fee} canPay={state.paymentsConfigured}
                   busy={working} disabled={active.payment?.status==='refunded'} canApplyPromo={!active.payment?.promoCode&&active.payment?.status!=='refunded'} onUnlock={code=>void pay(code)}/></>}
               {active.payment?.status==='refunded'&&<p>This payment was refunded. Contact support to reopen your checkout.</p>}
@@ -462,19 +475,15 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
 }
 
 function Awards({awards}:{awards:LabState['awards']}){
-  const [error,setError]=useState<unknown>(null);
   const available=awards.filter(award=>award.level!=='senior'||award.certificateId);
   if(!available.length)return null;
-  return <div className="lab-awards"><h3>Lab certificates</h3>{error!=null&&<Fault error={error}/>}{available.map(award=>{
+  return <div className="lab-awards"><h3>Lab certificates</h3>{available.map(award=>{
     const senior=award.level==='senior';
     const label=senior?'Verified completion certificate':'Junior completion certificate';
     return <div key={award.attemptId+'-'+(award.level??'junior')} className="form-stack">
       <div><strong>{award.domain}</strong><p>{label} · {labDurationLabel(award.durationMinutes,award.hours)}{!senior&&' · Non-verifiable'}</p></div>
       <div className="actions">
-        <Button variant="secondary" onClick={()=>{
-          setError(null);void openPdf(path+'/awards/'+award.attemptId+(senior?'/senior':'')+'/pdf',
-            senior?'DInterns-Virtual-Lab-Verified-Certificate.pdf':'DInterns-Virtual-Lab-Junior-Certificate.pdf').catch(setError);
-        }}><Award size={17}/> Download {senior?'Verified':'Junior'} Certificate</Button>
+        <LabCertificateDownload award={award} variant="secondary" label={senior?'Download Verified Certificate':'Download Junior Certificate'}/>
         {award.certificateId&&<Link to={'/verify-certificate?id='+encodeURIComponent(award.certificateId)} className="btn ghost">Verify Certificate</Link>}
       </div>
     </div>;

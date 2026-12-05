@@ -4,8 +4,8 @@ import {BadgeCheck,Search,ShieldCheck,TriangleAlert} from 'lucide-react';
 import {motion,useReducedMotion} from 'framer-motion';
 import {useAction} from '../../api/client';
 import {Button,Fault,Field} from '../../components/ui';
-import {day} from '../../types';
-type Result={status:'issued'|'revoked'|'invalid';type?:'examination'|'virtual-lab';candidateName?:string;domainName?:string;examName?:string;completedAt?:string;certificateId?:string;startDate?:string;endDate?:string;issueDate?:string;hours?:number;};
+import {day,labDurationLabel} from '../../types';
+type Result={status:'issued'|'revoked'|'invalid';type?:'examination'|'virtual-lab';candidateName?:string;domainName?:string;examName?:string;completedAt?:string;certificateId?:string;startDate?:string;endDate?:string;issueDate?:string;hours?:number;durationMinutes?:number;};
 export default function Verify(){
   const [params]=useSearchParams(),[id,setId]=useState(params.get('id')??'');
   const reduced=useReducedMotion(),action=useAction<Result>(),auto=useRef('');
@@ -28,7 +28,7 @@ export default function Verify(){
     {issued&&<motion.section className="panel verify-result" aria-live="polite" initial={reduced?false:{opacity:0,x:16}} animate={{opacity:1,x:0}}><h2>Certificate details</h2><dl className="details">
       {[['Candidate Name',result.candidateName],...(result.type==='examination'?
         [['Examination',result.examName],['Completion Date',day(result.completedAt)]]:result.type==='virtual-lab'?
-        [['Virtual Lab Domain',result.domainName],['Lab Duration',result.hours+' hours']]:
+        [['Virtual Lab Domain',result.domainName],['Lab Duration',labDurationLabel(result.durationMinutes,result.hours)]]:
         [['Internship Domain',result.domainName],['Internship Starting Date',day(result.startDate)],['Internship Ending Date',day(result.endDate)]]),
         ['Certificate ID',result.certificateId],['Certificate Issue Date',day(result.issueDate)],['Verification Status','Valid']].map(([key,val])=><div key={key}><dt>{key}</dt><dd>{val}</dd></div>)}
     </dl><div className="success"><BadgeCheck size={21}/>{result.type==='examination'?'Verified Examination Certificate':result.type==='virtual-lab'?'Verified Virtual Lab Certificate':'Verified Intern'}</div></motion.section>}

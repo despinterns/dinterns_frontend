@@ -13,6 +13,7 @@ import LabCompany,{type CompanyTab} from './LabCompany';
 import LabToolchainEditor from './LabToolchainEditor';
 import LabDesktopMenu,{defaultDesktopPreferences,readDesktopPreferences,writeDesktopPreferences,type DesktopPoint,type DesktopPreferences} from './LabDesktopMenu';
 import LabWindow,{labWindows,type LabApp} from './LabWindow';
+import {labDurationLabel} from '../../types';
 import type {PythonPracticeCase} from './browserPython';
 import './virtual-labs.css';
 
@@ -27,7 +28,7 @@ type CheckOutcome={label:string;passed:boolean;reproduce?:string;result?:string}
 type LabChecks={checks:CheckOutcome[];manualReview:boolean;practice?:boolean};
 type LevelSubmission={level:number;status:'pending'|'approved'|'revision';feedback?:string;checks:CheckOutcome[]};
 type Payment={_id:string;status:string;amountInPaise:number;promoCode?:string};
-type LabState={revision:number;fee:number;paymentsConfigured:boolean;awards:{attemptId:string;domain:string;issuedAt:string;level?:'junior'|'senior';hours?:number;certificateId?:string}[];active:null|{
+type LabState={revision:number;fee:number;paymentsConfigured:boolean;awards:{attemptId:string;domain:string;issuedAt:string;level?:'junior'|'senior';hours?:number;durationMinutes?:number;certificateId?:string}[];active:null|{
   _id:string;slug:string;title:string;workspace:WorkspaceType;manager:string;intro:string;level:number;accepted:boolean;finished:boolean;locked:boolean;
   draft:Files|null;draftSavedAt?:string;toolchain?:Toolchain;runnerEnabled?:boolean;
   task:null|{title:string;brief:string;handoff?:string;steps:string[];manualReview:boolean;sampleInput?:string;browserChecks?:PythonPracticeCase[]};levels:{name:string;minutes:number}[];
@@ -468,7 +469,7 @@ function Awards({awards}:{awards:LabState['awards']}){
     const senior=award.level==='senior';
     const label=senior?'Verified completion certificate':'Junior completion certificate';
     return <div key={award.attemptId+'-'+(award.level??'junior')} className="form-stack">
-      <div><strong>{award.domain}</strong><p>{label} · {award.hours??(senior?6:4)} hours{!senior&&' · Non-verifiable'}</p></div>
+      <div><strong>{award.domain}</strong><p>{label} · {labDurationLabel(award.durationMinutes,award.hours)}{!senior&&' · Non-verifiable'}</p></div>
       <div className="actions">
         <Button variant="secondary" onClick={()=>{
           setError(null);void openPdf(path+'/awards/'+award.attemptId+(senior?'/senior':'')+'/pdf',

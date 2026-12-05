@@ -1,124 +1,160 @@
 import {useRef,useState} from 'react';
 import {useQueries} from '@tanstack/react-query';
-import {Send,Sparkles,UserPlus,X} from 'lucide-react';
-import {api,useAction} from '../../api/client';
-import {Button,Fault,Field,Loader,PageHeading,Status,useDebounced} from '../../components/ui';
+import {Send,Sparkles} from 'lucide-react';
+import {api,useAction,useData} from '../../api/client';
+import {Button,Fault,Field,Loader,PageHeading,Status} from '../../components/ui';
+import MailRecipientPicker,{mailEndpoint as endpoint,type MailOptions} from './MailRecipientPicker';
 
-const endpoint='/admin/send-mail';
 type Activity={id:string;title:string;status:string;completed:boolean};
-type Recipient={email:string;name:string;internships:Activity[];exams:Activity[];mailConfigured:boolean;aiConfigured:boolean};
+type Recipient={internships:Activity[];exams:Activity[]};
 type Draft={subject:string;message:string};
-type RecipientSlot={id:number;email:string;selection:string};
-const emptySlot=(id:number):RecipientSlot=>({id,email:'',selection:''});
-const normalize=(email:string)=>email.trim().toLowerCase();
+type Template=Draft&{_id:string;name:string};
+type Selection={email:string;activity?:{type:string;id:string}};
+const templatesPath=endpoint+'/templates';
+
+function sendRequestId(){
+  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
 
 export default function SendMail(){
-  const [slots,setSlots]=useState([emptySlot(0)]);
-  const nextId=useRef(1);
-  const addresses=slots.map(slot=>normalize(slot.email));
-  const settledAddresses=useDebounced(addresses.join('\n')).split('\n');
-  const lookups=useQueries({queries:addresses.map((address,index)=>({
-    queryKey:[endpoint,slots[index].id,address],enabled:address===settledAddresses[index]&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address),
-    retry:false,refetchOnWindowFocus:false,
-    queryFn:async({signal}: {signal:AbortSignal})=>(await api.post<{data:Recipient}>(endpoint+'/recipient',{email:address},{signal})).data.data,
-  }))});
-  const rows=slots.map((slot,index)=>({...slot,account:lookups[index],recipient:lookups[index].data}));
-  const duplicate=addresses.some((address,index)=>Boolean(address)&&addresses.indexOf(address)!==index);
+  const [addresses,setAddresses]=useState<string[]>([]),[selections,setSelections]=useState<Record<string,string>>({});
   const [related,setRelated]=useState(false);
   const [purpose,setPurpose]=useState(''),[subject,setSubject]=useState(''),[message,setMessage]=useState(''),[status,setStatus]=useState('');
+  const [templateId,setTemplateId]=useState(''),[templateName,setTemplateName]=useState('');
+  const options=useData<MailOptions>(endpoint+'/options');
+  const templates=useData<Template[]>(templatesPath);
+  const save=useAction<Template>([templatesPath]);
   const suggest=useAction<Draft>(),deliver=useAction<{sent:boolean;count?:number}>();
-  const lastSend=useRef<{key:string;id:string}|null>(null);
-  const validRecipients=!duplicate&&rows.every(row=>Boolean(row.recipient));
-  const mailConfigured=rows[0].recipient?.mailConfigured,aiConfigured=rows[0].recipient?.aiConfigured;
-  const recipients=rows.map(row=>{
-    const [type,id]=row.selection.split(':');
-    return {email:normalize(row.email),activity:related&&id?{type,id}:undefined};
+  const retryIds=useRef(new Map<string,string>());
+  const lookups=useQueries({queries:(related?addresses:[]).map(email=>({
+    queryKey:[endpoint,'activity',email],retry:false,refetchOnWindowFocus:false,
+    queryFn:async({signal}:{signal:AbortSignal})=>(await api.post<{data:Recipient}>(endpoint+'/recipient',{email},{signal})).data.data,
+  }))});
+  const recipients:Selection[]=addresses.map(email=>{
+    const [type,id]=(selections[email]??'').split(':');
+    return related&&id?{email,activity:{type,id}}:{email};
   });
-  const grouped=rows.length>1;
+  const grouped=recipients.length>1;
   const context=grouped?{recipients}:recipients[0];
-  const busy=suggest.isPending||deliver.isPending;
-  const validActivity=!related||recipients.every(item=>Boolean(item.activity));
-  function updateSlot(id:number,changes:Partial<RecipientSlot>){
-    setStatus('');deliver.reset();suggest.reset();
-    setSlots(current=>current.map(slot=>slot.id===id?{...slot,...changes}:slot));
+  const busy=suggest.isPending||deliver.isPending||save.isPending;
+  const validActivity=!related||recipients.every(item=>item.activity);
+  const canSend=Boolean(context&&validActivity&&options.data?.mailConfigured);
+  const draft={subject:subject.trim(),message:message.trim()};
+  const draftReady=Boolean(draft.subject&&draft.message);
+  function resetFeedback(){
+    setStatus('');
+    deliver.reset();
+    suggest.reset();
   }
-  const options=(items:Activity[],type:string)=>items.map(item=><option key={item.id} value={type+':'+item.id}>
-    {item.completed?'🔴':'🟢'} {item.title} · {item.status}
+  function selectTemplate(id:string){
+    setTemplateId(id);
+    save.reset();
+    const template=templates.data?.find(item=>item._id===id);
+    setTemplateName(template?.name??'');
+    if(template){setSubject(template.subject);setMessage(template.message);resetFeedback();}
+  }
+  function saveTemplate(){
+    if(!draftReady||!templateName.trim())return;
+    save.mutate({path:templateId?templatesPath+'/'+templateId:templatesPath,method:templateId?'PATCH':'POST',
+      body:{name:templateName.trim(),...draft}},{onSuccess:template=>{
+        setTemplateId(template._id);setTemplateName(template.name);
+      }});
+  }
+  const activityOptions=(items:Activity[],type:string)=>items.map(item=><option key={item.id} value={type+':'+item.id}>
+    {item.title} ({item.status})
   </option>);
 
   return <>
     <PageHeading title="Send Mail">Send a branded email from info@dinterns.online.</PageHeading>
     <form className="panel form-panel settings-panel form-stack" onSubmit={event=>{
-    event.preventDefault();
-    if(busy||!validRecipients||!validActivity||!mailConfigured||!subject.trim()||!message.trim())return;
-    const draft={...context,subject:subject.trim(),message:message.trim()};
-    const key=JSON.stringify(draft);
-    const requestId=lastSend.current?.key===key?lastSend.current.id:crypto.randomUUID();
-    lastSend.current={key,id:requestId};
-    setStatus('');suggest.reset();
-    deliver.mutate({path:grouped?endpoint+'/batch':endpoint,body:{...draft,requestId}},{onSuccess:result=>{
-      lastSend.current=null;setSubject('');setMessage('');setPurpose('');
-      setStatus(grouped?'Email sent to '+result.count+' recipients.':'Email sent to '+recipients[0].email+'.');
-    }});
-  }}>
-    <section className="form-stack" aria-label="Recipients">
-      {rows.map(({id,email,recipient,account},index)=><div className="form-stack mail-recipient" key={id}>
-        <Field label={grouped?'Recipient '+(index+1)+' email':'Recipient email'}>
-          <input type="email" value={email} required maxLength={254} disabled={busy} autoComplete="off"
-            onChange={event=>updateSlot(id,{email:event.target.value,selection:''})}/>
-        </Field>
-        {account.isFetching&&!recipient&&<Loader text="Finding the recipient…"/>}
-        {account.error&&<Fault error={account.error}/>}
-        {recipient&&<p className="mail-recipient-name">{recipient.name}</p>}
-        {grouped&&<div className="actions"><Button type="button" variant="ghost" disabled={busy} onClick={()=>{
-          setSlots(current=>current.filter(slot=>slot.id!==id));setStatus('');deliver.reset();suggest.reset();
-        }}><X size={16}/>Remove recipient {index+1}</Button></div>}
-      </div>)}
-      {duplicate&&<p className="fault" role="alert">Add each recipient only once.</p>}
-      <div className="actions"><Button type="button" variant="secondary" disabled={busy||rows.length===100}
-        onClick={()=>{
-          const slot=emptySlot(nextId.current++);
-          setSlots(current=>[...current,slot]);setStatus('');deliver.reset();suggest.reset();
-        }}>
-        <UserPlus size={17}/>+ Person
+      event.preventDefault();
+      if(busy||!canSend||!draftReady||!context)return;
+      const payload={...(grouped?{recipients:[...recipients].sort((a,b)=>a.email.localeCompare(b.email))}:context),...draft};
+      const key=JSON.stringify(payload);
+      const requestId=retryIds.current.get(key)??sendRequestId();
+      retryIds.current.set(key,requestId);
+      resetFeedback();
+      deliver.mutate({path:grouped?endpoint+'/batch':endpoint,body:{...payload,requestId}},{onSuccess:result=>{
+        retryIds.current.delete(key);setSubject('');setMessage('');setPurpose('');setTemplateId('');setTemplateName('');save.reset();
+        setStatus(grouped?'Email accepted for '+result.count+' recipients.':'Email accepted for '+recipients[0].email+'.');
+      }});
+    }}>
+      <MailRecipientPicker selected={addresses} options={options.data} disabled={busy} add={email=>{
+        setAddresses(items=>items.includes(email)||items.length>=100?items:[...items,email]);
+        resetFeedback();
+      }} remove={email=>{
+        setAddresses(items=>items.filter(item=>item!==email));
+        setSelections(items=>{const next={...items};delete next[email];return next;});
+        resetFeedback();
+      }}/>
+      {options.error&&<Fault error={options.error} retry={options.refetch}/>}
+      <details className="mail-suggestion">
+        <summary>Email templates</summary>
+        <div className="form-stack mail-template-controls">
+          {templates.error&&<Fault error={templates.error} retry={templates.refetch}/>}
+          <Field label="Load template"><select value={templateId} disabled={busy||templates.isPending} onChange={event=>selectTemplate(event.target.value)}>
+            <option value="">New template</option>{templates.data?.map(template=><option key={template._id} value={template._id}>{template.name}</option>)}
+          </select></Field>
+          <div className="actions">
+            <Field label="Template name"><input value={templateName} maxLength={80} disabled={busy} onChange={event=>{setTemplateName(event.target.value);save.reset();}}/></Field>
+            <Button type="button" variant="secondary" busy={save.isPending} disabled={busy||!draftReady||!templateName.trim()}
+              onClick={saveTemplate}>{templateId?'Update Template':'Save as Template'}</Button>
+          </div>
+          {save.error&&<Fault error={save.error}/>}
+          {save.isSuccess&&<Status>Template saved.</Status>}
+        </div>
+      </details>
+
+      {addresses.length>0&&<fieldset className="mail-topic">
+        <legend>Is this email about an internship or exam?</legend>
+        <div className="actions">
+          <label><input type="radio" name="related" checked={!related} disabled={busy} onChange={()=>{setRelated(false);resetFeedback();}}/> No, general email</label>
+          <label><input type="radio" name="related" checked={related} disabled={busy} onChange={()=>{setRelated(true);resetFeedback();}}/> Yes</label>
+        </div>
+        {related&&addresses.map((email,index)=>{
+          const lookup=lookups[index],recipient=lookup?.data;
+          return <div key={email}>
+            {lookup?.isPending&&<Loader text={'Loading activity for '+email}/>}
+            {lookup?.error&&<Fault error={lookup.error} retry={lookup.refetch}/>}
+            {recipient&&<Field label={'Internship or exam for '+email}>
+              <select value={selections[email]??''} required disabled={busy} onChange={event=>{
+                setSelections(items=>({...items,[email]:event.target.value}));resetFeedback();
+              }}>
+                <option value="" disabled>{recipient.internships.length||recipient.exams.length?'Select an internship or exam':'No internships or exams found'}</option>
+                {recipient.internships.length>0&&<optgroup label="Internships">{activityOptions(recipient.internships,'internship')}</optgroup>}
+                {recipient.exams.length>0&&<optgroup label="Exams">{activityOptions(recipient.exams,'exam')}</optgroup>}
+              </select>
+            </Field>}
+          </div>;
+        })}
+      </fieldset>}
+      {options.data?.aiConfigured&&<details className="mail-suggestion">
+        <summary>Suggest a draft with AI</summary>
+        <Field label="Email purpose"><textarea value={purpose} maxLength={1500} rows={3} disabled={busy} onChange={event=>setPurpose(event.target.value)}
+          placeholder="Describe the purpose without including personal or confidential details."/></Field>
+        <Button type="button" variant="secondary" busy={suggest.isPending} disabled={busy||!context||!validActivity||purpose.trim().length<3} onClick={()=>{
+          resetFeedback();
+          suggest.mutate({path:endpoint+'/draft',body:{...context,purpose}},{onSuccess:draft=>{
+            setSubject(draft.subject);setMessage(draft.message);setStatus('Draft ready. Review and edit it before sending.');
+          }});
+        }}><Sparkles size={16}/>Suggest Draft</Button>
+        {suggest.error&&<Fault error={suggest.error}/>}
+      </details>}
+      <Field label="Subject"><input value={subject} required maxLength={150} disabled={busy} onChange={event=>{setSubject(event.target.value);resetFeedback();save.reset();}}/></Field>
+      <Field label="Message"><textarea value={message} required maxLength={5000} rows={7} disabled={busy}
+        onChange={event=>{setMessage(event.target.value);resetFeedback();save.reset();}} placeholder="The email adds the recipient's greeting automatically."/></Field>
+      {options.data?.mailConfigured===false&&<p className="fault">Email sending is currently unavailable.</p>}
+      {deliver.error&&<Fault error={deliver.error}/>}
+      {status&&<Status>{status}</Status>}
+      {status&&deliver.isSuccess&&<small>The email may appear in the recipient's Promotions tab.</small>}
+      <div className="actions"><Button type="submit" busy={deliver.isPending} disabled={busy||!canSend||!draftReady}>
+        <Send size={16}/>{grouped?'Send to '+addresses.length+' recipients':'Send Email'}
       </Button></div>
-    </section>
-    <fieldset className="mail-topic">
-      <legend>Is this email about an internship or exam?</legend>
-      <div className="actions">
-        <label><input type="radio" name="related" checked={!related} disabled={busy} onChange={()=>setRelated(false)}/> No, general email</label>
-        <label><input type="radio" name="related" checked={related} disabled={busy} onChange={()=>setRelated(true)}/> Yes</label>
-      </div>
-      {related&&rows.map(({id,selection,recipient},index)=>recipient&&<Field key={id} label={grouped?'Internship or exam for recipient '+(index+1):'Internship or exam'}>
-        <select value={selection} required disabled={busy} onChange={event=>updateSlot(id,{selection:event.target.value})}>
-          <option value="" disabled>{recipient.internships.length||recipient.exams.length?'Select an internship or exam':'No internships or exams found'}</option>
-          {recipient.internships.length>0&&<optgroup label="Internships">{options(recipient.internships,'internship')}</optgroup>}
-          {recipient.exams.length>0&&<optgroup label="Exams">{options(recipient.exams,'exam')}</optgroup>}
-        </select>
-      </Field>)}
-    </fieldset>
-    {aiConfigured&&<details className="mail-suggestion">
-      <summary>Suggest a draft with AI</summary>
-      <Field label="Email purpose"><textarea value={purpose} maxLength={1500} rows={3} disabled={busy} onChange={event=>setPurpose(event.target.value)}
-        placeholder="Describe the purpose without including personal or confidential details."/></Field>
-      <Button type="button" variant="secondary" busy={suggest.isPending} disabled={busy||!validRecipients||!validActivity||purpose.trim().length<3} onClick={()=>{
-        setStatus('');deliver.reset();
-        suggest.mutate({path:endpoint+'/draft',body:{...context,purpose}},{onSuccess:draft=>{
-          setSubject(draft.subject);setMessage(draft.message);
-          setStatus('Draft ready. Review and edit it before sending.');
-        }});
-      }}><Sparkles size={16}/>Suggest Draft</Button>
-      {suggest.error&&<Fault error={suggest.error}/>}
-    </details>}
-    <Field label="Subject"><input value={subject} required maxLength={150} disabled={busy} onChange={event=>setSubject(event.target.value)}/></Field>
-    <Field label="Message"><textarea value={message} required maxLength={5000} rows={7} disabled={busy}
-      onChange={event=>setMessage(event.target.value)} placeholder="Write your message. The email adds the recipient’s greeting automatically."/></Field>
-    {mailConfigured===false&&<p className="fault">Email sending is currently unavailable.</p>}
-    {deliver.error&&<Fault error={deliver.error}/>}
-    {status&&<Status>{status}</Status>}
-    {status&&deliver.isSuccess&&<small>The email may appear in the recipient’s Promotions tab.</small>}
-    <div className="actions"><Button type="submit" busy={deliver.isPending} disabled={busy||!validRecipients||!validActivity||!mailConfigured}>
-      <Send size={16}/>{grouped?'Send to '+rows.length+' recipients':'Send Email'}
-    </Button></div>
-  </form></>;
+    </form>
+  </>;
 }

@@ -1,0 +1,77 @@
+import {useState} from 'react';
+import {ChevronDown,Plus,Search,X} from 'lucide-react';
+import {z} from 'zod';
+import {useData} from '../../api/client';
+import {Button,Fault,Field,Loader,useDebounced} from '../../components/ui';
+import type {Page} from '../../types';
+
+export const mailEndpoint='/admin/send-mail';
+export type MailOptions={
+  domains:{_id:string;domainName:string}[];progress:{value:string;label:string}[];
+  mailConfigured:boolean;aiConfigured:boolean;
+};
+export type MailRecipient={email:string;fullName:string};
+const emptyFilters={q:'',domain:'',progress:'',from:'',to:''};
+const validEmail=z.email().max(254);
+
+export default function MailRecipientPicker({selected,options,disabled,add,remove}:{
+  selected:string[];options?:MailOptions;disabled:boolean;add:(email:string)=>void;remove:(email:string)=>void;
+}){
+  const [open,setOpen]=useState(false),[filters,setFilters]=useState(emptyFilters),[page,setPage]=useState(1);
+  const q=useDebounced(filters.q.trim(),250);
+  const dateError=Boolean(filters.from&&filters.to&&filters.from>filters.to);
+  const params=new URLSearchParams({page:String(page)});
+  for(const [key,value] of Object.entries({...filters,q}))if(value)params.set(key,value);
+  const results=useData<Page<MailRecipient>>(mailEndpoint+'/recipients?'+params.toString(),open&&!dateError&&q===filters.q.trim());
+  const update=(key:keyof typeof emptyFilters,value:string)=>{
+    setFilters(current=>({...current,[key]:value}));
+    setPage(1);
+  };
+  const stale=q!==filters.q.trim();
+  return <section className="form-stack" aria-label="Recipients">
+    <div className="actions">
+      <Button type="button" variant="secondary" aria-expanded={open} aria-controls="mail-recipient-options" disabled={disabled} onClick={()=>setOpen(value=>!value)}>
+        <Search size={17}/> Search and add recipients <ChevronDown size={16}/>
+      </Button>
+      <span>{selected.length} of 100 selected</span>
+    </div>
+    {open&&<div className="mail-picker form-stack" id="mail-recipient-options" onKeyDown={event=>{
+      if(event.key==='Escape')setOpen(false);
+      if(event.key==='Enter'&&event.target instanceof HTMLInputElement)event.preventDefault();
+    }}>
+      <Field label="Search by name or email"><input type="search" maxLength={100} value={filters.q} autoComplete="off" disabled={disabled}
+        onChange={event=>update('q',event.target.value)}/></Field>
+      <div className="form-grid">
+        <Field label="Internship domain"><select value={filters.domain} disabled={disabled} onChange={event=>update('domain',event.target.value)}>
+          <option value="">All domains</option>{options?.domains.map(domain=><option key={domain._id} value={domain._id}>{domain.domainName}</option>)}
+        </select></Field>
+        <Field label="Internship progress"><select value={filters.progress} disabled={disabled} onChange={event=>update('progress',event.target.value)}>
+          <option value="">All progress</option>{options?.progress.map(stage=><option key={stage.value} value={stage.value}>{stage.label}</option>)}
+        </select></Field>
+        <Field label="Signup date from"><input type="date" value={filters.from} disabled={disabled} onChange={event=>update('from',event.target.value)}/></Field>
+        <Field label="Signup date to"><input type="date" value={filters.to} disabled={disabled} onChange={event=>update('to',event.target.value)}/></Field>
+      </div>
+      {Object.values(filters).some(Boolean)&&<div><Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setFilters(emptyFilters);setPage(1);}}>Clear filters</Button></div>}
+      {dateError?<p className="fault" role="alert">The signup start date must be before the end date.</p>:
+        stale||results.isPending?<Loader text="Finding recipients..."/>:results.error?<Fault error={results.error} retry={results.refetch}/>:
+        results.data?.items.length?<><ul className="mail-picker-results">{results.data.items.map(({email,fullName})=>{
+          const inSelection=selected.includes(email);
+          return <li key={email}><div><strong>{fullName}</strong><span>{email}</span></div>
+            <Button type="button" variant="ghost" disabled={disabled||inSelection||selected.length>=100||!validEmail.safeParse(email).success}
+              aria-label={inSelection?email+' already added':'Add '+email} onClick={()=>add(email)}>{inSelection?'Added':<><Plus size={16}/> Add</>}</Button>
+          </li>;
+        })}</ul>
+        <div className="actions mail-picker-paging">
+          <Button type="button" variant="ghost" disabled={disabled||page===1} onClick={()=>setPage(value=>value-1)}>Previous</Button>
+          <span>{results.data.total} matching users</span>
+          <Button type="button" variant="ghost" disabled={disabled||page*results.data.limit>=results.data.total} onClick={()=>setPage(value=>value+1)}>Next</Button>
+        </div></>:<p>No matching users.</p>}
+    </div>}
+    <div className="mail-selected" aria-label="Selected email addresses">
+      {selected.length===0&&<span>No recipients selected.</span>}
+      {selected.map(email=><span className="mail-selected-chip" key={email}>{email}
+        <button className="icon-btn" type="button" disabled={disabled} aria-label={'Remove '+email} onClick={()=>remove(email)}><X size={15}/></button>
+      </span>)}
+    </div>
+  </section>;
+}

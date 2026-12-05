@@ -1,6 +1,8 @@
-import {lazy,Suspense,useEffect,useState} from 'react';
-import {BrowserRouter,Link,Navigate,Route,Routes,useLocation} from 'react-router-dom';
+import {lazy,Suspense,useEffect} from 'react';
+import {BrowserRouter,Navigate,Route,Routes,useLocation} from 'react-router-dom';
 import {PublicLayout,DashboardLayout} from './components/Layout';
+import {OfflineNotice} from './components/OfflineNotice';
+import NotFound from './pages/public/NotFound';
 import {Loader,ToastRegion} from './components/ui';
 import {pageTitle} from './seo';
 import type {Section} from './pages/admin/Admin';
@@ -50,21 +52,15 @@ function ContactRedirect(){
 }
 function RouteEffects(){
   const {pathname,hash}=useLocation();
-  const [online,setOnline]=useState(navigator.onLine);
   useEffect(()=>{document.title=pageTitle(pathname);},[pathname]);
   useEffect(()=>{
     if(hash){const target=()=>document.getElementById(hash.slice(1))?.scrollIntoView();const timer=setTimeout(target,170);return()=>clearTimeout(timer);}
     window.scrollTo(0,0);
   },[pathname,hash]);
-  useEffect(()=>{
-    const update=()=>setOnline(navigator.onLine);
-    window.addEventListener('online',update);window.addEventListener('offline',update);
-    return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
-  },[]);
-  return online?null:<div className="offline" role="status">You’re offline. Reconnect to load updates.</div>;
+  return null;
 }
 export default function App(){
-  return <BrowserRouter><RouteEffects/><ToastRegion/><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
+  return <BrowserRouter><RouteEffects/><OfflineNotice/><ToastRegion/><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
     <Route element={<PublicLayout/>}>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="internships/:slug" element={<InternshipProgramme/>}/>
@@ -76,7 +72,7 @@ export default function App(){
       <Route path="email-preferences" element={<EmailPreferences/>}/>
       {policies.map(policy=><Route key={policy} path={policy} element={<Policy policy={policy}/>}/>)}
       <Route path="login" element={<Auth key="login" mode="login"/>}/><Route path="signup" element={<Auth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
-      <Route path="*" element={<div className="container content-page"><h1>Page not found</h1><Link className="btn primary" to="/">Return Home</Link></div>}/>
+      <Route path="*" element={<NotFound/>}/>
     </Route>
     <Route path="student" element={<DashboardLayout role="student"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<Overview/>}/>

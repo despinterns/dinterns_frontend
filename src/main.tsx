@@ -19,3 +19,7 @@ class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
   }
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Boundary><QueryClientProvider client={client}><App/></QueryClientProvider></Boundary></StrictMode>);
+
+if(import.meta.env.PROD&&'serviceWorker' in navigator){
+  void navigator.serviceWorker.register('/offline-worker.js').catch(()=>{});
+}

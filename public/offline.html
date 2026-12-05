@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Offline | DInterns</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/status-pages.css">
+  <script src="/offline-reconnect.js" defer></script>
+</head>
+<body class="status-shell">
+  <header class="status-shell-header"><a href="/"><img src="/logo.png" width="40" height="40" alt="">DInterns</a></header>
+  <main class="site-status-page">
+    <section class="site-status-card" aria-labelledby="offline-title">
+      <span class="connection-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="m3 3 18 18M2 8a15 15 0 0 1 3-2m4-1a15 15 0 0 1 13 3M5 12a11 11 0 0 1 4-2m5 0a11 11 0 0 1 5 2M8.5 16a5 5 0 0 1 7 0M12 20h.01"/>
+        </svg>
+      </span>
+      <h1 id="offline-title">No internet connection</h1>
+      <p>Reconnect to Wi-Fi or mobile data to open this page.</p>
+      <div class="connection-actions"><button class="status-button" type="button" id="offline-retry">Try again</button></div>
+    </section>
+  </main>
+</body>
+</html>

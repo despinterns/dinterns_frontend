@@ -1,0 +1,20 @@
+body.status-shell{margin:0;min-height:100vh;background:#f5f7fb;color:#172746;font:1rem/1.5 system-ui,sans-serif}
+.status-shell-header{padding:clamp(16px,4vw,40px) clamp(20px,6vw,80px)}
+.status-shell-header a{display:inline-flex;align-items:center;gap:9px;color:#172746;text-decoration:none;font-size:1.24rem;font-weight:800}
+.status-shell-header img{width:40px;height:40px}
+.site-status-page{display:grid;place-items:center;padding:clamp(30px,7vw,90px) 18px;min-height:min(60vh,480px);box-sizing:border-box}
+.site-status-card{box-sizing:border-box;width:min(100%,620px);padding:clamp(26px,6vw,56px);text-align:center;color:#172746;background:radial-gradient(ellipse at 50% 0%,#edf5ff,#fff 66%);border:1px solid #dbe7f8;border-radius:24px;box-shadow:0 22px 48px -34px #254a8c}
+.site-status-card h1,.connection-content h2{margin:0;color:#172746;font-size:clamp(1.6rem,5vw,2.45rem);line-height:1.13;letter-spacing:-.035em}
+.site-status-card p,.connection-content p{margin:.75rem 0 0;color:#526482;line-height:1.55}
+.site-status-card .site-status-code{margin:0 0 .65rem;color:#2155c9;font-size:clamp(4rem,13vw,7.25rem);font-weight:850;line-height:1;letter-spacing:-.08em}
+.connection-actions{display:flex;justify-content:center;gap:.65rem;flex-wrap:wrap;margin-top:1.4rem}
+.connection-icon{display:inline-grid;place-items:center;width:54px;height:54px;margin:0 0 .85rem;background:#eaf2ff;color:#2155c9;border-radius:15px}
+.connection-dialog{width:min(calc(100% - 32px),455px);border-radius:22px}
+.connection-dialog::backdrop{background:rgb(19 33 62 / .38)}
+.connection-content{padding:clamp(22px,6vw,36px);text-align:center}
+.connection-content h2{font-size:clamp(1.5rem,6vw,1.95rem)}
+.connection-content .connection-feedback{font-weight:700;color:#9f3022}
+.status-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;background:#2563eb;color:#fff;font:700 .9rem/1.3 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.status-button:hover{background:#174ebf}
+.status-button.secondary{background:#fff;color:#172746;border-color:#dbe7f8}
+.status-button.secondary:hover{background:#edf5ff}

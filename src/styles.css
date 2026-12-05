@@ -465,7 +465,6 @@ tbody tr:hover{background:#fafcff}
 .announcement-popup strong{display:block;margin-bottom:6px}
 .toast-region{position:fixed;z-index:55;right:18px;bottom:18px;max-width:calc(100% - 36px);pointer-events:none}
 .toast-region>.success{box-shadow:0 12px 30px -14px #123c3e;flex-wrap:nowrap}
-.offline{position:fixed;z-index:50;bottom:12px;left:50%;transform:translateX(-50%);padding:10px 14px;border-radius:10px;background:#222e43;color:#fff;text-align:center;font-size:.88rem;width:max-content;max-width:calc(100% - 24px)}
 .exam-card{overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .exam-card>img{width:100%;aspect-ratio:2.25;object-fit:cover}
 .exam-card-content{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:10px;padding:20px;overflow-wrap:anywhere}

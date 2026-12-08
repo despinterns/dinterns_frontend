@@ -6,7 +6,6 @@ import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
 import {Brand,Fault,Loader} from './ui';
-import {InstallApp} from './InstallApp';
 import {Notifications} from './Notifications';
 import {PageErrorBoundary} from './PageErrorBoundary';
 import {officialTelegramUrl} from './TelegramLink';
@@ -94,7 +93,6 @@ export function PublicLayout(){
       <Brand/>
       <nav className="desktop-nav" aria-label="Main navigation"><NavItems/></nav>
       <div className="nav-actions">
-        <InstallApp/>
         {user?<><Link className="btn primary nav-dashboard" to={'/'+user.role}>{dashboardLabel[user.role]}</Link><Notifications/><Drop ariaLabel="Profile" label={<span className="avatar" aria-hidden>{initials(user.fullName)}</span>}><Link to={'/'+user.role}>{dashboardLabel[user.role]}</Link><button disabled={busy} onClick={logout}>Logout</button></Drop></>
           :<><Link className="login-link" to={'/login'+authSuffix}>Login</Link><Link className="btn primary signup-link" to={'/signup'+authSuffix}>Sign Up</Link></>}
         <button className="icon-btn mobile-trigger" aria-label={expanded?'Close navigation':'Open navigation'} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<X size={23}/>:<Menu size={23}/>}</button>
@@ -197,7 +195,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
         </div>
       </div>
     </aside>
-    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><InstallApp/><Notifications/></div></header>
+    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/></div></header>
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>

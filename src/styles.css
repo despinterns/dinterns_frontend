@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root{
-  zoom:var(--site-scale,.9);
+  zoom:.9;
   color:#0f172a;background:#fff;font-family:"Inter Variable","Segoe UI",system-ui,sans-serif;
   font-synthesis:none;font-size:16px;line-height:1.55;
   --blue:#2563eb;--blue-hover:#194fcb;--sky:#60a5fa;--ink:#0f172a;--muted:#51617a;
@@ -76,13 +76,6 @@ summary{cursor:pointer;font-weight:650}
 .desktop-nav>a.active::after,.desktop-nav>a:hover::after{transform:scaleX(1)}
 .nav-actions{gap:15px}
 .nav-actions .btn{min-height:39px;padding-inline:15px}
-.install-app-button{white-space:nowrap}
-.nav-actions .install-app-button{padding-inline:10px}
-.app-zoom{min-height:39px;width:auto;padding:6px 26px 6px 10px}
-.app-install-steps{display:grid;gap:.7rem;margin:0;padding-inline-start:1.2rem}
-@media(max-width:1120px) and (min-width:1011px),(max-width:480px){
-  .install-app-button span{display:none}
-}
 .nav-drop{position:relative}
 .dropdown,.notification-menu{position:absolute;z-index:30;top:calc(100% + 9px);min-width:205px;background:white;border:1px solid var(--line);border-radius:13px;padding:6px;box-shadow:0 16px 35px -15px #112b5d56;color:var(--ink)}
 .dropdown a,.dropdown button{display:block;width:100%;padding:9px 12px;border-radius:8px;text-align:left;background:none;border:0;white-space:nowrap;font-size:.89rem;color:#33425b}

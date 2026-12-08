@@ -122,9 +122,35 @@ function Footer(){return <footer className="footer">
   </div>
 </footer>;}
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Virtual Labs','virtual-labs',Monitor],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
-const adminNav=[['Overview','overview',LayoutDashboard],['Internship Applications','applications',ClipboardList],['Task Submissions','submissions',FolderKanban],['Users & Management','users',UsersRound],['Internship Domains','domains',BriefcaseBusiness],['Manage Examinations','examinations',ClipboardList],['Reviews','reviews',Star],['Support Requests','support',LifeBuoy],['Support Mails','support-mails',Mail],['Send Mail','send-mail',Mail],['Send Notifications','notifications',Bell],['Payments','payments',CreditCard],['Promo Codes','promos',TicketPercent],['Certificates','certificates',Award],['College Coordinators','coordinators',GraduationCap],['Settings','settings',Settings]] as const;
+type AdminNavItem=[label:string,path:string,icon:typeof LayoutDashboard,access?:'admin'|'manager'|'payout-setup'];
+const adminNav:readonly AdminNavItem[]=[
+  ['Overview','overview',LayoutDashboard],
+  ['Internship Applications','applications',ClipboardList],
+  ['Task Submissions','submissions',FolderKanban],
+  ['Users & Management','users',UsersRound],
+  ['Internship Domains','domains',BriefcaseBusiness],
+  ['Manage Examinations','examinations',ClipboardList],
+  ['Manage Labs','virtual-labs',Monitor,'admin'],
+  ['Reviews','reviews',Star],
+  ['Support Requests','support',LifeBuoy],
+  ['Support Mails','support-mails',Mail],
+  ['Send Mail','send-mail',Mail],
+  ['Send Notifications','notifications',Bell],
+  ['Broadcast','broadcast',Send,'admin'],
+  ['Payments','payments',CreditCard],
+  ['Promo Codes','promos',TicketPercent],
+  ['Certificates','certificates',Award],
+  ['Payout Management','payout-management',CreditCard,'manager'],
+  ['Payment History','payment-history',ClipboardList,'manager'],
+  ['Sign in as Payout Manager','payout-setup',ShieldCheck,'payout-setup'],
+  ['Employees','employees',UsersRound,'admin'],
+  ['College Coordinators','coordinators',GraduationCap],
+  ['Payout Settings','payout-settings',Settings,'manager'],
+  ['Settings','settings',Settings],
+];
 const coordinatorNav=[['Overview','overview',LayoutDashboard],['Student Dashboard','/student',GraduationCap],['Help & Support','/student/support',LifeBuoy]] as const;
-export const employeeAdminPages=adminNav.map(([label,path])=>({label,path}));
+const assignableAdminNav=adminNav.filter(([, , , access])=>!access);
+export const employeeAdminPages=assignableAdminNav.map(([label,path])=>({label,path}));
 export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'employee'}){
   const account=useAccount(),location=useLocation(),navigate=useNavigate();
   const [drawer,setDrawer]=useState(false);
@@ -157,17 +183,16 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   if(account.error)return <div className="container content-page"><Fault error={account.error} retry={account.refetch}/></div>;
   if(account.isPending||!user)return <Loader/>;
   if(!canAccess)return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to={'/'+user.role}>Go to your dashboard</Link></div>;
-  const assigned=adminNav.filter(([,path])=>user.employeePages?.includes(path));
+  const assigned=assignableAdminNav.filter(([,path])=>user.employeePages?.includes(path));
   if(employeeAdmin&&!opened)return <Navigate to={assigned.length?'/admin/'+assigned[0][1]:'/employee'} replace/>;
   if(employeeAdmin&&!assigned.some(([,path])=>path===opened))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to="/employee">Employee Dashboard</Link></div>;
   const managerPage=['payout-management','payout-settings','payment-history'].includes(opened);
-  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:[
-    ...adminNav,['Manage Labs','virtual-labs',Monitor] as const,['Broadcast','broadcast',Send] as const,['Employees','employees',UsersRound] as const,
-    ...(payoutAccess.data?.manager?[
-      ['Payout Management','payout-management',CreditCard] as const,['Payout Settings','payout-settings',Settings] as const,
-      ['Payment History','payment-history',ClipboardList] as const,
-    ]:payoutAccess.data?.signInAvailable?[['Sign in as Payout Manager','payout-setup',ShieldCheck] as const]:[]),
-  ]):role==='employee'?[['My Payouts','overview',CreditCard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
+  const fullAdminNav=adminNav.filter(([, , , access])=>{
+    if(access==='manager')return payoutAccess.data?.manager;
+    if(access==='payout-setup')return !payoutAccess.data?.manager&&payoutAccess.data?.signInAvailable;
+    return true;
+  });
+  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['My Payouts','overview',CreditCard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
     role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
   return <div className="dashboard">
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
@@ -182,7 +207,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
           onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
           <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
         </NavLink>)}
-        <NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>
+        {role!=='admin'&&<NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>}
       </nav>
       <div className="sidebar-account">
         <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>

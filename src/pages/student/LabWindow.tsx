@@ -29,7 +29,7 @@ type Props={
 export default function LabWindow({entry,title,depth,active,icon,status,children,focus,minimize,maximize,close}:Props){
   const windowRef=useRef<HTMLElement>(null);
   const [bounds,setBounds]=useState<Bounds>();
-  const drag=useRef<{id:number;x:number;y:number;bounds:Bounds;mode:'move'|'resize'}|null>(null);
+  const drag=useRef<{id:number;x:number;y:number;bounds:Bounds;mode:'move'|'resize';scale:number}|null>(null);
   const placement:CSSProperties={zIndex:depth+2};
   if(bounds)Object.assign(placement,{
     '--placed-left':bounds.left+'px','--placed-top':bounds.top+'px',
@@ -42,8 +42,9 @@ export default function LabWindow({entry,title,depth,active,icon,status,children
       (event.target instanceof Element&&event.target.closest('button')))return;
     event.preventDefault();
     const area=desktop.getBoundingClientRect(),rect=node.getBoundingClientRect();
-    drag.current={id:event.pointerId,x:event.clientX,y:event.clientY,mode,bounds:{
-      left:rect.left-area.left,top:rect.top-area.top,width:rect.width,height:rect.height,
+    const scale=Number.parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+    drag.current={id:event.pointerId,x:event.clientX,y:event.clientY,mode,scale,bounds:{
+      left:(rect.left-area.left)/scale,top:(rect.top-area.top)/scale,width:rect.width/scale,height:rect.height/scale,
     }};
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -51,7 +52,7 @@ export default function LabWindow({entry,title,depth,active,icon,status,children
     const desktop=windowRef.current?.parentElement,gesture=drag.current;
     if(!desktop||!gesture||gesture.id!==event.pointerId)return;
     const {bounds:origin,mode}=gesture;
-    const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+    const dx=(event.clientX-gesture.x)/gesture.scale,dy=(event.clientY-gesture.y)/gesture.scale;
     if(mode==='move'){
       setBounds({...origin,left:Math.max(0,Math.min(origin.left+dx,desktop.clientWidth-origin.width)),top:Math.max(0,Math.min(origin.top+dy,desktop.clientHeight-origin.height))});
       return;

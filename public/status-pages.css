@@ -1,3 +1,4 @@
+html:has(>body.status-shell){zoom:.9}
 body.status-shell{margin:0;min-height:100vh;background:#f5f7fb;color:#172746;font:1rem/1.5 system-ui,sans-serif}
 .status-shell-header{padding:clamp(16px,4vw,40px) clamp(20px,6vw,80px)}
 .status-shell-header a{display:inline-flex;align-items:center;gap:9px;color:#172746;text-decoration:none;font-size:1.24rem;font-weight:800}

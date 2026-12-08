@@ -541,8 +541,11 @@ function WebEditor({workspace,files,editable,change,saveDraft,guidance,previewCo
       }
       if(event.data?.type==='dinterns-lab-context-close'){previewContext?.(null);return;}
       if(event.data?.type==='dinterns-lab-context'){
-        const {x,y}=event.data,{left,top,width,height}=frame.getBoundingClientRect();
-        if(previewContext&&Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=width&&y>=0&&y<=height)previewContext({x:left+x,y:top+y});
+        const {x,y}=event.data,{left,top}=frame.getBoundingClientRect();
+        const scale=Number.parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+        if(previewContext&&Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=frame.clientWidth&&y>=0&&y<=frame.clientHeight){
+          previewContext({x:left+x*scale,y:top+y*scale});
+        }
         return;
       }
       if(event.data?.type!=='dinterns-lab-storage')return;

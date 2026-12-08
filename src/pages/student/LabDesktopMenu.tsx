@@ -39,8 +39,9 @@ export default function LabDesktopMenu({point,preferences,update,close,exit,show
     function place(){
       if(!element)return;
       const margin=8,{width,height}=element.getBoundingClientRect();
-      element.style.left=Math.max(margin,Math.min(point.x,window.innerWidth-width-margin))+'px';
-      element.style.top=Math.max(margin,Math.min(point.y,window.innerHeight-height-margin))+'px';
+      const scale=Number.parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+      element.style.left=Math.max(margin,Math.min(point.x,window.innerWidth-width-margin))/scale+'px';
+      element.style.top=Math.max(margin,Math.min(point.y,window.innerHeight-height-margin))/scale+'px';
     }
     place();
     element.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();

@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {BadgeCheck,FileText,Mail,MapPin,Send} from 'lucide-react';
+import {BadgeCheck,FileText,Mail,MapPin,Send,X} from 'lucide-react';
 import {internshipDocumentNames,openPdf,useAccount,useAction,useData} from '../../api/client';
 import {Button,Empty,Fault,Field,formData,Loader,PageHeading,Pagination,Status,value} from '../../components/ui';
 import {day,type Page,type Row,type SiteSettings} from '../../types';
@@ -81,7 +81,9 @@ const faqs=[
 export function Contact(){
   const settings=useData<SiteSettings>('/settings/public'),account=useAccount();
   const action=useAction<{ticketId:string;_id?:string}>(['/support/tickets']);
-  const member=account.data&&account.data.role!=='admin'?account.data:null;
+  const member=account.data?.role==='student'||account.data?.role==='coordinator'?account.data:null;
+  const [screenshots,setScreenshots]=useState<File[]>([]);
+  const [fileError,setFileError]=useState('');
   return <div className="container content-page contact-page">
     <PageHeading title="Contact Us">Have a question about DInterns? Send us a support request or reach us by email.</PageHeading>
     <div className="contact-grid">
@@ -95,9 +97,12 @@ export function Contact(){
         <form key={member?._id??'guest'} className="form-stack" onSubmit={event=>{
           const form=event.currentTarget,data=formData(event);
           const issue={subject:value(data,'subject'),category:value(data,'category'),description:value(data,'description')};
-          action.mutate(member?{path:'/support/tickets',body:issue}:{
-            path:'/contact',body:{...issue,fullName:value(data,'name'),email:value(data,'email'),phone:value(data,'phone').trim()||undefined},
-          },{onSuccess:()=>form.reset()});
+          const fields=member?issue:{...issue,fullName:value(data,'name'),email:value(data,'email'),phone:value(data,'phone').trim()||undefined};
+          const upload=new FormData();
+          for(const [key,text] of Object.entries(fields))if(text!==undefined)upload.append(key,text);
+          for(const screenshot of screenshots)upload.append('screenshots',screenshot);
+          action.mutate({path:member?'/support/tickets':'/contact',body:screenshots.length?upload:fields},
+            {onSuccess:()=>{form.reset();setScreenshots([]);setFileError('');}});
         }}>
           <div className="form-grid">
             <Field label="Full name"><input name="name" autoComplete="name" defaultValue={member?.fullName} readOnly={Boolean(member)} required minLength={2} maxLength={100}/></Field>
@@ -107,6 +112,27 @@ export function Contact(){
           </div>
           <Field label="Subject"><input name="subject" required minLength={4} maxLength={150}/></Field>
           <Field label="Your message"><textarea name="description" rows={5} placeholder="How can we help you?" required minLength={10} maxLength={5000}/></Field>
+          <div className="form-stack">
+            <Field label="Screenshots (optional)"><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={action.isPending}
+              aria-describedby="support-screenshot-limits" onChange={event=>{
+                const input=event.currentTarget;
+                const files=Array.from(input.files??[]);
+                input.value='';
+                setFileError('');
+                if(screenshots.length+files.length>3){setFileError('Attach up to three screenshots.');return;}
+                if(files.some(file=>!['image/png','image/jpeg','image/webp'].includes(file.type))){
+                  setFileError('Choose PNG, JPEG or WebP screenshots.');return;
+                }
+                if(files.some(file=>file.size>5*1024*1024)){setFileError('Each screenshot must be 5 MB or smaller.');return;}
+                setScreenshots(items=>[...items,...files]);
+              }}/></Field>
+            <small id="support-screenshot-limits">Up to 3 PNG, JPEG or WebP images, 5 MB each.</small>
+            {fileError&&<Fault error={new Error(fileError)}/>}
+            {screenshots.length>0&&<ul className="support-screenshots">{screenshots.map((file,index)=><li key={file.name+'-'+index}>
+              <span>{file.name}</span><button type="button" className="icon-btn" disabled={action.isPending} aria-label={'Remove '+file.name}
+                onClick={()=>{setScreenshots(items=>items.filter((_,i)=>i!==index));setFileError('');}}><X size={17}/></button>
+            </li>)}</ul>}
+          </div>
           <Button type="submit" busy={action.isPending}><Send size={17}/>Send Request</Button>
           {action.error&&<Fault error={action.error}/>}
           {action.data&&<Status>Request sent. Reference {action.data.ticketId}.{member&&action.data._id&&<> <Link to={'/student/support?record='+action.data._id}>View request</Link></>}</Status>}

@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router-dom';
 import {MessageSquare,Send} from 'lucide-react';
-import {useAccount,useAction,useData} from '../api/client';
+import {api,useAccount,useAction,useData} from '../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,useDebounced,value} from './ui';
 import {day,type Page,type Row} from '../types';
 export const supportCategories=['Account & Login','Internship Application','Offer Letter','Task Download','Task Submission','Submission Review','Certificate','Payment','Profile Correction','Technical Issue','Other'];
@@ -75,9 +76,40 @@ function NotificationForm({broadcast=false,userId,enrollmentId,clarification,onS
     <Button type="submit" busy={action.isPending}>Send Notification</Button>
   </form>;
 }
+function ScreenshotPreview({path,label}:{path:string;label:string}){
+  const query=useQuery({queryKey:[path],queryFn:async({signal})=>(await api.get<Blob>(path,{signal,responseType:'blob'})).data});
+  const [url,setUrl]=useState('');
+  useEffect(()=>{
+    if(!query.data)return;
+    const src=URL.createObjectURL(query.data);
+    setUrl(src);
+    return ()=>URL.revokeObjectURL(src);
+  },[query.data]);
+  if(query.isPending)return <Loader text="Loading screenshot..."/>;
+  if(query.error)return <Fault error={query.error} retry={query.refetch}/>;
+  return url?<a href={url} target="_blank" rel="noreferrer"><img className="support-screenshot-preview" src={url} alt={label}/></a>:null;
+}
+function TicketScreenshot({path,label,canDelete}:{path:string;label:string;canDelete:boolean}){
+  const [view,setView]=useState(false),[confirm,setConfirm]=useState(false);
+  const remove=useAction(['/admin/support/tickets']);
+  return <li className="form-stack">
+    <div className="actions"><strong>{label}</strong>
+      <Button type="button" variant="secondary" onClick={()=>setView(value=>!value)} disabled={remove.isPending}>{view?'Hide screenshot':'View screenshot'}</Button>
+      {canDelete&&!confirm&&<Button type="button" variant="ghost" onClick={()=>setConfirm(true)}>Delete screenshot</Button>}
+    </div>
+    {confirm&&<div className="actions"><span>Permanently delete this screenshot?</span>
+      <Button type="button" variant="danger" busy={remove.isPending} onClick={()=>remove.mutate({path,method:'DELETE'},{onSuccess:()=>{setView(false);setConfirm(false);}})}>Delete</Button>
+      <Button type="button" variant="ghost" disabled={remove.isPending} onClick={()=>{setConfirm(false);remove.reset();}}>Cancel</Button>
+    </div>}
+    {remove.error&&<Fault error={remove.error}/>}
+    {view&&<ScreenshotPreview path={path} label={label}/>}
+  </li>;
+}
+
 export function TicketView({id,admin=false,close}:{id:string;admin?:boolean;close:()=>void}){
   const path=(admin?'/admin':'')+'/support/tickets/'+id;
   const q=useData<Row>(path,true,15000),action=useAction(['/admin/support/tickets','/support/tickets']);
+  const account=useAccount();
   const row=q.data;
   return <Modal title={row?.subject??'Support request'} close={close}>
     {q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}
@@ -86,6 +118,12 @@ export function TicketView({id,admin=false,close}:{id:string;admin?:boolean;clos
       <form className="form-stack" onSubmit={event=>{const form=formData(event);action.mutate({path:path+'/status',method:'PATCH',body:{status:value(form,'status'),priority:value(form,'priority')}});}}>
         <div className="form-grid"><Field label="Status"><select name="status" defaultValue={row.status}>{ticketStatuses.map(status=><option key={status}>{status}</option>)}</select></Field><Field label="Priority"><select name="priority" defaultValue={row.priority}>{['Low','Normal','High','Urgent'].map(priority=><option key={priority}>{priority}</option>)}</select></Field></div>
         {action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Update Ticket</Button></form></>}
+      {admin&&row.screenshots?.length>0&&<section className="form-stack" aria-label="Attached screenshots">
+        <h3>Screenshots</h3>
+        <ul className="ticket-screenshots">{(row.screenshots as {_id:string}[]).map((image,index)=>
+          <TicketScreenshot key={image._id} path={path+'/screenshots/'+image._id} label={'Screenshot '+(index+1)}
+            canDelete={account.data?.role==='admin'}/>)}</ul>
+      </section>}
       {row.conversationId&&<Chat id={row.conversationId} replyPath={path+'/reply'} closed={['Closed','Resolved'].includes(row.status)}/>}</>}
   </Modal>;
 }

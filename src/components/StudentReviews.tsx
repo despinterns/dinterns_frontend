@@ -55,7 +55,7 @@ export function StudentReviews({kind='site'}:{kind?:'site'|'program'}){
   return <section className="section container" aria-labelledby={key}>
     <div className="section-title section-row">
       <div><h2 id={key}>{program?'Program Reviews':'Site Reviews'}</h2><p>{program?'Hear about students’ experiences in each internship domain.':'See what students say about using DInterns.'}</p></div>
-      {data.total>0&&<div className="rating-summary"><Star aria-hidden="true" fill="currentColor" size={20}/><strong>{data.average.toFixed(1)}</strong><span>· {data.total} {data.total===1?'review':'reviews'}</span></div>}
+      {data.total>0&&<div className="rating-summary"><Star aria-hidden="true" fill="currentColor" size={20}/><strong>{data.average.toFixed(1)}</strong>{data.showReviewCount!==false&&<span>· {data.total} {data.total===1?'review':'reviews'}</span>}</div>}
     </div>
     {reviews.error&&<Fault error={reviews.error} retry={reviews.refetch}/>}
     {data.items.length>0?<ReviewCarousel items={data.items} program={program}/>:<Empty title="No published reviews yet"/>}

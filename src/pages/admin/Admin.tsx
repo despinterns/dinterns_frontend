@@ -436,11 +436,12 @@ export function AdminSettings(){
   }
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews')}});}}>
+    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews'),showReviewCount:data.has('showReviewCount')}});}}>
       <Field label="Authorized Signatory Designation"><input name="signatory" readOnly={readOnly} required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
       <Field label="Application Review Timing (optional)"><input name="reviewTime" readOnly={readOnly} maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
       <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
       <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>
+      <label className="checkbox"><input type="checkbox" name="showReviewCount" disabled={readOnly} defaultChecked={query.data.showReviewCount!==false}/>Show review counts on the homepage</label>
       {action.error&&<Fault error={action.error}/>}{action.isSuccess&&<Status>Settings saved.</Status>}{!readOnly&&<Button type="submit" busy={action.isPending}>Save Settings</Button>}</form></section>}
     {query.data&&<section className="panel form-panel settings-panel">
       <div className="form-stack">

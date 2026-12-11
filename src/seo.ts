@@ -137,5 +137,6 @@ export function seoPage(path:string){
 
 export function pageTitle(path:string){
   const normalized=path.replace(/\/+$/,'')||'/';
+  if(normalized.startsWith('/p/'))return 'Student Portfolio | DInterns';
   return seoPage(normalized)?.title??accountTitles[normalized]??siteName;
 }

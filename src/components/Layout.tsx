@@ -122,6 +122,10 @@ function Footer(){return <footer className="footer">
   </div>
 </footer>;}
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Virtual Labs','virtual-labs',Monitor],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
+function PortfolioNav(){
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  return settings.data?.portfolioEnabled?<NavLink to="/student/portfolio"><FolderKanban size={18}/>Portfolio</NavLink>:null;
+}
 type AdminNavItem=[label:string,path:string,icon:typeof LayoutDashboard,access?:'admin'|'manager'|'payout-setup'];
 const adminNav:readonly AdminNavItem[]=[
   ['Overview','overview',LayoutDashboard],
@@ -207,6 +211,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
           onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
           <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
         </NavLink>)}
+        {role==='student'&&<PortfolioNav/>}
         {role!=='admin'&&<NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>}
       </nav>
       <div className="sidebar-account">

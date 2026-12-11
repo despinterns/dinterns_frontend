@@ -13,6 +13,8 @@ const Verify=lazy(()=>import('./pages/public/Verify'));
 const SkillCertification=lazy(()=>import('./pages/public/SkillCertification'));
 const VirtualLabs=lazy(()=>import('./pages/public/VirtualLabs'));
 const VirtualLab=lazy(()=>import('./pages/student/VirtualLab'));
+const Portfolio=lazy(()=>import('./pages/student/Portfolio'));
+const PublicPortfolio=lazy(()=>import('./pages/PortfolioView'));
 const ManageVirtualLabs=lazy(()=>import('./pages/admin/VirtualLabs'));
 const ExaminationAttempt=lazy(()=>import('./pages/public/SkillCertification').then(module=>({default:module.ExaminationAttempt})));
 const Auth=lazy(()=>import('./pages/auth/Auth'));
@@ -61,6 +63,7 @@ function RouteEffects(){
 }
 export default function App(){
   return <BrowserRouter><RouteEffects/><OfflineNotice/><ToastRegion/><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
+    <Route path="p/:slug" element={<PublicPortfolio/>}/>
     <Route element={<PublicLayout/>}>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="internships/:slug" element={<InternshipProgramme/>}/>
@@ -78,6 +81,7 @@ export default function App(){
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<Overview/>}/>
       <Route path="internships" element={<Joined/>}/><Route path="internships/:enrollmentId" element={<Track/>}/>
       <Route path="virtual-labs" element={<VirtualLab/>}/>
+      <Route path="portfolio" element={<Portfolio/>}/>
       <Route path="messages" element={<Navigate to="/student/overview" replace/>}/><Route path="support" element={<StudentSupport/>}/><Route path="profile" element={<Profile/>}/>
     </Route>
     <Route path="coordinator" element={<DashboardLayout role="coordinator"/>}>

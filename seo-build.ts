@@ -11,8 +11,14 @@ const publicLinks=[
   ['College Coordinator Programme','/college-coordinator'],
 ] as const;
 const programmeLinks=internshipProgrammes.map(programme=>[programme.heading,internshipProgrammePath(programme)] as const);
+const portfolioPath=/^\/p\/[a-f0-9]{24}$/;
+const portfolioHtml=(template:string)=>template.replace(/<!-- analytics start -->[\s\S]*?<!-- analytics end -->/,'')
+  .replace('<!-- page metadata -->',[
+    '<title>Student Portfolio | DInterns</title>',meta('name','robots','noindex, nofollow'),meta('name','referrer','no-referrer'),
+  ].join('\n  '));
 
 function pageHtml(template:string,path:string){
+  if(portfolioPath.test(path))return portfolioHtml(template);
   const page=seoPage(path);
   const title=`<title>${escapeHtml(pageTitle(path))}</title>`;
   if(!page)return template.replace('<!-- page metadata -->',title+'\n  '+meta('name','robots','noindex, follow'));
@@ -74,6 +80,7 @@ export function publicPageMetadata():Plugin{
           this.emitFile({type:'asset',fileName:`_pages${path}.html`,source:pageHtml(template,path)});
         }
         this.emitFile({type:'asset',fileName:'_pages/spa.html',source:pageHtml(template,'/_app')});
+        this.emitFile({type:'asset',fileName:'_pages/portfolio-public.html',source:portfolioHtml(template)});
       },
     },
     configurePreviewServer(server){
@@ -81,7 +88,7 @@ export function publicPageMetadata():Plugin{
         const target=new URL(req.url??'/',siteOrigin);
         const path=target.pathname.replace(/\/+$/,'')||'/';
         if(path!=='/'&&!path.includes('.')&&req.headers.accept?.includes('text/html')){
-          req.url=(seoPage(path)?`_pages${path}.html`:'_pages/spa.html').replace(/^/,'/')+target.search;
+          req.url=(portfolioPath.test(path)?'_pages/portfolio-public.html':seoPage(path)?`_pages${path}.html`:'_pages/spa.html').replace(/^/,'/')+target.search;
         }
         next();
       });

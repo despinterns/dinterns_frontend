@@ -24,8 +24,12 @@
       "destination": "/_pages/spa.html"
     },
     {
-      "source": "/student/:page(overview|internships|virtual-labs|messages|support|profile)",
+      "source": "/student/:page(overview|internships|virtual-labs|messages|support|profile|portfolio)",
       "destination": "/_pages/spa.html"
+    },
+    {
+      "source": "/p/:slug([a-f0-9]{24})",
+      "destination": "/_pages/portfolio-public.html"
     },
     {
       "source": "/student/internships/:enrollmentId",
@@ -64,6 +68,13 @@
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=()"
         }
+      ]
+    },
+    {
+      "source": "/p/:slug",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
     },
     {

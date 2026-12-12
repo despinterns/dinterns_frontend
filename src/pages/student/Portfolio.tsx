@@ -1,10 +1,12 @@
-import {useEffect,useState,type ReactNode} from 'react';
-import {Link} from 'react-router-dom';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ArrowDown,ArrowUp,Eye,Plus,Trash2} from 'lucide-react';
-import {request,useData} from '../../api/client';
+import {get,request,useData} from '../../api/client';
+import {openCheckout,type CheckoutOrder} from '../../api/checkout';
+import {PayuConfirmation,usePayuConfirmation} from '../../components/PayuConfirmation';
 import {Button,Fault,Field,Loader,PageHeading,toast} from '../../components/ui';
-import {day} from '../../types';
+import {day,rupees} from '../../types';
 import NotFound from '../public/NotFound';
 import {CredentialCards,CredentialPager,PortfolioDownload,PortfolioView,ShareActions,credentialLabels,credentialParams,portfolioLink,
   type Contact,type Credentials,type PortfolioViewData,type ProfileLink,type Project} from '../PortfolioView';
@@ -23,7 +25,13 @@ type Content={
 type Profile={slug:string;revision:number;content:Content;published:boolean;assets:Record<Kind,boolean>;violations:string[];
   state:{tier:Tier;status:'active'|'inactive'|'expired';deadline?:string}};
 type Dashboard={profile:Profile|null;limits:Record<Tier,Limits>;canClaim:boolean;mediaEligible:boolean;coordinatorBenefit:boolean;
-  paid:{amountInPaise:number;years:number;salesEnabled:boolean};fileLimits:Record<Kind,number>;credentialOverrideCap:number};
+  paid:{amountInPaise:number;years:number;salesEnabled:boolean;testMode:boolean};payment?:PortfolioPayment;fileLimits:Record<Kind,number>;credentialOverrideCap:number};
+type PortfolioPayment={_id:string;status:string;amountInPaise:number;testMode?:boolean};
+const paymentCheck=(payment:PortfolioPayment)=>({
+  path:'/payments/portfolio/'+payment._id+'/reconcile',label:'No Restriction portfolio',
+  amount:payment.amountInPaise,successText:'Your No Restriction portfolio plan is active for three years.',
+  reviewText:'Your payment was received and needs a manual review. Contact DInterns support.',
+});
 const tiers={free:'Free',internship:'Internship',paid:'No Restriction'};
 const fileLabels={avatar:'Avatar',banner:'Banner',resume:'Resume PDF'};
 const contactLabels={email:'Email',phone:'Phone',whatsapp:'WhatsApp',custom:'Custom link'};
@@ -182,6 +190,35 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
   const [error,setError]=useState<unknown>(null),[busy,setBusy]=useState(false),[skill,setSkill]=useState('');
   const profile=model.profile,tier=profile.state.tier,limits=model.limits[tier],active=profile.state.status==='active';
   const dirty=JSON.stringify(draft)!==JSON.stringify(profile.content);
+  const [params,setParams]=useSearchParams();
+  const handledReturn=useRef('');
+  const returnedId=params.get('paymentReturn')==='payu'?params.get('paymentId')??'':'';
+  async function refreshPayment(){
+    try{
+      const latest=await get<Dashboard&{profile:Profile}>(base);
+      setModel(latest);
+      setDraft(current=>JSON.stringify(current)===JSON.stringify(profile.content)?latest.profile.content:current);
+    }catch(error){setError(error);}
+  }
+  const confirmation=usePayuConfirmation(()=>void refreshPayment());
+  useEffect(()=>{
+    if(!/^[a-f0-9]{24}$/i.test(returnedId)||handledReturn.current===returnedId)return;
+    handledReturn.current=returnedId;
+    const next=new URLSearchParams(params);
+    next.delete('paymentReturn');next.delete('paymentId');
+    setParams(next,{replace:true});
+    void confirmation.confirm(paymentCheck({_id:returnedId,amountInPaise:model.paid.amountInPaise,status:'pending'}));
+  },[returnedId]);
+  async function upgrade(){
+    setBusy(true);setError(null);
+    try{
+      const payment=await request<PortfolioPayment&CheckoutOrder>('/payments/portfolio/order');
+      await openCheckout(payment,'No Restriction portfolio',{
+        verify:async()=>{},dismiss:()=>{},fail:()=>{},reconcilePayu:exit=>confirmation.confirm(paymentCheck(payment),exit),
+      });
+    }catch(error){setError(error);}
+    finally{setBusy(false);}
+  }
   useUnsavedWarning(dirty);
   const set=<K extends keyof Content>(key:K,value:Content[K])=>setDraft(old=>({...old,[key]:value}));
   const section=(key:keyof Content['sections'])=>({title:sectionLabels[key],checked:draft.sections[key],
@@ -214,6 +251,17 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
   return <>
     <Section title={tiers[tier]+' portfolio'}>
       {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
+      {model.paid.salesEnabled&&!model.coordinatorBenefit&&!(tier==='paid'&&active)&&(tier!=='free'||active)&&
+        <div className="portfolio-actions">
+          <Button type="button" busy={busy} disabled={dirty} onClick={()=>void upgrade()}>
+            {tier==='paid'?'Renew No Restriction':'Unlock No Restriction'} · {rupees(model.paid.amountInPaise)}
+          </Button>
+          <small>{model.paid.years} years. One-time payment. {model.paid.testMode&&'PayU test mode.'}</small>
+        </div>}
+      {model.paid.salesEnabled&&model.payment&&['created','pending','needs_review'].includes(model.payment.status)&&
+        <Button type="button" variant="secondary" disabled={busy||dirty} onClick={()=>void confirmation.confirm(paymentCheck(model.payment!))}>
+          Check portfolio payment status
+        </Button>}
       <div className="portfolio-actions">
         <strong>{active?(profile.published?'Published · Link only':'Private draft'):profile.state.status==='inactive'?'Inactive':'Expired'}</strong>
         {profile.state.deadline&&<small>{tier==='free'?(active?'Inactivity deadline':'Restore deadline'):'Plan ends'} · {dateTime(profile.state.deadline)}</small>}
@@ -235,11 +283,12 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
       <details className="portfolio-plans"><summary>Compare portfolio plans</summary>
         <ul>{(Object.keys(tiers) as Tier[]).map(id=>{
           const l=model.limits[id];
-          return <li key={id}><strong>{tiers[id]}</strong>{id==='paid'?(model.coordinatorBenefit?' · Included with your coordinator role':' · ₹'+model.paid.amountInPaise/100+' one-time for '+model.paid.years+' years · Checkout unavailable'):id==='internship'?' · One year with a verified completed internship':''}
+          return <li key={id}><strong>{tiers[id]}</strong>{id==='paid'?(model.coordinatorBenefit?' · Included with your coordinator role':' · '+rupees(model.paid.amountInPaise)+' one-time for '+model.paid.years+' years'+(model.paid.salesEnabled?'':' · Checkout unavailable')):id==='internship'?' · One year with a verified completed internship':''}
             <small>{l.about} About Me characters · {l.skills} skills · {l.projects} projects · {l.contacts} contact methods · {l.profiles} profiles</small></li>;
         })}</ul>
       </details>
     </Section>
+    <PayuConfirmation confirmation={confirmation}/>
     {error!=null&&<Fault error={error}/>}
     {!!profile.violations.length&&<div className="fault" role="status"><div>Trim your saved content to fit this plan before publishing.
       <ul>{profile.violations.map(item=><li key={item}>{item}</li>)}</ul></div></div>}

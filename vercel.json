@@ -44,7 +44,7 @@
       "destination": "/_pages/spa.html"
     },
     {
-      "source": "/admin/:page(overview|examinations|virtual-labs|support-mails|send-mail|broadcast|promos|employees|payout-management|payment-history|payout-settings|payout-setup|applications|submissions|users|domains|reviews|support|payments|certificates|messages|notifications|settings|coordinators)",
+      "source": "/admin/:page(overview|examinations|virtual-labs|support-mails|send-mail|broadcast|promos|employees|payout-management|payment-history|payout-settings|payout-setup|applications|submissions|users|domains|reviews|support|payments|portfolios|certificates|messages|notifications|settings|coordinators)",
       "destination": "/_pages/spa.html"
     }
   ],

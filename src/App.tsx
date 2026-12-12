@@ -31,6 +31,7 @@ const AdminOverview=lazy(()=>import('./pages/admin/Admin').then(module=>({defaul
 const AdminList=lazy(()=>import('./pages/admin/Admin').then(module=>({default:module.AdminList})));
 const AdminSettings=lazy(()=>import('./pages/admin/Admin').then(module=>({default:module.AdminSettings})));
 const AdminPromos=lazy(()=>import('./pages/admin/Promos'));
+const AdminPortfolios=lazy(()=>import('./pages/admin/Portfolios'));
 const AdminExaminations=lazy(()=>import('./pages/admin/Examinations'));
 const SupportMails=lazy(()=>import('./pages/admin/SupportMails'));
 const SendMail=lazy(()=>import('./pages/admin/SendMail'));
@@ -98,6 +99,7 @@ export default function App(){
       <Route path="send-mail" element={<SendMail/>}/>
       <Route path="broadcast" element={<Broadcast/>}/>
       <Route path="promos" element={<AdminPromos/>}/>
+      <Route path="portfolios" element={<AdminPortfolios/>}/>
       <Route path="employees" element={<Employees/>}/>
       <Route path="payout-management" element={<PayoutManagement/>}/>
       <Route path="payment-history" element={<PayoutHistory/>}/>

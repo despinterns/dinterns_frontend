@@ -18,6 +18,7 @@ const paymentKinds={
   skill:'Skill exam certificate',
   'date-edit':'Certificate date correction',
   'virtual-lab':'Virtual Lab Senior access',
+  portfolio:'No Restriction portfolio',
 } as const;
 const paymentKind=(row:Row)=>row.kind==='internship'&&row.plan==='certificate-lab'?'Internship certificate + Virtual Lab':paymentKinds[row.kind as keyof typeof paymentKinds]??'Certificate payment';
 const certificateKinds={internship:'Internship',skill:'Skill exam'} as const;
@@ -46,7 +47,7 @@ const sections={
   ]},
   payments:{title:'Payments',path:'/payments',description:'Review internship, skill exam, certificate date correction and Virtual Lab payments.',status:['successful','created','pending','paid','needs_review','failed','cancelled','refunded'],columns:[
     ['Student',r=>r.candidateName],['Purpose',paymentKind],['Programme',r=>r.programName],
-    ['Certificate ID',r=>r.kind==='virtual-lab'?'—':r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
+    ['Certificate ID',r=>['virtual-lab','portfolio'].includes(r.kind)?'—':r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
     ['Paid on (IST)',r=>r.verifiedAt?paymentDate.format(new Date(r.verifiedAt)):'—'],['Payment status',paymentStatus],
   ]},
   certificates:{title:'Certificates',path:'/certificates',description:'View the internship and skill exam certificates students have received.',status:['issued','revoked'],columns:[
@@ -334,12 +335,15 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     <details><summary>Recent certificate history</summary><ul>{row.issued.map((item:Row)=><li key={item._id}><Link to={'/admin/certificates?record='+item._id}>{item.certificateId} · {item.status}</Link></li>)}</ul></details>
     <details><summary>Recent payment history</summary><ul>{row.transactions.map((item:Row)=><li key={item._id}><Link to={'/admin/payments?record='+item._id}>{item.studentInternshipId} · {rupees(item.amountInPaise)} · {item.status}</Link></li>)}</ul></details></>;
   if(row&&section==='payments'){
-    const reference:[string,ReactNode][]=row.kind==='virtual-lab'?[['Lab attempt ID',row.labAttemptId]]:[
+    const reference:[string,ReactNode][]=row.kind==='portfolio'?[
+      ['Portfolio',row.portfolioSlug?<Link to={'/admin/portfolios?q='+encodeURIComponent(row.portfolioSlug)}>Manage portfolio</Link>:undefined],
+      ['Access until',row.accessUntil?day(row.accessUntil):undefined],
+    ]:row.kind==='virtual-lab'?[['Lab attempt ID',row.labAttemptId]]:[
       ['Internship ID',row.studentInternshipId],['Certificate ID',row.certificateId??'Not issued'],
       ['Certificate status',row.certificateStatus],['Certificate issued on',row.certificateIssueDate?day(row.certificateIssueDate):undefined],
     ];
     content=<><Details entries={[
-    ['Student',row.candidateName],['Email',row.payerEmail],['Purpose',paymentKind(row)],[row.kind==='virtual-lab'?'Lab domain':'Internship or exam',row.programName],
+    ['Student',row.candidateName],['Email',row.payerEmail],['Purpose',paymentKind(row)],[row.kind==='portfolio'?'Plan':row.kind==='virtual-lab'?'Lab domain':'Internship or exam',row.programName],
     ...reference,
     ['Amount',rupees(row.amountInPaise)],['Payment mode',row.testMode?'Test':'Live'],['Status',paymentStatus(row)],
     ['Promo code',row.promoCode],['Original fee',row.originalAmountInPaise!=null?rupees(row.originalAmountInPaise):undefined],

@@ -144,6 +144,7 @@ const adminNav:readonly AdminNavItem[]=[
   ['Payments','payments',CreditCard],
   ['Promo Codes','promos',TicketPercent],
   ['Certificates','certificates',Award],
+  ['Manage Portfolios','portfolios',FolderKanban,'admin'],
   ['Payout Management','payout-management',CreditCard,'manager'],
   ['Payment History','payment-history',ClipboardList,'manager'],
   ['Sign in as Payout Manager','payout-setup',ShieldCheck,'payout-setup'],

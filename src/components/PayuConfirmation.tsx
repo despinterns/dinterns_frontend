@@ -6,7 +6,7 @@ import type {PayuExit} from '../api/checkout';
 import {rupees} from '../types';
 import {Button,Modal} from './ui';
 
-type PaymentCheck={path:string;label:string;amount:number;successText:string};
+type PaymentCheck={path:string;label:string;amount:number;successText:string;reviewText?:string};
 type Outcome='checking'|'paid'|'pending'|'failed'|'closed'|'needs_review'|'refunded'|'unavailable';
 type Feedback=PaymentCheck&{outcome:Outcome};
 const isFinal=(status:string):status is 'paid'|'failed'|'needs_review'|'refunded'=>
@@ -50,7 +50,7 @@ export function PayuConfirmation({confirmation}:{confirmation:Confirmation}){
     pending:['Payment pending','PayU hasn’t confirmed this payment yet. Check the status before trying to pay again.'],
     failed:['Payment failed','PayU reported that this payment failed. You can return and try again.'],
     closed:['Checkout closed','If you completed the payment, check its status before trying to pay again.'],
-    needs_review:['Payment verified','Your payment was received. Contact support to complete the certificate update.'],
+    needs_review:['Payment verified',payment.reviewText??'Your payment was received. Contact support to complete the certificate update.'],
     refunded:['Payment refunded','PayU has confirmed the refund.'],
     unavailable:['Verification unavailable','We couldn’t check the payment right now. Check its status before trying to pay again.'],
   };

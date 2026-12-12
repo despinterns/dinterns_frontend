@@ -22,7 +22,7 @@ type Content={
 };
 type Profile={slug:string;revision:number;content:Content;published:boolean;assets:Record<Kind,boolean>;violations:string[];
   state:{tier:Tier;status:'active'|'inactive'|'expired';deadline?:string}};
-type Dashboard={profile:Profile|null;limits:Record<Tier,Limits>;canClaim:boolean;mediaEligible:boolean;
+type Dashboard={profile:Profile|null;limits:Record<Tier,Limits>;canClaim:boolean;mediaEligible:boolean;coordinatorBenefit:boolean;
   paid:{amountInPaise:number;years:number;salesEnabled:boolean};fileLimits:Record<Kind,number>;credentialOverrideCap:number};
 const tiers={free:'Free',internship:'Internship',paid:'No Restriction'};
 const fileLabels={avatar:'Avatar',banner:'Banner',resume:'Resume PDF'};
@@ -50,6 +50,7 @@ export default function Portfolio(){
     <PageHeading title="Student Portfolio">Showcase your projects, skills and verified DInterns credentials in one shareable profile.</PageHeading>
     {model.profile?<Editor key={model.profile.slug} initial={{...model,profile:model.profile}}/>:
       <section className="panel portfolio-edit-card"><h2>Activate your portfolio</h2>
+        {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
         <p>Your draft stays private until you publish it. You choose what anyone with the link can see.</p>
         {error!=null&&<Fault error={error}/>}
         <Button type="button" busy={busy} onClick={()=>void activate()}>Activate portfolio</Button>
@@ -212,6 +213,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
   };
   return <>
     <Section title={tiers[tier]+' portfolio'}>
+      {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
       <div className="portfolio-actions">
         <strong>{active?(profile.published?'Published · Link only':'Private draft'):profile.state.status==='inactive'?'Inactive':'Expired'}</strong>
         {profile.state.deadline&&<small>{tier==='free'?(active?'Inactivity deadline':'Restore deadline'):'Plan ends'} · {dateTime(profile.state.deadline)}</small>}
@@ -233,7 +235,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
       <details className="portfolio-plans"><summary>Compare portfolio plans</summary>
         <ul>{(Object.keys(tiers) as Tier[]).map(id=>{
           const l=model.limits[id];
-          return <li key={id}><strong>{tiers[id]}</strong>{id==='paid'?' · ₹'+model.paid.amountInPaise/100+' one-time for '+model.paid.years+' years · Checkout unavailable':id==='internship'?' · One year with a verified completed internship':''}
+          return <li key={id}><strong>{tiers[id]}</strong>{id==='paid'?(model.coordinatorBenefit?' · Included with your coordinator role':' · ₹'+model.paid.amountInPaise/100+' one-time for '+model.paid.years+' years · Checkout unavailable'):id==='internship'?' · One year with a verified completed internship':''}
             <small>{l.about} About Me characters · {l.skills} skills · {l.projects} projects · {l.contacts} contact methods · {l.profiles} profiles</small></li>;
         })}</ul>
       </details>

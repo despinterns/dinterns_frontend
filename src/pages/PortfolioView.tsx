@@ -1,7 +1,7 @@
 import {useState,type ReactNode} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ArrowUpRight,BadgeCheck,BriefcaseBusiness,Code2,Download,Link2,Monitor,Share2} from 'lucide-react';
+import {ArrowUpRight,BadgeCheck,BriefcaseBusiness,Code2,Copy,Download,Globe,Link2,Mail,MessageCircle,Monitor,Phone,Share2} from 'lucide-react';
 import {apiBase,get,openPdf} from '../api/client';
 import {Brand,Button,Fault,Loader,toast} from '../components/ui';
 import {day,initials} from '../types';
@@ -52,8 +52,8 @@ function PublicCredentials({slug,initial}:{slug:string;initial:Credentials}){
   const data=useQuery({queryKey:['portfolio-public-credentials',slug,suffix],queryFn:({signal})=>get<Credentials>('/portfolios/'+slug+'/credentials'+suffix,signal),
     enabled:!base,staleTime:0,gcTime:0,refetchInterval:15000,retry:false});
   const found=base?initial:data.data;
-  return <section className="portfolio-section">
-    <h2>DInterns Credentials</h2>
+  return <section className="portfolio-section portfolio-certificates">
+    <h2>DInterns Certificates</h2>
     <div className="portfolio-filters" role="group" aria-label="Filter credentials">
       {Object.entries(credentialFilters).map(([key,label])=><button key={key} type="button" aria-pressed={key===type}
         onClick={()=>{setType(key as typeof type);setPage(1);}}>{label}</button>)}
@@ -82,15 +82,40 @@ function contactHref(contact:Contact){
   if(contact.type==='whatsapp')return 'https://wa.me/'+contact.value.slice(1);
   return contact.value;
 }
-export function PortfolioView({data,slug,credentialSection}:{data:PortfolioViewData;slug?:string;credentialSection?:ReactNode}){
+const contactIcons={email:Mail,phone:Phone,whatsapp:MessageCircle,custom:Globe};
+const contactActions={email:'Send email',phone:'Call',whatsapp:'Open WhatsApp',custom:'Open contact link'};
+function ContactCard({item}:{item:Contact}){
+  const Icon=contactIcons[item.type];
+  async function copy(){
+    try{await navigator.clipboard.writeText(item.value);toast(item.label+' copied.');}
+    catch{toast('Could not copy '+item.label.toLowerCase()+'.');}
+  }
+  return <li className="portfolio-link-card">
+    <a className="portfolio-link-target" href={contactHref(item)} rel="noreferrer"
+      target={item.type==='custom'||item.type==='whatsapp'?'_blank':undefined}>
+      <span className="portfolio-type-icon"><Icon size={21} aria-hidden/></span>
+      <span className="portfolio-link-text"><strong>{item.label}</strong><small>{item.value}</small><span>{contactActions[item.type]} <ArrowUpRight size={13} aria-hidden/></span></span>
+    </a>
+    <button className="portfolio-copy" type="button" aria-label={'Copy '+item.label} onClick={()=>void copy()}><Copy size={17} aria-hidden/></button>
+  </li>;
+}
+export function PortfolioDownload({path,resume=false}:{path:string;resume?:boolean}){
   const [downloadError,setDownloadError]=useState<unknown>(null),[busy,setBusy]=useState(false);
   async function download(){
-    if(!data.resume)return;
     setBusy(true);setDownloadError(null);
-    try{await openPdf(data.resume,'DInterns-Portfolio-Resume.pdf');}
+    try{await openPdf(path,resume?'DInterns-Portfolio-Resume.pdf':'DInterns-Portfolio.pdf');}
     catch(error){setDownloadError(error);}
     finally{setBusy(false);}
   }
+  return <div className="portfolio-download">
+    <Button type="button" variant="secondary" busy={busy} onClick={()=>void download()}><Download size={17}/>{resume?'Resume PDF':'Download portfolio PDF'}</Button>
+    {downloadError!=null&&<Fault error={downloadError}/>}
+  </div>;
+}
+export function PortfolioView({data,slug,credentialSection,pdfPath}:{data:PortfolioViewData;slug?:string;credentialSection?:ReactNode;pdfPath?:string}){
+  const contacts=data.contacts?.filter(item=>item.label.trim()&&item.value.trim()&&(item.type!=='custom'||safeLink(item.value)))??[];
+  const profiles=data.profiles?.filter(item=>item.label.trim()&&safeLink(item.url))??[];
+  const projects=data.projects?.filter(item=>item.title.trim())??[];
   return <div className="portfolio-view">
     <header className="portfolio-hero" style={data.banner?{backgroundImage:'linear-gradient(90deg,rgba(5,24,75,.92),rgba(9,57,148,.64)), url('+apiBase+data.banner+')'}:undefined}>
       <span className="portfolio-avatar">{data.avatar?<img src={apiBase+data.avatar} alt="" width="120" height="120"/>:initials(data.name.trim()||'DInterns')}</span>
@@ -99,19 +124,19 @@ export function PortfolioView({data,slug,credentialSection}:{data:PortfolioViewD
         {data.headline&&<p className="portfolio-headline">{data.headline}</p>}
         {data.location&&<p>{data.location}</p>}
         {data.intro&&<p className="portfolio-intro">{data.intro}</p>}
-        {(slug||data.resume)&&<div className="portfolio-hero-actions">{slug&&<ShareActions slug={slug}/>}
-          {data.resume&&<Button type="button" variant="secondary" busy={busy} onClick={()=>void download()}><Download size={17}/>Resume PDF</Button>}
+        {(slug||data.resume||pdfPath)&&<div className="portfolio-hero-actions">{slug&&<ShareActions slug={slug}/>}
+          {pdfPath&&<PortfolioDownload path={pdfPath}/>}
+          {data.resume&&<PortfolioDownload path={data.resume} resume/>}
         </div>}
-        {downloadError!=null&&<Fault error={downloadError}/>}
       </div>
     </header>
     <div className="portfolio-body">
-      {credentialSection??(slug&&data.credentials&&<PublicCredentials slug={slug} initial={data.credentials}/>)}
-      {data.about&&<section className="portfolio-section"><h2>About Me</h2><p className="portfolio-about">{data.about}</p></section>}
+      {credentialSection??(slug&&!!data.credentials?.items.length&&<PublicCredentials slug={slug} initial={data.credentials}/>)}
+      {data.about?.trim()&&<section className="portfolio-section portfolio-about-section"><h2>About Me</h2><p className="portfolio-about">{data.about}</p></section>}
       {!!data.skills?.length&&<section className="portfolio-section"><h2>Skills</h2><ul className="portfolio-tags">{data.skills.map(skill=><li key={skill}>{skill}</li>)}</ul></section>}
-      {!!data.projects?.length&&<section className="portfolio-section"><h2>Projects</h2><div className="portfolio-card-grid portfolio-project-grid">
-        {data.projects.map((project,index)=><article className="portfolio-card" key={index}>
-          <h3>{project.title}</h3>{project.description&&<p>{project.description}</p>}
+      {!!projects.length&&<section className="portfolio-section"><h2>Projects</h2><div className="portfolio-card-grid portfolio-project-grid">
+        {projects.map((project,index)=><article className="portfolio-card" key={index}>
+          <div className="portfolio-project-heading"><span className="portfolio-type-icon"><Code2 size={21} aria-hidden/></span><h3>{project.title}</h3></div>{project.description&&<p>{project.description}</p>}
           {project.stack&&<ul className="portfolio-tags">{[...new Set(project.stack.split(',').map(tag=>tag.trim()).filter(Boolean))].map(tag=><li key={tag}>{tag}</li>)}</ul>}
           <div className="portfolio-project-links">
             {project.repo&&safeLink(project.repo)&&<a href={project.repo} target="_blank" rel="noopener noreferrer">Repository <ArrowUpRight size={15}/></a>}
@@ -119,10 +144,20 @@ export function PortfolioView({data,slug,credentialSection}:{data:PortfolioViewD
           </div>
         </article>)}
       </div></section>}
-      {!!data.contacts?.length&&<section className="portfolio-section"><h2>Contact</h2><ul className="portfolio-links">{data.contacts.map((item,index)=>
-        <li key={index}>{(item.type!=='custom'||safeLink(item.value))&&<a href={contactHref(item)} rel="noreferrer">{item.label} <ArrowUpRight size={15}/></a>}</li>)}</ul></section>}
-      {!!data.profiles?.length&&<section className="portfolio-section"><h2>Profiles</h2><ul className="portfolio-links">{data.profiles.filter(item=>safeLink(item.url)).map((item,index)=>
-        <li key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.label} <ArrowUpRight size={15}/></a></li>)}</ul></section>}
+      {!!(contacts.length||profiles.length)&&<div className="portfolio-connect">
+        {!!contacts.length&&<section className="portfolio-section"><h2>Contact</h2><ul className="portfolio-link-list">
+          {contacts.map((item,index)=><ContactCard item={item} key={index}/>)}
+        </ul></section>}
+        {!!profiles.length&&<section className="portfolio-section"><h2>Profiles</h2><ul className="portfolio-link-list">
+          {profiles.map((item,index)=><li className="portfolio-link-card" key={index}>
+            <a className="portfolio-link-target" href={item.url} target="_blank" rel="noopener noreferrer">
+              <span className="portfolio-type-icon"><Globe size={21} aria-hidden/></span>
+              <span className="portfolio-link-text"><strong>{item.label}</strong><small>{new URL(item.url).hostname}</small></span>
+              <ArrowUpRight className="portfolio-link-arrow" size={18} aria-hidden/>
+            </a>
+          </li>)}
+        </ul></section>}
+      </div>}
     </div>
   </div>;
 }
@@ -140,7 +175,7 @@ export default function PublicPortfolio(){
     <header className="portfolio-brand"><div className="container"><Brand/><span>Portfolio</span></div></header>
     <main id="portfolio-main" className="container portfolio-public">
       {query.isPending?<Loader text="Loading portfolio"/>:query.error?(missing?<NotFound/>:<Fault error={query.error} retry={query.refetch}/>):
-        <PortfolioView data={query.data} slug={slug}/>}
+        <PortfolioView data={query.data} slug={slug} pdfPath={'/portfolios/'+slug+'/pdf'}/>}
     </main>
   </>;
 }

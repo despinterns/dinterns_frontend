@@ -6,7 +6,7 @@ import {request,useData} from '../../api/client';
 import {Button,Fault,Field,Loader,PageHeading,toast} from '../../components/ui';
 import {day} from '../../types';
 import NotFound from '../public/NotFound';
-import {CredentialCards,CredentialPager,PortfolioView,ShareActions,credentialLabels,credentialParams,portfolioLink,
+import {CredentialCards,CredentialPager,PortfolioDownload,PortfolioView,ShareActions,credentialLabels,credentialParams,portfolioLink,
   type Contact,type Credentials,type PortfolioViewData,type ProfileLink,type Project} from '../PortfolioView';
 
 const base='/student/portfolio';
@@ -125,7 +125,7 @@ function PreviewCredentials({credentials}:{credentials:Content['credentials']}){
   if(query.error)return <Fault error={query.error} retry={query.refetch}/>;
   if(!query.data)return <Loader text="Loading selected credentials"/>;
   if(!query.data.items.length&&page===1)return null;
-  return <section className="portfolio-section"><h2>DInterns Credentials</h2><CredentialCards items={query.data.items}/>
+  return <section className="portfolio-section portfolio-certificates"><h2>DInterns Certificates</h2><CredentialCards items={query.data.items}/>
     <CredentialPager page={page} more={query.data.more} change={setPage}/></section>;
 }
 function ProjectImport({add,disabled}:{add:(project:Visible<Project>)=>void;disabled:boolean}){
@@ -229,6 +229,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
         {tier==='internship'&&!model.canClaim&&<span>Reapplication is currently unavailable.</span>}
       </div>}
       {profile.state.status==='inactive'&&<Button type="button" busy={busy} onClick={()=>void update('/restore','POST',undefined,'Portfolio reactivated.')}>Reactivate</Button>}
+      {!active&&<PortfolioDownload path={base+'/pdf'}/>}
       <details className="portfolio-plans"><summary>Compare portfolio plans</summary>
         <ul>{(Object.keys(tiers) as Tier[]).map(id=>{
           const l=model.limits[id];
@@ -250,9 +251,11 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
             void update('/visibility','POST',{revision:profile.revision,published:!profile.published},profile.published?'Portfolio unpublished.':'Portfolio published. Anyone with the link can open it.');
           }}>{profile.published?'Unpublish':'Publish'}</Button>
         {profile.published&&<><ShareActions slug={profile.slug}/><a href={portfolioLink(profile.slug)} target="_blank" rel="noopener noreferrer">Open published portfolio</a></>}
+        {!preview&&<PortfolioDownload path={base+'/pdf'}/>}
         <small role="status">{busy?'Saving…':dirty?'Unsaved changes':'All changes saved'}</small>
+        {dirty&&<small>The PDF uses your last saved changes.</small>}
       </div>
-      {preview?<PortfolioView data={previewData} credentialSection={draft.sections.credentials?<PreviewCredentials credentials={draft.credentials}/>:null}/>:
+      {preview?<PortfolioView data={previewData} pdfPath={base+'/pdf'} credentialSection={draft.sections.credentials?<PreviewCredentials credentials={draft.credentials}/>:null}/>:
         <form id={formId} className="portfolio-editor" onSubmit={event=>{event.preventDefault();if(!busy&&dirty)void update('','PATCH',{revision:profile.revision,content:draft},'Portfolio changes saved.');}}>
           <fieldset disabled={busy}>
           <Section title="Edit portfolio">

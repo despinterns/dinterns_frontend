@@ -25,6 +25,29 @@
 .portfolio-card-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
 .portfolio-project-grid > :only-child { grid-column: 1 / -1; border-inline-start: 4px solid #2563eb; }
 .portfolio-card { min-width: 0; border: 1px solid #cadaf2; border-radius: .85rem; padding: 1rem; background: linear-gradient(180deg,#fff,#f7fbff); }
+.portfolio-certificates { padding: clamp(.9rem,3vw,1.5rem); border-radius: 1rem; border: 1px solid #d9e7fa; background: linear-gradient(145deg,#edf5ff,#f9fcff); }
+.portfolio-certificates .portfolio-card { background: #fff; box-shadow: 0 8px 20px -18px #123e81; }
+.portfolio-about-section { border-inline-start: 3px solid #accbfb; padding-inline-start: 1rem; }
+.portfolio-project-heading { display: flex; align-items: center; gap: .65rem; margin-bottom: .55rem; }
+.portfolio-project-heading h3 { margin: 0; }
+.portfolio-connect { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 1rem; }
+.portfolio-connect > section { padding: clamp(.85rem,3vw,1.35rem); border: 1px solid #d9e7fa; border-radius: 1rem; background: #f5f9ff; }
+.portfolio-link-list { display: grid; gap: .6rem; list-style: none; padding: 0; margin: 0; }
+.portfolio-link-card { display: flex; align-items: center; gap: .25rem; border: 1px solid #d5e2f6; border-radius: .8rem; background: #fff; }
+.portfolio-link-target { display: flex; align-items: center; min-width: 0; flex: 1; gap: .7rem; padding: .75rem; color: #112957; border-radius: .75rem; }
+.portfolio-link-text { display: grid; flex: 1; min-width: 0; gap: .12rem; overflow-wrap: anywhere; }
+.portfolio-link-text small { color: #40597c; }
+.portfolio-link-text > span { display: flex; align-items: center; width: fit-content; gap: .25rem; color: #1451a8; font-size: .8rem; font-weight: 650; }
+.portfolio-link-arrow { flex-shrink: 0; color: #1451a8; }
+.portfolio-copy { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; margin-inline-end: .5rem; color: #1451a8; border: 1px solid #d9e7ff; border-radius: .55rem; background: #f1f6ff; cursor: pointer; flex-shrink: 0; }
+.portfolio-link-card:hover,.portfolio-link-card:focus-within { border-color: #80aaff; box-shadow: 0 8px 23px -18px #164b9f; }
+.portfolio-copy:hover { background: #dfedff; }
+.portfolio-link-target:focus-visible,.portfolio-copy:focus-visible { outline: 2px solid #1b58c3; outline-offset: 2px; }
+.portfolio-download .fault { margin-top: .5rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .portfolio-link-card,.portfolio-card { transition: border-color .18s,box-shadow .18s,transform .18s; }
+  .portfolio-link-card:hover,.portfolio-project-grid .portfolio-card:hover { transform: translateY(-2px); }
+}
 .portfolio-card h3 { margin: 0 0 .25rem; line-height: 1.32; }
 .portfolio-card p { margin: .2rem 0 .55rem; }
 .portfolio-credential { display: flex; flex-direction: column; justify-content: space-between; gap: .65rem; }

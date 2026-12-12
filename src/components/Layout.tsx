@@ -56,7 +56,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
   </div>;
 }
 function PortfolioFeatureLink(){
-  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public',true,30000);
   return settings.data?.portfolioEnabled?<Link to="/#student-portfolio">Student Portfolio</Link>:null;
 }
 function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><PortfolioFeatureLink/><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
@@ -127,7 +127,7 @@ function Footer(){return <footer className="footer">
 </footer>;}
 const studentNav=[['Overview','overview',LayoutDashboard],['Joined Internships','internships',BriefcaseBusiness],['Skill Certification','/skill-certification',Award],['Virtual Labs','virtual-labs',Monitor],['Verify Certificate','/verify-certificate',ShieldCheck],['Help & Support','support',LifeBuoy],['Profile','profile',UserRound]] as const;
 function PortfolioNav(){
-  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public',true,30000);
   return settings.data?.portfolioEnabled?<NavLink to="/student/portfolio"><FolderKanban size={18}/>Portfolio</NavLink>:null;
 }
 type AdminNavItem=[label:string,path:string,icon:typeof LayoutDashboard,access?:'admin'|'manager'|'payout-setup'];

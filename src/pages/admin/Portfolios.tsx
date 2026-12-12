@@ -1,7 +1,7 @@
 import {useSearchParams,Link} from 'react-router-dom';
 import {Search} from 'lucide-react';
-import {useData} from '../../api/client';
-import {Badge,Empty,Fault,Loader,PageHeading,Pagination,useDebounced} from '../../components/ui';
+import {useAction,useData} from '../../api/client';
+import {Badge,Empty,Fault,Loader,PageHeading,Pagination,toast,useDebounced} from '../../components/ui';
 import {day,rupees,type Page} from '../../types';
 
 const statusLabels={active:'Active',inactive:'Inactive',expired:'Expired',restricted:'Restricted'};
@@ -14,12 +14,17 @@ type PortfolioRecord={
 };
 type Results=Page<PortfolioRecord>&{counts:Record<Status|'total'|'published',number>};
 const metrics=[['total','Activated'],['active','Active'],['published','Public'],['inactive','Inactive'],['expired','Expired'],['restricted','Restricted']] as const;
+type Visibility={available:boolean;visible:boolean};
 
 export default function AdminPortfolios(){
   const [params,setParams]=useSearchParams();
   const q=params.get('q')??'',status=params.get('status')??'',page=Number(params.get('page'))||1;
   const search=useDebounced(q.trim());
   const query=useData<Results>('/admin/portfolios?'+new URLSearchParams({q:search,status,page:String(page)}));
+  const visibilityPath='/admin/portfolios/visibility';
+  const visibility=useData<Visibility>(visibilityPath);
+  const toggleVisibility=useAction<Visibility>([visibilityPath,'/settings/public']);
+  const siteVisible=visibility.data?.visible===true;
   const rows=query.data;
   function change(key:string,value:string){
     const next=new URLSearchParams(params);
@@ -29,8 +34,23 @@ export default function AdminPortfolios(){
   }
   return <>
     <PageHeading title="Manage Portfolios">Review activated student portfolios, their plans, and linked PayU payments.</PageHeading>
+    <section className="panel form-panel settings-panel">
+      <h2>Portfolio availability</h2>
+      <p>Hide the Portfolio section across the site, including shared links and new checkouts. Turn it back on when updates are ready.</p>
+      {visibility.isPending&&<Loader text="Checking portfolio visibility"/>}
+      {visibility.error&&<Fault error={visibility.error} retry={visibility.refetch}/>}
+      {visibility.data&&<label className="checkbox">
+        <input type="checkbox" role="switch" checked={siteVisible} disabled={!visibility.data.available||toggleVisibility.isPending}
+          onChange={event=>toggleVisibility.mutate({path:visibilityPath,method:'PATCH',body:{visible:event.target.checked}},{
+            onSuccess:({visible})=>toast(visible?'Portfolio section is live.':'Portfolio section is hidden.'),
+          })}/>
+        Show Portfolio on site
+      </label>}
+      {visibility.data&&!visibility.data.available&&<small>Portfolio is disabled in this environment.</small>}
+      {toggleVisibility.error&&<Fault error={toggleVisibility.error}/>}
+    </section>
     {rows&&<div className="stat-grid">
-      {metrics.map(([key,label])=><article className="panel stat" key={key}><strong>{rows.counts[key]}</strong><span>{label}</span></article>)}
+      {metrics.map(([key,label])=><article className="panel stat" key={key}><strong>{key==='published'&&!siteVisible?0:rows.counts[key]}</strong><span>{label}</span></article>)}
     </div>}
     <section className="panel admin-list">
       <div className="filter-bar">
@@ -51,7 +71,7 @@ export default function AdminPortfolios(){
             <th scope="col">Activated</th><th scope="col">Last visit</th><th scope="col">Plan deadline</th><th scope="col">Latest payment</th></tr></thead>
           <tbody>{rows.items.map(row=>{
             const path='/p/'+row.slug,payment=row.payment;
-            const isPublic=row.published&&row.status==='active';
+            const isPublic=siteVisible&&row.published&&row.status==='active';
             const deadline=row.coordinator?undefined:row.tier==='paid'?row.paidUntil:row.tier==='internship'?row.internshipUntil:row.freeDeadline;
             return <tr key={row._id}>
               <td><strong>{row.owner?.fullName??row.name??'Student'}</strong><br/><small>{row.owner?.email}</small></td>

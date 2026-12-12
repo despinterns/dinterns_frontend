@@ -35,7 +35,7 @@ export function DomainCard({domain,action}:{domain:Domain;action?:()=>void}){
 export default function Home(){
   const domains=useData<Domain[]>('/internships');
   const exams=useData<Page<Exam>>('/examinations?page=1');
-  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public',true,30000);
   const portfolioEnabled=settings.data?.portfolioEnabled;
   const {hash}=useLocation();
   useEffect(()=>{

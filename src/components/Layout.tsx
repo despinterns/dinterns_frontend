@@ -55,7 +55,11 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
     <AnimatePresence>{open&&<motion.div id={menuId} className="dropdown" initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}}>{children}</motion.div>}</AnimatePresence>
   </div>;
 }
-function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
+function PortfolioFeatureLink(){
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  return settings.data?.portfolioEnabled?<Link to="/#student-portfolio">Student Portfolio</Link>:null;
+}
+function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><PortfolioFeatureLink/><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
 const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard',employee:'Employee Dashboard'};
 const accountRoleLabel={student:'Student',coordinator:'College Coordinator',admin:'Admin',employee:'Employee'};
 function useLogout(){
@@ -109,7 +113,7 @@ const footerGroups=[
 ] as const;
 function Footer(){return <footer className="footer">
   <div className="container footer-grid"><div><Brand light/><p>Empowering students through accessible virtual internships, practical projects and skill development.</p></div>
-  {footerGroups.map(([group,links])=><div key={group}><h3>{group}</h3>{links.map(([title,to])=><Link key={title} to={to}>{title}</Link>)}</div>)}
+  {footerGroups.map(([group,links])=><div key={group}><h3>{group}</h3>{links.map(([title,to])=><Link key={title} to={to}>{title}</Link>)}{group==='Resources'&&<PortfolioFeatureLink/>}</div>)}
   <div><h3>Contact Us</h3><a href={siteUrl}><Globe size={16}/>{new URL(siteUrl).hostname}</a>
     <div className="footer-msme"><BadgeCheck size={23} aria-hidden="true"/><strong>MSME Registered</strong></div>
   </div></div>

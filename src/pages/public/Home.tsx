@@ -1,5 +1,6 @@
-import {Link} from 'react-router-dom';
-import {Award,BadgeCheck,BriefcaseBusiness,CalendarClock,CodeXml,FileCheck2,GraduationCap,Headphones,ShieldCheck,Wallet,Clock3,ListChecks,Layers3} from 'lucide-react';
+import {useEffect} from 'react';
+import {Link,useLocation} from 'react-router-dom';
+import {ArrowRight,Award,BadgeCheck,BriefcaseBusiness,CalendarClock,CodeXml,Download,FileCheck2,GraduationCap,Headphones,Link2,ShieldCheck,Wallet,Clock3,ListChecks,Layers3} from 'lucide-react';
 import {motion,useReducedMotion} from 'framer-motion';
 import {useData} from '../../api/client';
 import {Empty,Fault,Skeleton} from '../../components/ui';
@@ -34,6 +35,12 @@ export function DomainCard({domain,action}:{domain:Domain;action?:()=>void}){
 export default function Home(){
   const domains=useData<Domain[]>('/internships');
   const exams=useData<Page<Exam>>('/examinations?page=1');
+  const settings=useData<{portfolioEnabled?:boolean}>('/settings/public');
+  const portfolioEnabled=settings.data?.portfolioEnabled;
+  const {hash}=useLocation();
+  useEffect(()=>{
+    if(portfolioEnabled&&hash==='#student-portfolio')document.getElementById('student-portfolio')?.scrollIntoView();
+  },[hash,portfolioEnabled]);
   const reduced=useReducedMotion();
   return <>
     <section className="hero">
@@ -45,6 +52,7 @@ export default function Home(){
           <h3 className="hero-support">Your Career Starts With an Opportunity.</h3>
           <p>Gain practical experience, build real-world projects and develop industry-relevant skills through our virtual internship programmes.</p>
           <div className="actions hero-actions"><Link to="/internships" className="btn primary"><BriefcaseBusiness size={18}/>Apply Internship</Link><Link to="/verify-certificate" className="btn secondary"><ShieldCheck size={18}/>Verify Certificate</Link><Link to="/college-coordinator" className="btn secondary"><GraduationCap size={18}/>Become College Coordinator</Link></div>
+          {portfolioEnabled&&<Link className="home-portfolio-jump" to="/#student-portfolio">Explore Student Portfolio <ArrowRight size={17} aria-hidden/></Link>}
         </motion.div>
         <div className="hero-visual">
           <div className="hero-photo"><img src="/student-work.webp" alt="Student working on a laptop in a campus study space" fetchPriority="high"/></div>
@@ -54,6 +62,20 @@ export default function Home(){
       </div>
       <div className="container benefit-strip">{benefits.map(([Icon,title])=><div key={title}><Icon size={22}/><strong>{title}</strong></div>)}</div>
     </section>
+    {portfolioEnabled&&<section className="container home-portfolio-section" id="student-portfolio" aria-labelledby="student-portfolio-title">
+      <div className="home-portfolio-card">
+        <div className="home-portfolio-intro">
+          <h2 id="student-portfolio-title">DInterns Student Portfolio</h2>
+          <p>Put your projects, skills, and verified DInterns certificates on one page. Choose what to share with recruiters and start with the free plan.</p>
+          <Link className="btn primary" to="/student/portfolio">Open Student Portfolio <ArrowRight size={18} aria-hidden/></Link>
+        </div>
+        <ul className="home-portfolio-features">
+          <li><CodeXml size={22} aria-hidden/><div><strong>Showcase your work</strong><small>Add projects, skills, and certificates from internships, labs, and exams.</small></div></li>
+          <li><Link2 size={22} aria-hidden/><div><strong>Share a portfolio link</strong><small>Publish a link for your resume, LinkedIn, or job applications.</small></div></li>
+          <li><Download size={22} aria-hidden/><div><strong>Download as PDF</strong><small>Save a formatted PDF to send with applications.</small></div></li>
+        </ul>
+      </div>
+    </section>}
     <section className="section container" id="why-dinterns">
       <div className="section-title centered"><h2>Why Choose DInterns?</h2><p>Everyone deserves an opportunity to put their skills into practice.</p></div>
       <div className="feature-grid">{features.map(([Icon,title,copy])=><article key={title} className="feature"><span className="icon-tile"><Icon size={23}/></span><h3>{title}</h3><p>{copy}</p></article>)}</div>

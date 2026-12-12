@@ -94,6 +94,19 @@ summary{cursor:pointer;font-weight:650}
 .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .hero-actions{margin-top:24px}
 .hero-actions .btn{padding:13px 17px}
+.home-portfolio-jump{display:inline-flex;align-items:center;gap:7px;margin-top:14px;color:#1752b5;font-weight:700}
+.home-portfolio-jump:hover{text-decoration:underline}
+.home-portfolio-section{padding-block:clamp(22px,4vw,46px);scroll-margin-top:90px}
+.home-portfolio-card{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:clamp(20px,4vw,48px);padding:clamp(20px,4vw,42px);border:1px solid #cfdef7;border-radius:20px;background:linear-gradient(120deg,#eaf3ff,#f9fcff 70%);box-shadow:0 18px 44px -38px #174990}
+.home-portfolio-intro h2{margin:0 0 10px}
+.home-portfolio-intro p{max-width:52ch;margin:0 0 18px}
+.home-portfolio-features{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.home-portfolio-features li{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid #dbe6fb;border-radius:11px;background:#fff;color:#1653b6}
+.home-portfolio-features svg{flex:none;margin-top:2px}
+.home-portfolio-features strong,.home-portfolio-features small{display:block}
+.home-portfolio-features strong{color:#172642}
+.home-portfolio-features small{color:#4d6180}
+@media(max-width:720px){.home-portfolio-card{grid-template-columns:1fr}}
 .hero-visual{position:relative;min-width:0;margin-right:12px}
 .hero-photo{position:relative;overflow:hidden;aspect-ratio:1.24;border-radius:27px;background:#d5e4fe;box-shadow:0 28px 64px -39px #274975c7}
 .hero-photo img{width:100%;height:100%;object-fit:cover;object-position:center}

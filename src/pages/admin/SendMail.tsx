@@ -161,8 +161,9 @@ export default function SendMail(){
         {suggest.error&&<Fault error={suggest.error}/>}
       </details>}
       <Field label="Subject"><input value={subject} required maxLength={150} disabled={busy} onChange={event=>{setSubject(event.target.value);resetFeedback();save.reset();}}/></Field>
-      <Field label="Message"><textarea value={message} required maxLength={5000} rows={7} disabled={busy}
+      <Field label="Message"><textarea aria-describedby="mail-format-help" value={message} required maxLength={5000} rows={7} disabled={busy}
         onChange={event=>{setMessage(event.target.value);resetFeedback();save.reset();}} placeholder="The email adds the recipient's greeting automatically."/></Field>
+      <small id="mail-format-help">Use <em>*italic*</em> or <strong>**bold**</strong>. Paste a URL or write <code>[Visit DInterns](https://dinterns.online)</code> for a clickable link.</small>
       {options.data?.mailConfigured===false&&<p className="fault">Email sending is currently unavailable.</p>}
       {deliver.error&&<Fault error={deliver.error}/>}
       {status&&<Status>{status}</Status>}

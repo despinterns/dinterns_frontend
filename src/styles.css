@@ -159,10 +159,30 @@ summary{cursor:pointer;font-weight:650}
 .review-viewport{overflow:hidden;overflow:clip;direction:ltr}
 .review-track,.review-group{display:flex;width:max-content}
 .review-group{flex:none;gap:16px;padding-inline-end:16px;padding-block:2px 12px}
-.review-group .review-card{width:min(340px,78vw);grid-template-rows:auto auto 1fr auto;overflow-wrap:anywhere}
+.review-group .review-card{
+  width:min(340px,86vw);height:20rem;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:3rem 18px minmax(0,1fr) auto;gap:10px;overflow-wrap:anywhere;
+}
+.review-card .review-author>div{min-width:0}
+.review-card .review-author :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.review-card .review-copy{position:relative;min-width:0}
+.review-card .review-copy p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;line-height:1.5;overflow:hidden}
+.review-more{display:block;color:var(--blue);font-size:.9rem;font-weight:700;min-height:34px;text-align:left}
+.review-more::after{content:"";position:absolute;inset:0}
+.review-more:hover,.review-more:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.review-full{display:grid;gap:16px;overflow-wrap:anywhere}
+.review-full .review-copy{white-space:pre-wrap;line-height:1.65;overflow:auto;max-height:52dvh;padding-right:6px}
+.review-full .review-copy p{color:var(--ink)}
+.review-viewport[data-reading] .review-track{animation-play-state:paused}
+@media(max-width:480px){
+  .review-group .review-card{padding:16px}
+  .review-card .review-footer{font-size:.78rem}
+}
 .review-track[data-direction]{animation:review-loop calc(var(--review-cards) * 12.7s) linear infinite}
 .review-track[data-direction="right"]{animation-direction:reverse}
 .review-viewport:focus-visible .review-track{animation-play-state:paused}
+.review-viewport:has(.review-more:focus-visible){overflow-x:hidden}
+.review-viewport:has(.review-more:focus-visible) .review-track{animation:none}
 @keyframes review-loop{to{transform:translateX(-50%)}}
 @media(hover:hover){.review-viewport:hover .review-track{animation-play-state:paused}}
 @media(prefers-reduced-motion:reduce){

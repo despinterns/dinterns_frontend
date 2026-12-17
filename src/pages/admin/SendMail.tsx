@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
-import {useQueries} from '@tanstack/react-query';
+import {useMutation,useQueries} from '@tanstack/react-query';
 import {Send,Sparkles} from 'lucide-react';
-import {api,useAction,useData} from '../../api/client';
+import {api,request,useAction,useData} from '../../api/client';
 import {Button,Fault,Field,Loader,PageHeading,Status} from '../../components/ui';
 import MailRecipientPicker,{mailEndpoint as endpoint,type MailOptions} from './MailRecipientPicker';
 
@@ -29,10 +29,27 @@ export default function SendMail(){
   const options=useData<MailOptions>(endpoint+'/options');
   const templates=useData<Template[]>(templatesPath);
   const save=useAction<Template>([templatesPath]);
-  const suggest=useAction<Draft>(),deliver=useAction<{sent:boolean;count?:number}>();
+  const suggest=useAction<Draft>();
+  const deliver=useMutation({mutationFn:async(items:Selection[])=>{
+    const sorted=[...items].sort((a,b)=>a.email.localeCompare(b.email));
+    for(let i=0;i<sorted.length;i+=100){
+      const batch=sorted.slice(i,i+100);
+      const payload={...(batch.length>1?{recipients:batch}:batch[0]),...draft};
+      const key=JSON.stringify(payload);
+      const requestId=retryIds.current.get(key)??sendRequestId();
+      retryIds.current.set(key,requestId);
+      await request(batch.length>1?endpoint+'/batch':endpoint,'POST',{...payload,requestId});
+      retryIds.current.delete(key);
+      if(items.length>100){
+        setAddresses(sorted.slice(i+batch.length).map(item=>item.email));
+        setStatus((i+batch.length)+' of '+items.length+' accepted. Only remaining recipients are selected.');
+      }
+    }
+    return items.length;
+  }});
   const retryIds=useRef(new Map<string,string>());
   const lookups=useQueries({queries:(related?addresses:[]).map(email=>({
-    queryKey:[endpoint,'activity',email],retry:false,refetchOnWindowFocus:false,
+    enabled:addresses.length<=20,queryKey:[endpoint,'activity',email],retry:false,refetchOnWindowFocus:false,
     queryFn:async({signal}:{signal:AbortSignal})=>(await api.post<{data:Recipient}>(endpoint+'/recipient',{email},{signal})).data.data,
   }))});
   const recipients:Selection[]=addresses.map(email=>{
@@ -41,7 +58,8 @@ export default function SendMail(){
   });
   const grouped=recipients.length>1;
   const context=grouped?{recipients}:recipients[0];
-  const busy=suggest.isPending||deliver.isPending||save.isPending;
+  const [selecting,setSelecting]=useState(false);
+  const busy=selecting||suggest.isPending||deliver.isPending||save.isPending;
   const validActivity=!related||recipients.every(item=>item.activity);
   const canSend=Boolean(context&&validActivity&&options.data?.mailConfigured);
   const draft={subject:subject.trim(),message:message.trim()};
@@ -74,18 +92,14 @@ export default function SendMail(){
     <form className="panel form-panel settings-panel form-stack" onSubmit={event=>{
       event.preventDefault();
       if(busy||!canSend||!draftReady||!context)return;
-      const payload={...(grouped?{recipients:[...recipients].sort((a,b)=>a.email.localeCompare(b.email))}:context),...draft};
-      const key=JSON.stringify(payload);
-      const requestId=retryIds.current.get(key)??sendRequestId();
-      retryIds.current.set(key,requestId);
       resetFeedback();
-      deliver.mutate({path:grouped?endpoint+'/batch':endpoint,body:{...payload,requestId}},{onSuccess:result=>{
-        retryIds.current.delete(key);setSubject('');setMessage('');setPurpose('');setTemplateId('');setTemplateName('');save.reset();
-        setStatus(grouped?'Email accepted for '+result.count+' recipients.':'Email accepted for '+recipients[0].email+'.');
+      deliver.mutate(recipients,{onSuccess:count=>{
+        setSubject('');setMessage('');setPurpose('');setTemplateId('');setTemplateName('');save.reset();
+        setStatus(count>1?'Email accepted for '+count+' recipients.':'Email accepted for '+recipients[0].email+'.');
       }});
     }}>
-      <MailRecipientPicker selected={addresses} options={options.data} disabled={busy} add={email=>{
-        setAddresses(items=>items.includes(email)||items.length>=100?items:[...items,email]);
+      <MailRecipientPicker onLoading={setSelecting} selected={addresses} options={options.data} disabled={busy} add={emails=>{
+        setAddresses(items=>[...new Set([...items,...emails])]);
         resetFeedback();
       }} remove={email=>{
         setAddresses(items=>items.filter(item=>item!==email));
@@ -119,7 +133,8 @@ export default function SendMail(){
         {related&&addresses.map((email,index)=>{
           const lookup=lookups[index],recipient=lookup?.data;
           return <div key={email}>
-            {lookup?.isPending&&<Loader text={'Loading activity for '+email}/>}
+            {lookup?.isPending&&lookup.fetchStatus==='idle'&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void lookup.refetch()}>Choose activity for {email}</Button>}
+            {lookup?.isFetching&&<Loader text={'Loading activity for '+email}/>}
             {lookup?.error&&<Fault error={lookup.error} retry={lookup.refetch}/>}
             {recipient&&<Field label={'Internship or exam for '+email}>
               <select value={selections[email]??''} required disabled={busy} onChange={event=>{
@@ -139,7 +154,7 @@ export default function SendMail(){
           placeholder="Describe the purpose without including personal or confidential details."/></Field>
         <Button type="button" variant="secondary" busy={suggest.isPending} disabled={busy||!context||!validActivity||purpose.trim().length<3} onClick={()=>{
           resetFeedback();
-          suggest.mutate({path:endpoint+'/draft',body:{...context,purpose}},{onSuccess:draft=>{
+          suggest.mutate({path:endpoint+'/draft',body:{...(recipients.length>100?{recipients:recipients.slice(0,100)}:context),purpose}},{onSuccess:draft=>{
             setSubject(draft.subject);setMessage(draft.message);setStatus('Draft ready. Review and edit it before sending.');
           }});
         }}><Sparkles size={16}/>Suggest Draft</Button>

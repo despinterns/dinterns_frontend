@@ -3,9 +3,16 @@ import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import axios from 'axios';
 import App from './App';
+import {get} from './api/client';
 import '@fontsource-variable/inter';
 import './styles.css';
 const client=new QueryClient({defaultOptions:{queries:{staleTime:20000,retry:(attempt,error)=>attempt<1&&(!axios.isAxiosError(error)||!error.response||error.response.status>=500),refetchOnWindowFocus:true}}});
+// Start public catalogue requests while the homepage module loads.
+if(location.pathname==='/'){
+  for(const path of ['/settings/public','/internships','/examinations?page=1']){
+    void client.prefetchQuery({queryKey:[path],queryFn:({signal})=>get(path,signal)});
+  }
+}
 window.addEventListener('dinterns:session-expired',()=>{
   void client.cancelQueries();
   client.clear();

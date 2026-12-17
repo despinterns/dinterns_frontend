@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {ChevronDown,Plus,Search,X} from 'lucide-react';
 import {z} from 'zod';
-import {useData} from '../../api/client';
+import {useMutation} from '@tanstack/react-query';
+import {get,useData} from '../../api/client';
 import {Button,Fault,Field,Loader,useDebounced} from '../../components/ui';
 import type {Page} from '../../types';
 
@@ -14,8 +15,8 @@ export type MailRecipient={email:string;fullName:string};
 const emptyFilters={q:'',domain:'',progress:'',from:'',to:''};
 const validEmail=z.email().max(254);
 
-export default function MailRecipientPicker({selected,options,disabled,add,remove}:{
-  selected:string[];options?:MailOptions;disabled:boolean;add:(email:string)=>void;remove:(email:string)=>void;
+export default function MailRecipientPicker({selected,options,disabled:locked,add,remove,onLoading}:{
+  onLoading:(loading:boolean)=>void;selected:string[];options?:MailOptions;disabled:boolean;add:(emails:string[])=>void;remove:(email:string)=>void;
 }){
   const [open,setOpen]=useState(false),[filters,setFilters]=useState(emptyFilters),[page,setPage]=useState(1);
   const q=useDebounced(filters.q.trim(),250);
@@ -27,13 +28,17 @@ export default function MailRecipientPicker({selected,options,disabled,add,remov
     setFilters(current=>({...current,[key]:value}));
     setPage(1);
   };
+  const bulk=useMutation({mutationFn:()=>get<string[]>(mailEndpoint+'/recipients?'+params+'&all=1'),
+    onMutate:()=>onLoading(true),onSettled:()=>onLoading(false),
+    onSuccess:emails=>add(emails.filter(address=>validEmail.safeParse(address).success))});
+  const disabled=locked||bulk.isPending;
   const stale=q!==filters.q.trim();
   return <section className="form-stack" aria-label="Recipients">
     <div className="actions">
       <Button type="button" variant="secondary" aria-expanded={open} aria-controls="mail-recipient-options" disabled={disabled} onClick={()=>setOpen(value=>!value)}>
         <Search size={17}/> Search and add recipients <ChevronDown size={16}/>
       </Button>
-      <span>{selected.length} of 100 selected</span>
+      <span>{selected.length} selected</span>
     </div>
     {open&&<div className="mail-picker form-stack" id="mail-recipient-options" onKeyDown={event=>{
       if(event.key==='Escape')setOpen(false);
@@ -54,11 +59,16 @@ export default function MailRecipientPicker({selected,options,disabled,add,remov
       {Object.values(filters).some(Boolean)&&<div><Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setFilters(emptyFilters);setPage(1);}}>Clear filters</Button></div>}
       {dateError?<p className="fault" role="alert">The signup start date must be before the end date.</p>:
         stale||results.isPending?<Loader text="Finding recipients..."/>:results.error?<Fault error={results.error} retry={results.refetch}/>:
-        results.data?.items.length?<><ul className="mail-picker-results">{results.data.items.map(({email,fullName})=>{
+        results.data?.items.length?<>
+        <div className="actions"><Button type="button" variant="secondary" disabled={disabled} busy={bulk.isPending}
+          onClick={()=>bulk.mutate()}>Select all ({results.data.total})</Button>
+          <small>Includes matching users on every page.</small></div>
+        {bulk.error&&<Fault error={bulk.error}/>}
+        <ul className="mail-picker-results">{results.data.items.map(({email,fullName})=>{
           const inSelection=selected.includes(email);
           return <li key={email}><div><strong>{fullName}</strong><span>{email}</span></div>
-            <Button type="button" variant="ghost" disabled={disabled||inSelection||selected.length>=100||!validEmail.safeParse(email).success}
-              aria-label={inSelection?email+' already added':'Add '+email} onClick={()=>add(email)}>{inSelection?'Added':<><Plus size={16}/> Add</>}</Button>
+            <Button type="button" variant="ghost" disabled={disabled||inSelection||!validEmail.safeParse(email).success}
+              aria-label={inSelection?email+' already added':'Add '+email} onClick={()=>add([email])}>{inSelection?'Added':<><Plus size={16}/> Add</>}</Button>
           </li>;
         })}</ul>
         <div className="actions mail-picker-paging">

@@ -13,6 +13,8 @@ export function CoordinatorPolicy(){
     <PageHeading title="College Coordinator Policy">Eligibility, referrals, commission and payouts for the DInterns College Coordinator Programme.</PageHeading>
     <section className="panel policy">
       <section><h2>Appointment</h2><p>DInterns appoints one approved coordinator per college. Applicants must provide accurate details about their college, branch, year and contact information. Approval and continued appointment are at DInterns’ discretion.</p></section>
+      <section><h2>One-year term</h2><p>Your appointment lasts one calendar year from approval. It ends automatically on the anniversary. To serve another term, submit a fresh application for review.</p></section>
+      <section><h2>Removal and reapplication</h2><p>If an admin removes you, your invitation link and new commissions stop immediately. You have 72 hours to reapply from your coordinator dashboard. Reapplying returns you to student status while an admin reviews your application. Approval starts a new term.</p><p>At the end of the year or when the reapplication window closes without a request, your role reverts to student. We delete your coordinator profile and referral links. Your student account, payment records and details needed to settle outstanding earnings are retained.</p></section>
       <section><h2>Referral eligibility</h2><p>Share your own DInterns invitation link with students who want to register. A referral is attributed when a student registers through that link. Do not use spam, misleading claims, fake accounts or another coordinator’s link. Treat student contact details as private.</p></section>
       <section><h2>Referral commission</h2><p>Verified purchases of eligible certificates and Virtual Lab Senior access by referred students can earn commission. The rate starts at 10% when a product is configured, and applies to the eligible amount after the configured tax deduction. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
       <section><h2>Commission rates and payout day</h2><PublicCommissionTable/></section>
@@ -25,8 +27,8 @@ export function CoordinatorPolicy(){
 
 export function CoordinatorApplication(){
   const account=useAccount(),user=account.data;
-  const query=useData<Row|null>('/coordinator-application',user?.role==='student');
-  const action=useAction(['/coordinator-application']);
+  const query=useData<Row|null>('/coordinator-application',user?.role==='student'||user?.role==='coordinator',30000);
+  const action=useAction(['/coordinator','account']);
   const [editing,setEditing]=useState(false);
   const row=query.data;
   const programme=seoPages['/college-coordinator'];
@@ -37,14 +39,15 @@ export function CoordinatorApplication(){
     </section>
     {account.isPending&&<Loader/>}
     {(user===null||account.isError)&&<Empty title="Sign in to apply"><div className="actions"><Link className="btn primary" to="/login?next=%2Fcollege-coordinator">Sign in</Link><Link className="btn secondary" to="/signup?next=%2Fcollege-coordinator">Create an account</Link></div></Empty>}
-    {user?.role==='coordinator'&&<Link className="btn primary" to="/coordinator">Open Coordinator Dashboard</Link>}
+    {user?.role==='coordinator'&&row?.status!=='removed'&&<Link className="btn primary" to="/coordinator">Open Coordinator Dashboard</Link>}
     {user?.role==='admin'&&<Link className="btn primary" to="/admin/coordinators">Manage Coordinator Applications</Link>}
-    {user?.role==='student'&&<>
+    {user&&(user.role==='student'||row?.status==='removed')&&<>
       {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
       {row&&!editing&&<section className="panel form-panel"><div className="actions"><h2>Your application</h2><Badge>{row.status}</Badge></div>
         <p>{row.college} · {row.branch} · {row.year}</p>
+        {row.reapplyUntil&&<p>Reapply before {new Date(row.reapplyUntil).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST.</p>}
         {row.feedback&&<p>{row.feedback}</p>}
-        <Button variant="secondary" onClick={()=>{action.reset();setEditing(true);}}>{row.status==='rejected'?'Apply again':'Edit application'}</Button>
+        <Button variant="secondary" onClick={()=>{action.reset();setEditing(true);}}>{row.status==='removed'?'Reapply':row.status==='rejected'?'Apply again':'Edit application'}</Button>
       </section>}
       {(row===null||editing)&&<section className="panel form-panel"><h2>Coordinator application</h2><form className="form-stack" onSubmit={event=>{
         const form=formData(event);
@@ -77,7 +80,7 @@ export function CoordinatorApplication(){
 }
 type Statement={month:string;earnedPaise:number;reversedPaise:number;paidPaise:number;payablePaise:number;qualified:number};
 type Payout={_id:string;month:string;amountPaise:number;reference:string;createdAt:string;upiId?:string;emailStatus?:string};
-type Dashboard={college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
+type Dashboard={termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
 export function CoordinatorDashboard(){
   const [month,setMonth]=useState(''),[copyError,setCopyError]=useState<unknown>(null);
   const query=useData<Dashboard>('/coordinator'+(month?'?month='+month:''),true,30000);
@@ -87,6 +90,10 @@ export function CoordinatorDashboard(){
   const totals=data?.financials;
   return <><PageHeading title="Coordinator Dashboard">{data?.college??'Track referrals and monthly payouts.'}</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
+    {data?.reapplyUntil&&<section className="panel"><h2>Coordinator access paused</h2><p>{data.feedback}</p>
+      <p>Reapply before {new Date(data.reapplyUntil).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST to request a new term.</p>
+      <Link to="/college-coordinator" className="btn primary">Reapply</Link></section>}
+    {data?.termEndsAt&&<p className="info">Your term ends on {day(data.termEndsAt)}.</p>}
     {data&&totals&&<>
       {data.testMode&&<p className="info">Test Mode. Simulated certificate payments and payouts do not transfer money.</p>}
       <div className="stat-grid">
@@ -151,22 +158,22 @@ export function AdminCoordinators(){
   );
   const qr=payoutQr.data;
   const qrMatches=qr&&qr.upiId===row?.upiId&&qr.amountPaise===row?.financials?.payablePaise;
-  const canHaveBalance=['approved','removed'].includes(row?.status);
+  const canHaveBalance=['approved','removed','settlement'].includes(row?.status);
   const reports=useData<Payout[]>('/admin/coordinators/'+row?._id+'/payouts',selection?.mode==='review'&&canHaveBalance);
   const referred=useData<Page>('/admin/coordinators/'+row?._id+'/referrals?page='+referralPage,selection?.mode==='review'&&canHaveBalance);
   return <><PageHeading title="College Coordinators">Review applications, view referral earnings and pay coordinator balances and view payout reports.</PageHeading>
     <div className="filter-bar">
       <label className="search-field"><input type="search" aria-label="Search coordinator applications" placeholder="Search name, college or email" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></label>
       <select aria-label="Application status" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
-        <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="removed">Removed</option>
+        <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="removed">Reapply window</option><option value="settlement">Outstanding settlements</option>
       </select>
     </div>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {data?.testMode&&<p className="info">Test Mode. Record simulated payouts here to test the workflow.</p>}
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
-      {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge></td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
+      {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge>{item.status==='approved'&&item.termEndsAt&&<div><small>Ends {day(item.termEndsAt)}</small></div>}{item.reapplyUntil&&<div><small>Reapply by {day(item.reapplyUntil)}</small></div>}</td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
         <Button variant="secondary" onClick={()=>select(item,'review')}>{isAdmin&&item.status==='pending'?'Review':'Details'}</Button>
-        {isAdmin&&['approved','removed'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
+        {isAdmin&&['approved','removed','settlement'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
         {item.status==='approved'&&(!item.telegramClickedAt?<small>Telegram link required</small>:!item.upiId&&<small>UPI ID required</small>)}
       </div></td></tr>)}
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
@@ -202,8 +209,9 @@ export function AdminCoordinators(){
         {isAdmin&&row.status==='approved'&&(!removing?<Button variant="danger" onClick={()=>setRemoving(true)}>Remove Coordinator</Button>:
           <form className="form-stack" onSubmit={event=>{
             const fields=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/remove',body:{reason:value(fields,'reason')}},
-              {onSuccess:()=>{toast('Coordinator removed.');setSelection(null);}});
+              {onSuccess:()=>{toast('Access paused. The coordinator has 72 hours to reapply.');setSelection(null);}});
           }}>
+            <p>Referrals stop immediately. The coordinator has 72 hours to reapply before their profile is cleared.</p>
             <Field label="Removal reason"><textarea name="reason" required minLength={3} maxLength={1000}/></Field>
             {action.error&&<Fault error={action.error}/>}
             <div className="actions"><Button type="submit" variant="danger" busy={action.isPending}>Confirm removal</Button>

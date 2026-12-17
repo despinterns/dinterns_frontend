@@ -111,16 +111,20 @@ const footerGroups=[
   ['Company',[['About DInterns','/about'],['Contact Us','/contact'],...legalLinks]],
   ['Resources',[['Internship Guidelines','/guidelines'],['Frequently Asked Questions','/contact#faq'],['Student Dashboard','/student'],['Certificate Verification','/verify-certificate'],['Payment & Refund Policy','/refunds'],['Email Preferences','/email-preferences']]],
 ] as const;
-function Footer(){return <footer className="footer">
+function Footer(){
+  const {data}=useData<{siteVersion?:string}>('/settings/public');
+  return <footer className="footer">
   <div className="container footer-grid"><div><Brand light/><p>Empowering students through accessible virtual internships, practical projects and skill development.</p></div>
   {footerGroups.map(([group,links])=><div key={group}><h3>{group}</h3>{links.map(([title,to])=><Link key={title} to={to}>{title}</Link>)}{group==='Resources'&&<PortfolioFeatureLink/>}</div>)}
   <div><h3>Contact Us</h3><a href={siteUrl}><Globe size={16}/>{new URL(siteUrl).hostname}</a>
     <div className="footer-msme"><BadgeCheck size={23} aria-hidden="true"/><strong>MSME Registered</strong></div>
   </div></div>
-  <div className="container footer-bottom"><span>© {new Date().getFullYear()} DInterns. All rights reserved.</span>
+  <div className="container footer-bottom"><span className="footer-credit">&copy; {new Date().getFullYear()} DInterns. All rights reserved.
+      <small aria-label="DInterns version">Version v{data?.siteVersion||'0.1.1'}</small>
+    </span>
     <div className="footer-social" aria-label="DInterns social channels">
-      <a href={officialTelegramUrl} target="_blank" rel="noopener noreferrer" aria-label="DInterns Official Telegram Channel"><Send size={19} aria-hidden="true"/>Telegram</a>
-      <a href="https://www.instagram.com/dinterns_official?knvt=aTN5czNwYjVrdHVv" target="_blank" rel="noopener noreferrer" aria-label="DInterns on Instagram"><Instagram size={19} aria-hidden="true"/>Instagram</a>
+      <a href={officialTelegramUrl} target="_blank" rel="noopener noreferrer" aria-label="DInterns Official Telegram Channel"><span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.9 3.2 2.7 10.4c-1.3.5-1.2 1.2-.2 1.5l4.6 1.5c.7.2 1.3.1 1.9-.3l8.1-5.2c.4-.2.6.1.3.4l-6.3 5.9c-.7.7-.6 1.2.1 1.7l6.1 4.4c.9.6 1.6.3 1.9-.9l3-14.9c.2-1.2-.3-1.7-1.3-1.3Z"/></svg></span>Telegram</a>
+      <a href="https://www.instagram.com/dinterns_official?knvt=aTN5czNwYjVrdHVv" target="_blank" rel="noopener noreferrer" aria-label="DInterns on Instagram"><span aria-hidden="true"><Instagram size={18} strokeWidth={2.2}/></span>Instagram</a>
     </div>
     <div className="footer-legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/cookies">Cookies Policy</Link></div>
   </div>

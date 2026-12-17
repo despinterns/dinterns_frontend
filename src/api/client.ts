@@ -40,11 +40,11 @@ export async function request<T=unknown>(path:string,method='POST',body?:unknown
 export function useData<T>(path:string,enabled=true,poll?:UseQueryOptions<T>['refetchInterval']){
   return useQuery({queryKey:[path],queryFn:({signal})=>get<T>(path,signal),enabled,refetchInterval:poll});
 }
-export function useAccount(){
+export function useAccount(checkSession=false){
   return useQuery({queryKey:['account'],queryFn:async({signal})=>{
     try{return await get<Account>('/auth/me',signal);}
     catch(error){if(axios.isAxiosError(error)&&error.response?.status===401)return null;throw error;}
-  },staleTime:60000});
+  },staleTime:60000,...(checkSession?{refetchOnMount:'always' as const,refetchOnWindowFocus:'always' as const}:{})});
 }
 export function useAction<T=unknown>(refresh:string[]=[]){
   const client=useQueryClient();

@@ -1,9 +1,9 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {CircleDollarSign,Copy,Link2,UsersRound} from 'lucide-react';
+import {CalendarDays,CalendarCheck,CircleDollarSign,Copy,Link2,UsersRound} from 'lucide-react';
 import {useAccount,useAction,useData} from '../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../components/ui';
-import {day,rupees,type Page,type Row} from '../types';
+import {day,initials,rupees,type Page,type Row} from '../types';
 import {CommissionTable,PublicCommissionTable,type CommissionSettings} from '../components/CoordinatorCommission';
 import {TelegramLink} from '../components/TelegramLink';
 import {seoPages} from '../seo';
@@ -80,7 +80,38 @@ export function CoordinatorApplication(){
 }
 type Statement={month:string;earnedPaise:number;reversedPaise:number;paidPaise:number;payablePaise:number;qualified:number};
 type Payout={_id:string;month:string;amountPaise:number;reference:string;createdAt:string;upiId?:string;emailStatus?:string};
-type Dashboard={termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
+type Referral={
+  student?:{fullName:string;email:string};createdAt:string;
+  internships:{domainName:string;stage:string}[];exam?:{examName:string;submitted:boolean};labs:{domainName:string}[];
+};
+const termDate=(date?:string)=>date?new Date(date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}):'?';
+function ReferralList(){
+  const [page,setPage]=useState(1);
+  const query=useData<Page<Referral>>('/coordinator/referrals?page='+page,true,60000);
+  const data=query.data;
+  return <section className="panel form-panel referral-list">
+    <div><h2>Referred students</h2><p>Signups through your invitation link, newest first.</p></div>
+    {query.isPending?<Loader/>:query.error?<Fault error={query.error} retry={query.refetch}/>:data&&<>
+      {!data.total?<Empty title="No referred students yet">Share your invitation link below to get started.</Empty>:
+      <div className="referral-grid">
+        <div className="referral-row referral-labels"><span>Student</span><span>Joined</span><span>Progress</span></div>
+        {data.items.map(row=><article className="referral-row" key={row.student?.email??row.createdAt}>
+          <div className="referral-person"><span className="avatar" aria-hidden="true">{initials(row.student?.fullName||'Student')}</span>
+            <div><strong>{row.student?.fullName||'Account unavailable'}</strong><small>{row.student?.email}</small></div></div>
+          <time dateTime={row.createdAt}><span>Joined </span>{termDate(row.createdAt)}</time>
+          <div className="referral-steps">
+            {row.internships.map((entry,i)=><div key={i}>{entry.domainName} <span>{entry.stage}</span></div>)}
+            {row.exam&&<div>{row.exam.examName} <span>{row.exam.submitted?'Exam submitted':'Exam started'}</span></div>}
+            {row.labs.map((lab,i)=><div key={i}>{lab.domainName} <span>Lab completed</span></div>)}
+            {!row.internships.length&&!row.exam&&!row.labs.length&&<div><span>Signed up</span></div>}
+          </div>
+        </article>)}
+      </div>}
+      <Pagination page={data} change={setPage}/>
+    </>}
+  </section>;
+}
+type Dashboard={termStartsAt?:string;termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
 export function CoordinatorDashboard(){
   const [month,setMonth]=useState(''),[copyError,setCopyError]=useState<unknown>(null);
   const query=useData<Dashboard>('/coordinator'+(month?'?month='+month:''),true,30000);
@@ -93,17 +124,19 @@ export function CoordinatorDashboard(){
     {data?.reapplyUntil&&<section className="panel"><h2>Coordinator access paused</h2><p>{data.feedback}</p>
       <p>Reapply before {new Date(data.reapplyUntil).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST to request a new term.</p>
       <Link to="/college-coordinator" className="btn primary">Reapply</Link></section>}
-    {data?.termEndsAt&&<p className="info">Your term ends on {day(data.termEndsAt)}.</p>}
-    {data&&totals&&<>
+    {data&&totals&&<div className="coordinator-content">
+      <section className="coordinator-term" aria-label="Coordinator term">
+        <div><CalendarDays/><div>Term started<strong>{termDate(data.termStartsAt)}</strong></div></div>
+        <div><CalendarCheck/><div>Term ends<strong>{termDate(data.termEndsAt)}</strong></div></div>
+        <div><UsersRound/><div>Total referrals<strong>{data.signups}</strong></div></div>
+      </section>
       {data.testMode&&<p className="info">Test Mode. Simulated certificate payments and payouts do not transfer money.</p>}
       <div className="stat-grid">
         <article className="panel stat"><span className="icon-tile"><UsersRound size={19}/></span><strong>{data.signups}</strong><span>Referred signups</span></article>
-        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{data.rewards}</strong><span>Qualifying certificate purchases</span></article>
+        <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{data.rewards}</strong><span>Qualifying purchases</span></article>
         <article className="panel stat"><span className="icon-tile"><CircleDollarSign size={19}/></span><strong>{rupees(data.balancePaise)}</strong><span>Outstanding commission balance</span></article>
       </div>
-      {data.commission&&<section className="panel form-panel form-stack"><h2>Referral commission rates</h2>
-        <CommissionTable settings={data.commission}/><Link to="/coordinator-policy">College Coordinator Policy</Link>
-      </section>}
+      <ReferralList/>
       <section className="panel form-panel">
         <h2>Payout account</h2><p>Available balance <strong>{rupees(data.balancePaise)}</strong></p>
         {!data.payoutUnlocked&&<p className="info">Click Join Coordinator Telegram to unlock UPI setup and payouts.</p>}
@@ -121,7 +154,7 @@ export function CoordinatorDashboard(){
         </>}
       </section>
       <div className="two-grid">
-        <section className="panel form-panel"><h2>Invitation link</h2><p>Share this link with new students. You earn one reward per person after their first qualifying certificate payment.</p>
+        <section className="panel form-panel"><h2>Invitation link</h2><p>Share this link with new students. Eligible purchases earn commission at the rates listed below.</p>
           <Field label="Your invitation link"><input readOnly value={link} onFocus={event=>event.target.select()}/></Field>
           <div className="actions"><Button onClick={async()=>{try{setCopyError(null);await navigator.clipboard.writeText(link);toast('Invitation link copied.');}catch(error){setCopyError(error);}}}><Copy size={17}/>Copy link</Button><a className="btn secondary" href={link} target="_blank" rel="noreferrer"><Link2 size={17}/>Open link</a></div>
           {copyError!=null&&<Fault error={copyError}/>}
@@ -134,11 +167,15 @@ export function CoordinatorDashboard(){
           </dl><p>Admins can pay your available balance after you unlock payouts and save a UPI ID. Refunds can reduce the balance.</p>
         </section>
       </div>
-      <div className="section-title"><h2>Payout history</h2></div>
+      <section className="coordinator-history"><h2>Payout history</h2>
       {data.history.length?<div className="panel table-scroll"><table><thead><tr><th>Month</th><th>Amount</th><th>Transfer reference</th><th>Recorded</th></tr></thead><tbody>
         {data.history.map(row=><tr key={row._id}><td>{row.month}</td><td>{rupees(row.amountPaise)}</td><td>{row.reference}</td><td>{day(row.createdAt)}</td></tr>)}
       </tbody></table></div>:<Empty title="No payouts recorded yet"/>}
-    </>}
+      </section>
+      {data.commission&&<section className="panel form-panel form-stack"><h2>Referral commission rates</h2>
+        <CommissionTable settings={data.commission}/><Link to="/coordinator-policy">College Coordinator Policy</Link>
+      </section>}
+    </div>}
   </>;
 }
 type CoordinatorPage=Page&{month:string;currentMonth:string;testMode:boolean};

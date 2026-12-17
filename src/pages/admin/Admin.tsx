@@ -449,8 +449,10 @@ export function AdminSettings(){
   }
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews'),showReviewCount:data.has('showReviewCount')}});}}>
+    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),siteVersion:value(data,'siteVersion'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews'),showReviewCount:data.has('showReviewCount')}});}}>
       <Field label="Authorized Signatory Designation"><input name="signatory" readOnly={readOnly} required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
+      <Field label="DInterns version in footer"><input name="siteVersion" readOnly={readOnly} maxLength={24} placeholder="v0.1.1" defaultValue={query.data.siteVersion??''} aria-describedby="version-help"/></Field>
+      <small id="version-help">Leave blank to display the default version, v0.1.1.</small>
       <Field label="Application Review Timing (optional)"><input name="reviewTime" readOnly={readOnly} maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
       <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
       <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>

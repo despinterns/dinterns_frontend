@@ -3,7 +3,8 @@ import {BrowserRouter,Navigate,Route,Routes,useLocation} from 'react-router-dom'
 import {PublicLayout,DashboardLayout} from './components/Layout';
 import {OfflineNotice} from './components/OfflineNotice';
 import NotFound from './pages/public/NotFound';
-import {Loader,ToastRegion} from './components/ui';
+import {Fault,Loader,ToastRegion} from './components/ui';
+import {useAccount} from './api/client';
 import {pageTitle} from './seo';
 import type {Section} from './pages/admin/Admin';
 const Home=lazy(()=>import('./pages/public/Home'));
@@ -49,6 +50,13 @@ const Employees=lazy(()=>import('./pages/admin/Employees'));
 const EmployeePayouts=lazy(()=>import('./pages/employee/EmployeePayouts'));
 const sections:Section[]=['applications','submissions','users','domains','reviews','support','payments','certificates'];
 const policies=['terms','privacy','cookies','refunds','guidelines','about'] as const;
+function GuestAuth({mode}:{mode:'login'|'signup'}){
+  const account=useAccount(true);
+  if(account.isError)return <div className="container content-page"><Fault error={account.error} retry={account.refetch}/></div>;
+  if(account.isPending||!account.isFetchedAfterMount)return <Loader text="Checking your session..."/>;
+  if(account.data)return <Navigate to="/" replace/>;
+  return <Auth mode={mode}/>;
+}
 function ContactRedirect(){
   const {search,hash}=useLocation();
   return <Navigate to={'/contact'+search+hash} replace/>;
@@ -75,7 +83,7 @@ export default function App(){
       <Route path="documents" element={<Documents/>}/><Route path="contact" element={<Contact/>}/><Route path="help" element={<ContactRedirect/>}/>
       <Route path="email-preferences" element={<EmailPreferences/>}/>
       {policies.map(policy=><Route key={policy} path={policy} element={<Policy policy={policy}/>}/>)}
-      <Route path="login" element={<Auth key="login" mode="login"/>}/><Route path="signup" element={<Auth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
+      <Route path="login" element={<GuestAuth key="login" mode="login"/>}/><Route path="signup" element={<GuestAuth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Route>
     <Route path="student" element={<DashboardLayout role="student"/>}>

@@ -31,6 +31,7 @@ export function CoordinatorApplication(){
   const action=useAction(['/coordinator','account']);
   const [editing,setEditing]=useState(false);
   const row=query.data;
+  const legacyPending=row?.status==='pending'&&row.monthlySignups==null;
   const programme=seoPages['/college-coordinator'];
   return <div className="container content-page prose-page"><PageHeading title={programme.heading}>{programme.description}</PageHeading>
     <section className="panel policy" aria-label="About the College Coordinator Programme">
@@ -49,14 +50,20 @@ export function CoordinatorApplication(){
         {row.feedback&&<p>{row.feedback}</p>}
         <Button variant="secondary" onClick={()=>{action.reset();setEditing(true);}}>{row.status==='removed'?'Reapply':row.status==='rejected'?'Apply again':'Edit application'}</Button>
       </section>}
-      {(row===null||editing)&&<section className="panel form-panel"><h2>Coordinator application</h2><form className="form-stack" onSubmit={event=>{
+      {(row===null||editing)&&<section className="panel form-panel coordinator-application"><h2>Coordinator application</h2><form className="form-stack" onSubmit={event=>{
         const form=formData(event);
         const body={
           ...Object.fromEntries(['college','city','branch','year','motivation'].map(key=>[key,value(form,key)])),
+          ...(!legacyPending&&{
+            linkedinProfile:value(form,'linkedinProfile'),promotionPlan:value(form,'promotionPlan'),
+            monthlySignups:Number(value(form,'monthlySignups')),weeklyHours:Number(value(form,'weeklyHours')),
+            outreachSample:value(form,'outreachSample'),leadershipExperience:value(form,'leadershipExperience'),
+          }),
           policyAccepted:form.has('policyAccepted'),
         };
         action.mutate({path:'/coordinator-application',body},{onSuccess:()=>{setEditing(false);toast('Coordinator application submitted.');}});
       }}>
+        <fieldset><legend>Account and college details</legend>
         <div className="form-grid">
           <Field label="Full name"><input value={user.fullName} readOnly/></Field>
           <Field label="Email address"><input type="email" value={user.email} readOnly/></Field>
@@ -66,7 +73,36 @@ export function CoordinatorApplication(){
           <Field label="Course or branch"><input name="branch" defaultValue={row?.branch} required minLength={2} maxLength={100}/></Field>
           <Field label="Academic year"><input name="year" defaultValue={row?.year} required maxLength={40} placeholder="e.g. 2nd year"/></Field>
         </div>
-        <Field label="Why would you like to represent your college? (Optional)"><textarea name="motivation" defaultValue={row?.motivation} maxLength={1000}/></Field>
+        {!legacyPending&&<Field label="LinkedIn profile URL"><input type="url" name="linkedinProfile" required maxLength={300} defaultValue={row?.linkedinProfile}
+          placeholder="https://www.linkedin.com/in/your-name" onInput={event=>event.currentTarget.setCustomValidity('')}
+          onBlur={event=>{
+            const input=event.currentTarget;
+            input.setCustomValidity(!input.value||/^https:\/\/(?:www\.|[a-z]{2}\.)?linkedin\.com\/in\/[a-z0-9_%-]+\/?(?:[?#].*)?$/i.test(input.value.trim())?'':'Enter your LinkedIn profile link, including https:// and /in/.');
+          }}/></Field>}
+        </fieldset>
+        {legacyPending?<Field label="Why would you like to represent your college? (Optional)"><textarea name="motivation" defaultValue={row.motivation} maxLength={1000}/></Field>:<>
+          <fieldset><legend>Motivation and experience</legend>
+            <Field label="Why do you want to become a DInterns College Coordinator?">
+              <textarea name="motivation" required minLength={20} maxLength={1000} rows={3} defaultValue={row?.motivation} placeholder="What would you like to help students at your college achieve?"/>
+            </Field>
+            <Field label="Have you led a club, event or student initiative? (Optional)">
+              <textarea name="leadershipExperience" maxLength={800} rows={3} defaultValue={row?.leadershipExperience} placeholder="Describe your role, what you did and the outcome."/>
+            </Field>
+          </fieldset>
+          <fieldset><legend>Your first month on campus</legend>
+            <Field label="How would you promote DInterns at your college?">
+              <textarea name="promotionPlan" required minLength={30} maxLength={1200} rows={4} defaultValue={row?.promotionPlan} placeholder="Who would you reach, which channels would you use and what would you do first?"/>
+            </Field>
+            <div className="form-grid">
+              <Field label="Expected student signups per month"><input name="monthlySignups" type="number" inputMode="numeric" required min={0} step={1} defaultValue={row?.monthlySignups} placeholder="e.g. 25"/></Field>
+              <Field label="Hours available per week"><input name="weeklyHours" type="number" inputMode="numeric" required min={1} max={168} step={1} defaultValue={row?.weeklyHours} placeholder="e.g. 5"/></Field>
+            </div>
+            <p>Your signup estimate helps us understand your plan. It is not a quota.</p>
+            <Field label="What message would you send to classmates about DInterns?">
+              <textarea name="outreachSample" required minLength={20} maxLength={600} rows={4} defaultValue={row?.outreachSample} placeholder="Write a short invitation in your own words. Explain the opportunity and how to get started."/>
+            </Field>
+          </fieldset>
+        </>}
         <div className="checkbox">
           <input type="checkbox" name="policyAccepted" id="coordinator-policy-acceptance" aria-labelledby="coordinator-policy-acceptance-text" required/>
           <span id="coordinator-policy-acceptance-text"><label htmlFor="coordinator-policy-acceptance">I have read and accept the</label>{' '}
@@ -218,6 +254,17 @@ export function AdminCoordinators(){
       {selection.mode==='review'?<>
         <p><Link to="/coordinator-policy">College Coordinator Policy</Link> · {row.policyAcceptedAt?'Accepted '+day(row.policyAcceptedAt):'No acceptance recorded'}</p>
         <dl className="details">{[['Name',row.fullName],['Email',row.email],['Phone',row.mobileNumber],['College',row.college],['City',row.city],['Branch',row.branch],['Year',row.year],['Motivation',row.motivation||'—'],['Status',row.status],['Feedback',row.feedback||'—']].map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}</dl>
+        {row.monthlySignups!=null&&<section className="coordinator-assessment">
+          <h3>Campus outreach plan</h3>
+          <dl className="details">
+            <div><dt>LinkedIn</dt><dd><a href={row.linkedinProfile} target="_blank" rel="noopener noreferrer">View LinkedIn profile</a></dd></div>
+            <div><dt>Expected signups</dt><dd>{row.monthlySignups} per month</dd></div>
+            <div><dt>Availability</dt><dd>{row.weeklyHours} hours per week</dd></div>
+          </dl>
+          {row.leadershipExperience&&<div><strong>Leadership experience</strong><p>{row.leadershipExperience}</p></div>}
+          <div><strong>Promotion plan</strong><p>{row.promotionPlan}</p></div>
+          <div><strong>Sample invitation</strong><p>{row.outreachSample}</p></div>
+        </section>}
         {isAdmin&&row.status==='pending'&&<form className="form-stack" onSubmit={event=>{
           const form=formData(event);action.mutate({path:'/admin/coordinators/'+row._id+'/review',body:{decision:value(form,'decision'),feedback:value(form,'feedback')}},{
             onSuccess:()=>{toast('Coordinator decision saved.');setSelection(null);}

@@ -688,3 +688,11 @@ tbody tr:hover{background:#fafcff}
   .dialog-body{padding:16px}
   .form-panel .actions>.btn{max-width:100%}
 }
+
+.coordinator-application fieldset{display:grid;gap:16px;min-width:0;margin:0;border:0;padding:0 0 20px;border-bottom:1px solid var(--line)}
+.coordinator-application legend{padding:0 0 12px;color:#1749ae;font-size:1rem;font-weight:700}
+.coordinator-application input:read-only{background:#f5f7fb;color:#51617a}
+.coordinator-application textarea{resize:vertical;line-height:1.55}
+.coordinator-application fieldset p{font-size:.85rem;margin-top:-8px}
+.coordinator-assessment{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f7faff;overflow-wrap:anywhere}
+.coordinator-assessment p{white-space:pre-wrap;margin-top:4px}

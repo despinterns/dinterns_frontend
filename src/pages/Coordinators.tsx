@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {CalendarDays,CalendarCheck,CircleDollarSign,Copy,Link2,UsersRound} from 'lucide-react';
+import {CalendarDays,CalendarCheck,CircleDollarSign,Copy,Mail,MessageCircle,Send,Share2,UsersRound} from 'lucide-react';
 import {useAccount,useAction,useData} from '../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../components/ui';
 import {day,initials,rupees,type Page,type Row} from '../types';
@@ -148,7 +148,52 @@ function ReferralList(){
   </section>;
 }
 type Dashboard={termStartsAt?:string;termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
+function ShareInvitation({link,close}:{link:string;close:()=>void}){
+  const [message,setMessage]=useState("Hi! Looking for a project to add to your portfolio? DInterns offers virtual internships, hands-on labs and skill exams. It's free to apply for an internship.\n\nSign up using my invitation link. I may earn a commission on eligible purchases.");
+  const [feedback,setFeedback]=useState('');
+  const manualCopy='Select and copy the invitation below.';
+  const text=message.trim();
+  const invitation=[text,link].filter(Boolean).join('\n\n');
+  const subject='Join me on DInterns';
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(invitation);
+      setFeedback('Message and invitation link copied.');
+    }catch{
+      setFeedback(manualCopy);
+    }
+  }
+  async function share(){
+    setFeedback('');
+    try{await navigator.share({title:subject,text:invitation});}
+    catch(error){
+      if(!(error instanceof Error&&error.name==='AbortError'))setFeedback('Sharing is unavailable. Copy the invitation instead.');
+    }
+  }
+  return <Modal title="Share your invitation" close={close}>
+    <div className="form-stack">
+      <Field label="Your message"><textarea rows={6} maxLength={700} value={message}
+        onChange={event=>{setMessage(event.target.value);setFeedback('');}}/></Field>
+      <Field label="Invitation link included with your message">
+        <input readOnly value={link} onFocus={event=>event.target.select()}/>
+      </Field>
+      <div className="actions">
+        <a className="btn secondary" href={'https://wa.me/?text='+encodeURIComponent(invitation)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>WhatsApp</a>
+        <a className="btn secondary" href={'https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text)} target="_blank" rel="noopener noreferrer"><Send size={17}/>Telegram</a>
+        <a className="btn secondary" href={'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(invitation)}><Mail size={17}/>Email</a>
+      </div>
+      <div className="actions">
+        <Button type="button" onClick={copy}><Copy size={17}/>Copy invitation</Button>
+        {typeof navigator.share==='function'&&<Button type="button" variant="secondary" onClick={share}><Share2 size={17}/>More apps</Button>}
+      </div>
+      <span role="status">{feedback}</span>
+      {feedback===manualCopy&&<Field label="Full invitation"><textarea readOnly rows={7} value={invitation} onFocus={event=>event.target.select()}/></Field>}
+    </div>
+  </Modal>;
+}
+
 export function CoordinatorDashboard(){
+  const [sharing,setSharing]=useState(false);
   const [month,setMonth]=useState(''),[copyError,setCopyError]=useState<unknown>(null);
   const query=useData<Dashboard>('/coordinator'+(month?'?month='+month:''),true,30000);
   const data=query.data;
@@ -192,7 +237,10 @@ export function CoordinatorDashboard(){
       <div className="two-grid">
         <section className="panel form-panel"><h2>Invitation link</h2><p>Share this link with new students. Eligible purchases earn commission at the rates listed below.</p>
           <Field label="Your invitation link"><input readOnly value={link} onFocus={event=>event.target.select()}/></Field>
-          <div className="actions"><Button onClick={async()=>{try{setCopyError(null);await navigator.clipboard.writeText(link);toast('Invitation link copied.');}catch(error){setCopyError(error);}}}><Copy size={17}/>Copy link</Button><a className="btn secondary" href={link} target="_blank" rel="noreferrer"><Link2 size={17}/>Open link</a></div>
+          <div className="actions"><Button onClick={async()=>{try{setCopyError(null);await navigator.clipboard.writeText(link);toast('Invitation link copied.');}catch(error){setCopyError(error);}}}><Copy size={17}/>Copy link</Button>
+            <Button type="button" variant="secondary" onClick={()=>setSharing(true)}><Share2 size={17}/>Share link</Button>
+          </div>
+          {sharing&&<ShareInvitation link={link} close={()=>setSharing(false)}/>}
           {copyError!=null&&<Fault error={copyError}/>}
         </section>
         <section className="panel form-panel"><h2>Monthly statement</h2><Field label="Statement month"><input type="month" value={month||data.currentMonth} max={data.currentMonth} onChange={event=>setMonth(event.target.value)}/></Field>

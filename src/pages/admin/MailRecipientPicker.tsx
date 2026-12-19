@@ -11,26 +11,34 @@ export type MailOptions={
   domains:{_id:string;domainName:string}[];progress:{value:string;label:string}[];
   mailConfigured:boolean;aiConfigured:boolean;
 };
-export type MailRecipient={email:string;fullName:string};
-const emptyFilters={q:'',domain:'',progress:'',from:'',to:''};
+export type MailRecipient={email:string;fullName:string;role?:string;_id?:string};
+export type NoticeRecipient={email:string;_id:string};
+const roles:Record<string,string>={student:'Student',coordinator:'College Coordinator',employee:'Employee',admin:'Admin'};
+const emptyFilters={role:'',q:'',domain:'',progress:'',from:'',to:''};
 const validEmail=z.email().max(254);
 
-export default function MailRecipientPicker({selected,options,disabled:locked,add,remove,onLoading}:{
-  onLoading:(loading:boolean)=>void;selected:string[];options?:MailOptions;disabled:boolean;add:(emails:string[])=>void;remove:(email:string)=>void;
-}){
+type PickerProps={
+  onLoading:(loading:boolean)=>void;selected:string[];options?:Pick<MailOptions,'domains'|'progress'>;disabled:boolean;remove:(email:string)=>void;
+} & ({notification:true;add:(users:NoticeRecipient[])=>void}|{notification?:false;add:(emails:string[])=>void});
+
+export default function MailRecipientPicker(props:PickerProps){
+  const {selected,options,disabled:locked,remove,onLoading}=props;
+  const endpoint=props.notification?'/admin/notification-recipients':mailEndpoint+'/recipients';
   const [open,setOpen]=useState(false),[filters,setFilters]=useState(emptyFilters),[page,setPage]=useState(1);
   const q=useDebounced(filters.q.trim(),250);
   const dateError=Boolean(filters.from&&filters.to&&filters.from>filters.to);
   const params=new URLSearchParams({page:String(page)});
   for(const [key,value] of Object.entries({...filters,q}))if(value)params.set(key,value);
-  const results=useData<Page<MailRecipient>>(mailEndpoint+'/recipients?'+params.toString(),open&&!dateError&&q===filters.q.trim());
+  const results=useData<Page<MailRecipient>>(endpoint+'?'+params.toString(),open&&!dateError&&q===filters.q.trim());
   const update=(key:keyof typeof emptyFilters,value:string)=>{
     setFilters(current=>({...current,[key]:value}));
     setPage(1);
   };
-  const bulk=useMutation({mutationFn:()=>get<string[]>(mailEndpoint+'/recipients?'+params+'&all=1'),
-    onMutate:()=>onLoading(true),onSettled:()=>onLoading(false),
-    onSuccess:emails=>add(emails.filter(address=>validEmail.safeParse(address).success))});
+  const bulk=useMutation({mutationFn:async()=>{
+    const url=endpoint+'?'+params+'&all=1';
+    if(props.notification)props.add(await get<NoticeRecipient[]>(url));
+    else props.add((await get<string[]>(url)).filter(address=>validEmail.safeParse(address).success));
+  },onMutate:()=>onLoading(true),onSettled:()=>onLoading(false)});
   const disabled=locked||bulk.isPending;
   const stale=q!==filters.q.trim();
   return <section className="form-stack" aria-label="Recipients">
@@ -47,6 +55,9 @@ export default function MailRecipientPicker({selected,options,disabled:locked,ad
       <Field label="Search by name or email"><input type="search" maxLength={100} value={filters.q} autoComplete="off" disabled={disabled}
         onChange={event=>update('q',event.target.value)}/></Field>
       <div className="form-grid">
+        <Field label="Role"><select value={filters.role} disabled={disabled} onChange={event=>update('role',event.target.value)}>
+          <option value="">All roles</option>{Object.entries(roles).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select></Field>
         <Field label="Internship domain"><select value={filters.domain} disabled={disabled} onChange={event=>update('domain',event.target.value)}>
           <option value="">All domains</option>{options?.domains.map(domain=><option key={domain._id} value={domain._id}>{domain.domainName}</option>)}
         </select></Field>
@@ -64,11 +75,11 @@ export default function MailRecipientPicker({selected,options,disabled:locked,ad
           onClick={()=>bulk.mutate()}>Select all ({results.data.total})</Button>
           <small>Includes matching users on every page.</small></div>
         {bulk.error&&<Fault error={bulk.error}/>}
-        <ul className="mail-picker-results">{results.data.items.map(({email,fullName})=>{
+        <ul className="mail-picker-results">{results.data.items.map(({email,fullName,role,_id})=>{
           const inSelection=selected.includes(email);
-          return <li key={email}><div><strong>{fullName}</strong><span>{email}</span></div>
-            <Button type="button" variant="ghost" disabled={disabled||inSelection||!validEmail.safeParse(email).success}
-              aria-label={inSelection?email+' already added':'Add '+email} onClick={()=>add([email])}>{inSelection?'Added':<><Plus size={16}/> Add</>}</Button>
+          return <li key={email}><div><strong>{fullName}</strong>{role&&<small>{roles[role]}</small>}<span>{email}</span></div>
+            <Button type="button" variant="ghost" disabled={disabled||inSelection||(props.notification?!_id:!validEmail.safeParse(email).success)}
+              aria-label={inSelection?email+' already added':'Add '+email} onClick={()=>{if(props.notification){if(_id)props.add([{email,_id}]);}else props.add([email]);}}>{inSelection?'Added':<><Plus size={16}/> Add</>}</Button>
           </li>;
         })}</ul>
         <div className="actions mail-picker-paging">

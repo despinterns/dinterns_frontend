@@ -3,8 +3,9 @@ import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router-dom';
 import {MessageSquare,Send} from 'lucide-react';
 import {api,useAccount,useAction,useData} from '../api/client';
-import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,useDebounced,value} from './ui';
+import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,value} from './ui';
 import {day,type Page,type Row} from '../types';
+import MailRecipientPicker,{type MailOptions,type NoticeRecipient} from '../pages/admin/MailRecipientPicker';
 export const supportCategories=['Account & Login','Internship Application','Offer Letter','Task Download','Task Submission','Submission Review','Certificate','Payment','Profile Correction','Technical Issue','Other'];
 export const ticketStatuses=['Open','In Progress','Awaiting Student Reply','Resolved','Closed'];
 export function Chat({id,replyPath,closed=false}:{id:string;replyPath:string;closed?:boolean}){
@@ -29,14 +30,10 @@ export function Chat({id,replyPath,closed=false}:{id:string;replyPath:string;clo
   </div>;
 }
 export function SendNotifications(){
-  const [audience,setAudience]=useState<'all'|'one'>('all');
   const [sent,setSent]=useState('');
-  return <><PageHeading title="Send Notifications">Send a popup to everyone or choose one recipient.</PageHeading>
+  return <><PageHeading title="Send Notifications">Send an in-app popup to selected users or everyone.</PageHeading>
     <section className="panel form-panel settings-panel">
-      <Field label="Audience"><select value={audience} onChange={event=>{setAudience(event.target.value==='one'?'one':'all');setSent('');}}>
-        <option value="all">Everyone</option><option value="one">One user</option>
-      </select></Field>
-      <NotificationForm key={audience} broadcast={audience==='all'} onSent={setSent}/>
+      <NotificationForm onSent={setSent}/>
       {sent&&<p className="success" role="status">{sent}</p>}
     </section>
   </>;
@@ -48,32 +45,46 @@ export function MessageComposer({userId,enrollmentId,clarification=false,close}:
   </Modal>;
 }
 
-function NotificationForm({broadcast=false,userId,enrollmentId,clarification,onSent}:{broadcast?:boolean;userId?:string;enrollmentId?:string;clarification?:boolean;onSent:(message:string)=>void}){
+function NotificationForm({userId,enrollmentId,clarification,onSent}:{userId?:string;enrollmentId?:string;clarification?:boolean;onSent:(message:string)=>void}){
   const action=useAction<{recipients?:number}>(['/notifications']);
-  const [search,setSearch]=useState('');
-  const term=useDebounced(search.trim());
-  const needsRecipient=!broadcast&&!userId;
-  const users=useData<Pick<Page,'items'>>('/admin/notification-recipients?q='+encodeURIComponent(term),needsRecipient&&term.length>=2);
+  const [broadcast,setBroadcast]=useState(false);
+  const [selected,setSelected]=useState<NoticeRecipient[]>([]);
+  const [selecting,setSelecting]=useState(false);
+  const options=useData<Pick<MailOptions,'domains'|'progress'>>('/admin/notification-recipients/options',!userId&&!broadcast);
+  const targeted=!broadcast&&!userId;
+  const blocked=selecting||action.isPending||(targeted&&(!selected.length||selected.length>10000));
   return <form className="form-stack" onSubmit={event=>{
     const form=event.currentTarget;
     const data=formData(event),title=value(data,'subject').trim()||'Message from DInterns',content=value(data,'content');
-    action.mutate(broadcast
-      ?{path:'/admin/announcements',body:{title,body:content}}
-      :{path:'/admin/messages',body:{userId:userId||value(data,'user'),enrollmentId,clarification,subject:title,content}},
+    if(blocked)return;
+    if(broadcast&&!window.confirm('Send this notification to every active account?'))return;
+    action.mutate(userId
+      ?{path:'/admin/messages',body:{userId,enrollmentId,clarification,subject:title,content}}
+      :broadcast?{path:'/admin/announcements',body:{title,body:content}}
+      :{path:'/admin/notification-recipients/send',body:{title,body:content,userIds:selected.map(row=>row._id)}},
       {onSuccess:result=>{
-        form.reset();setSearch('');
-        onSent(broadcast?'Notification sent to '+result.recipients+' users.':'Notification sent.');
+        form.reset();setSelected([]);setBroadcast(false);
+        onSent(result.recipients===undefined?'Notification sent.':'Notification sent to '+result.recipients+(result.recipients===1?' user.':' users.'));
       }});
   }}>
-    {needsRecipient&&<>
-      <Field label="Find a user by name or email"><input value={search} onChange={event=>setSearch(event.target.value)}/></Field>
-      {term.length>=2&&users.error&&<Fault error={users.error}/>}
-      <Field label="Recipient"><select key={term} name="user" required defaultValue=""><option value="" disabled>Choose a recipient</option>{users.data?.items.map(item=><option key={item._id} value={item._id}>{item.fullName} · {item.email}</option>)}</select></Field>
+    {!userId&&<Field label="Audience"><select disabled={selecting||action.isPending} value={broadcast?'all':'selected'}
+      onChange={event=>{setBroadcast(event.target.value==='all');onSent('');action.reset();}}>
+      <option value="selected">Selected users</option><option value="all">Everyone</option>
+    </select></Field>}
+    {targeted&&<>
+      {options.error&&<Fault error={options.error} retry={options.refetch}/>}
+      <MailRecipientPicker notification options={options.data} selected={selected.map(row=>row.email)}
+        disabled={action.isPending} onLoading={setSelecting}
+        add={rows=>{onSent('');setSelected(current=>Array.from(new Map([...current,...rows].map(row=>[row._id,row])).values()));}}
+        remove={email=>setSelected(current=>current.filter(row=>row.email!==email))}/>
+      {selected.length>0&&<div><Button type="button" variant="ghost" disabled={selecting||action.isPending} onClick={()=>setSelected([])}>Clear selection</Button></div>}
+      {selected.length>10000&&<p role="alert">Select up to 10,000 users at a time.</p>}
     </>}
+    {broadcast&&<p className="info">Everyone includes all active students, coordinators, employees and admins.</p>}
     <Field label="Title (optional)"><input name="subject" maxLength={150}/></Field>
     <Field label="Message"><textarea name="content" required maxLength={4000}/></Field>
     {action.error&&<Fault error={action.error}/>}
-    <Button type="submit" busy={action.isPending}>Send Notification</Button>
+    <Button type="submit" busy={action.isPending} disabled={blocked}>Send Notification</Button>
   </form>;
 }
 function ScreenshotPreview({path,label}:{path:string;label:string}){

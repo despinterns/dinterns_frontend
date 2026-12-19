@@ -3,8 +3,13 @@
 .office-panel>svg{width:100%;display:block}.office-panel>div{padding:clamp(20px,4vw,36px)}.office-panel h1{color:white;font-size:clamp(24px,4vw,38px);margin:10px 0}.office-panel p,.office-panel a:not(.btn){color:#bfd5f8}.office-panel .actions{justify-content:center;margin:20px 0}.office-panel small{font-weight:700;letter-spacing:.14em;color:#87caff}
 @media(prefers-reduced-motion:no-preference){
 .office-line{stroke-dasharray:112;animation:office-code 3s steps(14) infinite}
-.office-dev{transform-origin:0 212px;animation:office-lean 3.3s ease-in-out infinite alternate}
-.office-hand{animation:office-type .22s ease-in-out infinite alternate}}
+.office-dev{transform-origin:0 242px;animation:office-lean 5.4s ease-in-out infinite}
+.office-head{transform-origin:0 186px;animation:office-look 7.5s ease-in-out infinite}
+.office-hand{transform-origin:43px 221px;animation:office-type 1s ease-in-out infinite}
+.office-finger{animation:office-tap .61s ease-in-out infinite}
+}
 @keyframes office-code{0%,100%{stroke-dashoffset:112}55%,85%{stroke-dashoffset:0}}
-@keyframes office-lean{from{transform:rotate(-3deg)}to{transform:rotate(4deg) translateY(2px)}}
-@keyframes office-type{to{transform:translateY(3px)}}
+@keyframes office-lean{0%,100%{transform:rotate(-1deg)}45%{transform:translateY(1.4px) rotate(1.2deg)}}
+@keyframes office-look{0%,24%,100%{transform:rotate(0)}38%,48%{transform:rotate(4deg) translateY(1.5px)}72%,84%{transform:rotate(-3deg)}}
+@keyframes office-type{0%,48%,100%{transform:rotate(0)}23%{transform:rotate(6deg) translateY(-1px)}70%{transform:rotate(-4deg) translateY(1px)}}
+@keyframes office-tap{0%,40%,100%{transform:translateY(0)}18%{transform:translateY(1.6px)}68%{transform:translateY(-1px)}}

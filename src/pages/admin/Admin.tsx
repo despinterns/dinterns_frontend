@@ -1,3 +1,4 @@
+import BulkActions from './BulkActions';
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -113,6 +114,7 @@ export function AdminOverview(){
   </>;
 }
 export function AdminList({section}:{section:Section}){
+  const bulkAdmin=useAccount().data?.role==='admin';
   const config=sections[section];
   const defaultStatus=section==='payments'?'successful':'';
   const defaultSort=section==='domains'?'':'newest';
@@ -177,6 +179,7 @@ export function AdminList({section}:{section:Section}){
       </div>}
       {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
       {list.data?.total===0&&<Empty title="No matching records"/>}
+      {bulkAdmin&&list.data&&(section==='applications'||section==='reviews')&&<BulkActions section={section} rows={list.data.items}/>}
       {Boolean(list.data?.items.length)&&<div className="table-scroll" tabIndex={0} aria-label={config.title+' table'}><table><thead><tr>{config.columns.map(([label])=><th key={label}>{label}</th>)}<th>Actions</th></tr></thead><tbody>
         {list.data!.items.map(row=><tr key={row._id}>{config.columns.map(([label,render])=><td key={label}>{render(row)??'—'}</td>)}<td><Button variant="ghost" onClick={()=>showRecord(row._id)}>View Details</Button></td></tr>)}
       </tbody></table></div>}

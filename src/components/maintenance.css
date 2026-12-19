@@ -1,0 +1,10 @@
+.office-page{display:grid;place-items:center;min-height:100dvh;padding:20px;background:radial-gradient(ellipse at top,#20488c,#091731 74%)}
+.office-panel{width:min(100%,720px);border-radius:24px;overflow:hidden;text-align:center;background:#112342;color:#c0d5f5;box-shadow:0 28px 80px #0005;border:1px solid #ffffff24}
+.office-panel>svg{width:100%;display:block}.office-panel>div{padding:clamp(20px,4vw,36px)}.office-panel h1{color:white;font-size:clamp(24px,4vw,38px);margin:10px 0}.office-panel p,.office-panel a:not(.btn){color:#bfd5f8}.office-panel .actions{justify-content:center;margin:20px 0}.office-panel small{font-weight:700;letter-spacing:.14em;color:#87caff}
+@media(prefers-reduced-motion:no-preference){
+.office-line{stroke-dasharray:112;animation:office-code 3s steps(14) infinite}
+.office-dev{transform-origin:0 212px;animation:office-lean 3.3s ease-in-out infinite alternate}
+.office-hand{animation:office-type .22s ease-in-out infinite alternate}}
+@keyframes office-code{0%,100%{stroke-dashoffset:112}55%,85%{stroke-dashoffset:0}}
+@keyframes office-lean{from{transform:rotate(-3deg)}to{transform:rotate(4deg) translateY(2px)}}
+@keyframes office-type{to{transform:translateY(3px)}}

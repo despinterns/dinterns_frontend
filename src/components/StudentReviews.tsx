@@ -77,16 +77,26 @@ function ReviewCarousel({items,program}:{items:PublicReview[];program:boolean}){
 
 export function StudentReviews({kind='site'}:{kind?:'site'|'program'}){
   const key='student-reviews-'+kind,program=kind==='program';
-  const reviews=useQuery({queryKey:['/reviews/public',kind],queryFn:({signal})=>loadReviews(kind,signal),refetchInterval:15000});
+  // Watch a stable marker even when reviews are hidden by the site settings.
+  const marker=useRef<HTMLDivElement>(null);
+  const [near,setNear]=useState(false);
+  useEffect(()=>{
+    if(!('IntersectionObserver' in window)){setNear(true);return;}
+    const observer=new IntersectionObserver(([entry])=>setNear(entry.isIntersecting),{rootMargin:'900px 0px'});
+    observer.observe(marker.current!);
+    return ()=>observer.disconnect();
+  },[]);
+  const reviews=useQuery({enabled:near,queryKey:['/reviews/public',kind],queryFn:({signal})=>loadReviews(kind,signal),refetchInterval:near?60000:false});
   const data=reviews.data;
-  if(!data?.visible)return null;
+  const anchor=<div ref={marker} aria-hidden="true"/>;
+  if(!data?.visible)return <>{anchor}</>;
 
-  return <section className="section container" aria-labelledby={key}>
+  return <>{anchor}<section className="section container" aria-labelledby={key}>
     <div className="section-title section-row">
       <div><h2 id={key}>{program?'Program Reviews':'Site Reviews'}</h2><p>{program?'Hear about students’ experiences in each internship domain.':'See what students say about using DInterns.'}</p></div>
       {data.total>0&&<div className="rating-summary"><Star aria-hidden="true" fill="currentColor" size={20}/><strong>{data.average.toFixed(1)}</strong>{data.showReviewCount!==false&&<span>· {data.total} {data.total===1?'review':'reviews'}</span>}</div>}
     </div>
     {reviews.error&&<Fault error={reviews.error} retry={reviews.refetch}/>}
     {data.items.length>0?<ReviewCarousel items={data.items} program={program}/>:<Empty title="No published reviews yet"/>}
-  </section>;
+  </section></>;
 }

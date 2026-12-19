@@ -1,7 +1,7 @@
+import {Journey} from '../../components/Journey';
 import {useEffect} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {ArrowRight,Award,BadgeCheck,BriefcaseBusiness,CalendarClock,CodeXml,Download,FileCheck2,GraduationCap,Headphones,Link2,ShieldCheck,Wallet,Clock3,ListChecks,Layers3} from 'lucide-react';
-import {motion,useReducedMotion} from 'framer-motion';
 import {useData} from '../../api/client';
 import {Empty,Fault,Skeleton} from '../../components/ui';
 import type {Domain,Page} from '../../types';
@@ -41,11 +41,10 @@ export default function Home(){
   useEffect(()=>{
     if(portfolioEnabled&&hash==='#student-portfolio')document.getElementById('student-portfolio')?.scrollIntoView();
   },[hash,portfolioEnabled]);
-  const reduced=useReducedMotion();
   return <>
     <section className="hero">
       <div className="container hero-grid">
-        <motion.div className="hero-copy" initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.4}}>
+        <div className="hero-copy">
           <div className="hero-badge"><span/><span>Virtual internships · Free to apply</span></div>
           <h1 className="hero-brandline">DInterns — Desperate Interns</h1>
           <h2 className="hero-tagline">From Desperate<br className="hero-line"/> to <em>Determined.</em></h2>
@@ -53,7 +52,7 @@ export default function Home(){
           <p>Gain practical experience, build real-world projects and develop industry-relevant skills through our virtual internship programmes.</p>
           <div className="actions hero-actions"><Link to="/internships" className="btn primary"><BriefcaseBusiness size={18}/>Apply Internship</Link><Link to="/verify-certificate" className="btn secondary"><ShieldCheck size={18}/>Verify Certificate</Link><Link to="/college-coordinator" className="btn secondary"><GraduationCap size={18}/>Become College Coordinator</Link></div>
           {portfolioEnabled&&<Link className="home-portfolio-jump" to="/#student-portfolio">Explore Student Portfolio <ArrowRight size={17} aria-hidden/></Link>}
-        </motion.div>
+        </div>
         <div className="hero-visual">
           <div className="hero-photo"><img src="/student-work.webp" alt="Student working on a laptop in a campus study space" fetchPriority="high"/></div>
           <div className="hero-note"><span className="hero-note-icon"><CodeXml size={22}/></span><div><strong>Build your portfolio</strong><small>Complete practical projects</small></div></div>
@@ -85,6 +84,7 @@ export default function Home(){
       {domains.isPending&&<Skeleton/>}{domains.error&&<Fault error={domains.error} retry={domains.refetch}/>}
       {domains.data?.length?<div className="card-grid">{domains.data.slice(0,3).map(domain=><DomainCard key={domain._id} domain={domain}/>)}</div>:domains.data&&<Empty title="No internships are open right now">New domains will appear here when applications open.</Empty>}
     </div></section>
+    <Journey/>
     <section className="certificate-showcase"><div className="container certificate-grid">
       <div className="certificate-copy"><span className="icon-tile light-tile"><Award size={24}/></span><h2>Earn a Verifiable Certificate of Completion</h2><p>Showcase your practical experience with a digitally generated DInterns internship completion certificate. Every issued certificate includes a unique ID linked to the official verification page.</p>
         <div className="actions"><Link className="btn primary" to="/internships">Start Your Journey</Link><Link className="btn dark-outline" to="/verify-certificate">Verify Certificate</Link></div><Link className="certificate-link" to="/documents?type=offer"><FileCheck2 size={17}/>Download Offer Letter</Link></div>

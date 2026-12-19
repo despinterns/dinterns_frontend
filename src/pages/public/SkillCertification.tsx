@@ -1,3 +1,4 @@
+import {LinkedInPost} from '../../components/LinkedInPost';
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -66,7 +67,7 @@ function useExamActions(){
   return {busy,error,message,start,unlock,download,confirmation,review,setReview};
 }
 type Actions=ReturnType<typeof useExamActions>;
-function ExamButtons({examId,progress,actions,canPay,canApplyPromo,amount,start}:{examId:string;progress?:ExamProgress;actions:Actions;canPay:boolean;canApplyPromo:boolean;amount?:number;start:()=>void}){
+function ExamButtons({examName,examId,progress,actions,canPay,canApplyPromo,amount,start}:{examName:string;examId:string;progress?:ExamProgress;actions:Actions;canPay:boolean;canApplyPromo:boolean;amount?:number;start:()=>void}){
   const attempt=progress?.attempt;
   const certificateId=progress?.certificateId;
   return <div className="actions">
@@ -76,7 +77,7 @@ function ExamButtons({examId,progress,actions,canPay,canApplyPromo,amount,start}
     {certificateId?progress?.siteReviewRequired?
       <Button onClick={()=>actions.setReview(true)}>Submit Site Review to Download</Button>:<>
       <Button variant="secondary" disabled={Boolean(actions.busy)} busy={actions.busy==='download:'+examId} onClick={()=>actions.download(examId)}><Download size={17}/>Download Certificate</Button>
-      <Link className="btn ghost" to={'/verify-certificate?id='+encodeURIComponent(certificateId)}>Verify Certificate</Link>
+      <Link className="btn ghost" to={'/verify-certificate?id='+encodeURIComponent(certificateId)}>Verify Certificate</Link><LinkedInPost kind="exam" name={examName} id={certificateId}/>
     </>:progress?.passed&&<CertificateCheckout key={examId} product="skill" referenceId={examId}
       amount={progress.payment?.amountInPaise??amount??2900} canPay={canPay} canApplyPromo={canApplyPromo} disabled={Boolean(actions.busy)}
       busy={actions.busy==='pay:'+examId} onUnlock={code=>void actions.unlock(examId,code)}/>}
@@ -117,7 +118,7 @@ export default function SkillCertification(){
         return <ExamCard key={exam._id} exam={exam}>
             {state?.attempt?.active===false&&<ResultScore result={state.attempt}/>}
             {canTake&&progress.isPending?<Loader text="Checking exam progress…"/>:canTake?
-              <ExamButtons examId={exam._id} progress={state} actions={actions} canPay={Boolean(settings.data?.paymentsConfigured)} canApplyPromo={Boolean(settings.data?.promoCodesEnabled)}
+              <ExamButtons examName={exam.name} examId={exam._id} progress={state} actions={actions} canPay={Boolean(settings.data?.paymentsConfigured)} canApplyPromo={Boolean(settings.data?.promoCodesEnabled)}
                 amount={settings.data?.examCertificateFee} start={()=>setSelected(exam)}/>:
               account.data===null?<Link className="btn primary" to={'/login?next='+encodeURIComponent(catalogue)}>Sign in to take exam</Link>:null}
         </ExamCard>;
@@ -214,7 +215,7 @@ export function ExaminationAttempt(){
       {!actions.message&&params.get('paymentReturn')==='payu'&&(progress.data?.[record.examId]?.certificateId?
         <Status>Payment verified. Your skill certificate is unlocked.</Status>:
         <div className="info" role="status">Check your certificate status below.</div>)}
-      <ExamButtons examId={record.examId} progress={progress.data?.[record.examId]??{attempt:record,passed:record.passed}}
+      <ExamButtons examName={record.examName} examId={record.examId} progress={progress.data?.[record.examId]??{attempt:record,passed:record.passed}}
         actions={actions} canPay={Boolean(settings.data?.paymentsConfigured)} canApplyPromo={Boolean(settings.data?.promoCodesEnabled)} amount={settings.data?.examCertificateFee}
         start={()=>void actions.start(record.examId)}/>
     </section>}

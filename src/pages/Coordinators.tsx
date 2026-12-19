@@ -200,7 +200,7 @@ export function CoordinatorDashboard(){
             <div><dt>Refund adjustments this month</dt><dd>{rupees(totals.reversedPaise)}</dd></div>
             <div><dt>Payout recorded for this month</dt><dd>{rupees(totals.paidPaise)}</dd></div>
             <div><dt>Outstanding through this month</dt><dd>{rupees(totals.payablePaise)}</dd></div>
-          </dl><p>Admins can pay your available balance after you unlock payouts and save a UPI ID. Refunds can reduce the balance.</p>
+          </dl><p>Admins can pay your available balance on the monthly payout day after you unlock payouts and save a UPI ID. Refunds can reduce the balance.</p>
         </section>
       </div>
       <section className="coordinator-history"><h2>Payout history</h2>
@@ -214,7 +214,7 @@ export function CoordinatorDashboard(){
     </div>}
   </>;
 }
-type CoordinatorPage=Page&{month:string;currentMonth:string;testMode:boolean};
+type CoordinatorPage=Page&{canPay:boolean;payOn:string;month:string;currentMonth:string;testMode:boolean};
 export function AdminCoordinators(){
   const isAdmin=useAccount().data?.role==='admin';
   const [status,setStatus]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
@@ -222,7 +222,7 @@ export function AdminCoordinators(){
   const [referralPage,setReferralPage]=useState(1),[removing,setRemoving]=useState(false);
   const q=useDebounced(search);
   const params=new URLSearchParams({q,page:String(page),...(status?{status}:{})});
-  const query=useData<CoordinatorPage>('/admin/coordinators?'+params);
+  const query=useData<CoordinatorPage>('/admin/coordinators?'+params,true,30000);
   const data=query.data,action=useAction(['/admin/coordinators','/coordinator']);
   function select(row:Row,mode:'review'|'payout'){action.reset();setReferralPage(1);setRemoving(false);setSelection({row,mode});}
   const row=selection?.row;
@@ -235,6 +235,7 @@ export function AdminCoordinators(){
   const reports=useData<Payout[]>('/admin/coordinators/'+row?._id+'/payouts',selection?.mode==='review'&&canHaveBalance);
   const referred=useData<Page>('/admin/coordinators/'+row?._id+'/referrals?page='+referralPage,selection?.mode==='review'&&canHaveBalance);
   return <><PageHeading title="College Coordinators">Review applications, view referral earnings and pay coordinator balances and view payout reports.</PageHeading>
+    {isAdmin&&data&&<p className="info">{data.canPay?'Payouts are open today':'Next payout day'} &middot; <strong>{day(data.payOn)}</strong> (IST)</p>}
     <div className="filter-bar">
       <label className="search-field"><input type="search" aria-label="Search coordinator applications" placeholder="Search name, college or email" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></label>
       <select aria-label="Application status" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
@@ -246,7 +247,7 @@ export function AdminCoordinators(){
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
       {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge>{item.status==='approved'&&item.termEndsAt&&<div><small>Ends {day(item.termEndsAt)}</small></div>}{item.reapplyUntil&&<div><small>Reapply by {day(item.reapplyUntil)}</small></div>}</td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
         <Button variant="secondary" onClick={()=>select(item,'review')}>{isAdmin&&item.status==='pending'?'Review':'Details'}</Button>
-        {isAdmin&&['approved','removed','settlement'].includes(item.status)&&<Button disabled={!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
+        {isAdmin&&['approved','removed','settlement'].includes(item.status)&&<Button disabled={!data.canPay||!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
         {item.status==='approved'&&(!item.telegramClickedAt?<small>Telegram link required</small>:!item.upiId&&<small>UPI ID required</small>)}
       </div></td></tr>)}
     </tbody></table></div><Pagination page={data} change={setPage}/></>:<Empty title="No coordinator applications found"/>)}
@@ -301,7 +302,7 @@ export function AdminCoordinators(){
             <div className="actions"><Button type="submit" variant="danger" busy={action.isPending}>Confirm removal</Button>
               <Button type="button" variant="secondary" onClick={()=>setRemoving(false)}>Cancel</Button></div>
           </form>)}
-      </>:<form className="form-stack" onSubmit={event=>{
+      </>:!data?.canPay?<p>Payouts are closed. Next payout day is {day(data?.payOn)} (IST).</p>:<form className="form-stack" onSubmit={event=>{
         const form=formData(event);
         action.mutate({path:'/admin/coordinators/'+row._id+'/payout',body:{upiId:row.upiId,amountPaise:row.financials.payablePaise,reference:value(form,'reference')}},{
           onSuccess:()=>{toast('Payout recorded.');setSelection(null);}

@@ -1,3 +1,4 @@
+import {MaintenanceGate} from './components/Maintenance';
 import {lazy,Suspense,useEffect} from 'react';
 import {BrowserRouter,Navigate,Route,Routes,useLocation} from 'react-router-dom';
 import {PublicLayout,DashboardLayout} from './components/Layout';
@@ -20,9 +21,9 @@ const ManageVirtualLabs=lazy(()=>import('./pages/admin/VirtualLabs'));
 const ExaminationAttempt=lazy(()=>import('./pages/public/SkillCertification').then(module=>({default:module.ExaminationAttempt})));
 const Auth=lazy(()=>import('./pages/auth/Auth'));
 const Track=lazy(()=>import('./pages/student/Track'));
-const Overview=lazy(()=>import('./pages/student/Student').then(module=>({default:module.Overview})));
+const Overview=lazy(()=>import('./pages/student/Learning'));
 const Joined=lazy(()=>import('./pages/student/Student').then(module=>({default:module.Joined})));
-const Profile=lazy(()=>import('./pages/student/Student').then(module=>({default:module.Profile})));
+const Profile=lazy(()=>import('./pages/student/Profile'));
 const Contact=lazy(()=>import('./pages/public/Resources').then(module=>({default:module.Contact})));
 const Documents=lazy(()=>import('./pages/public/Resources').then(module=>({default:module.Documents})));
 const Policy=lazy(()=>import('./pages/public/Resources').then(module=>({default:module.Policy})));
@@ -46,6 +47,11 @@ const PayoutManagement=lazy(()=>import('./pages/admin/Payouts').then(module=>({d
 const PayoutHistory=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutHistory})));
 const PayoutSettings=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSettings})));
 const PayoutSetup=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSetup})));
+const Operations=()=>import('./pages/admin/Operations');
+const Health=lazy(()=>Operations().then(m=>({default:m.Health})));
+const Maintenance=lazy(()=>Operations().then(m=>({default:m.Maintenance})));
+const Security=lazy(()=>Operations().then(m=>({default:m.Security})));
+const LinkedInCallback=lazy(()=>import('./components/LinkedInPost').then(m=>({default:m.LinkedInCallback})));
 const Employees=lazy(()=>import('./pages/admin/Employees'));
 const EmployeePayouts=lazy(()=>import('./pages/employee/EmployeePayouts'));
 const sections:Section[]=['applications','submissions','users','domains','reviews','support','payments','certificates'];
@@ -63,7 +69,9 @@ function ContactRedirect(){
 }
 function RouteEffects(){
   const {pathname,hash}=useLocation();
-  useEffect(()=>{document.title=pageTitle(pathname);},[pathname]);
+  useEffect(()=>{document.title=pageTitle(pathname);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      document.querySelector('main')?.animate?.([{opacity:.6},{opacity:1}],{duration:180});},[pathname]);
   useEffect(()=>{
     if(hash){const target=()=>document.getElementById(hash.slice(1))?.scrollIntoView();const timer=setTimeout(target,170);return()=>clearTimeout(timer);}
     window.scrollTo(0,0);
@@ -71,7 +79,8 @@ function RouteEffects(){
   return null;
 }
 export default function App(){
-  return <BrowserRouter><RouteEffects/><OfflineNotice/><ToastRegion/><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
+  return <BrowserRouter><RouteEffects/><OfflineNotice/><ToastRegion/><MaintenanceGate><Suspense fallback={<Loader text="Loading page…"/>}><Routes>
+    <Route path="linkedin/callback" element={<LinkedInCallback/>}/>
     <Route path="p/:slug" element={<PublicPortfolio/>}/>
     <Route element={<PublicLayout/>}>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
@@ -108,6 +117,9 @@ export default function App(){
       <Route path="broadcast" element={<Broadcast/>}/>
       <Route path="promos" element={<AdminPromos/>}/>
       <Route path="portfolios" element={<AdminPortfolios/>}/>
+      <Route path="health" element={<Health/>}/>
+      <Route path="maintenance" element={<Maintenance/>}/>
+      <Route path="security" element={<Security/>}/>
       <Route path="employees" element={<Employees/>}/>
       <Route path="payout-management" element={<PayoutManagement/>}/>
       <Route path="payment-history" element={<PayoutHistory/>}/>
@@ -116,5 +128,5 @@ export default function App(){
       {sections.map(section=><Route key={section} path={section} element={<AdminList key={section} section={section}/>}/>)}
       <Route path="messages" element={<Navigate to="/admin/notifications" replace/>}/><Route path="notifications" element={<SendNotifications/>}/><Route path="settings" element={<AdminSettings/>}/><Route path="coordinators" element={<AdminCoordinators/>}/>
     </Route>
-  </Routes></Suspense></BrowserRouter>;
+  </Routes></Suspense></MaintenanceGate></BrowserRouter>;
 }

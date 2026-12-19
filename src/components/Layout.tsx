@@ -1,7 +1,7 @@
+import {ThemeButton,MobileBar} from './Appearance';
 import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor} from 'lucide-react';
-import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
@@ -16,7 +16,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
   const [mode,setMode]=useState<'hover'|'click'|null>(null);
   const closeTimer=useRef<number>(undefined);
   const trigger=useRef<HTMLButtonElement>(null);
-  const location=useLocation(),reduced=useReducedMotion(),menuId=useId();
+  const location=useLocation(),menuId=useId();
   const open=mode!==null;
   useEffect(()=>{
     setMode(null);
@@ -52,7 +52,7 @@ function Drop({label,ariaLabel,children}:{label:ReactNode;ariaLabel?:string;chil
     }}
     onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setMode(null);}}>
     <button ref={trigger} type="button" className="nav-trigger" aria-label={ariaLabel} aria-expanded={open} aria-controls={open?menuId:undefined} onClick={()=>setMode(current=>current==='click'?null:'click')}>{label}<ChevronDown size={15}/></button>
-    <AnimatePresence>{open&&<motion.div id={menuId} className="dropdown" initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}}>{children}</motion.div>}</AnimatePresence>
+    {open&&<div id={menuId} className="dropdown">{children}</div>}
   </div>;
 }
 function PortfolioFeatureLink(){
@@ -73,7 +73,7 @@ function useLogout(){
   }};
 }
 export function PublicLayout(){
-  const account=useAccount(),location=useLocation(),reduced=useReducedMotion();
+  const account=useAccount(),location=useLocation();
   const [expanded,setExpanded]=useState(false);
   const [docked,setDocked]=useState(()=>window.scrollY>8);
   const {error,busy,logout}=useLogout();
@@ -93,17 +93,17 @@ export function PublicLayout(){
   const authSuffix=['/login','/signup','/recover'].includes(location.pathname)&&authParams.size?'?'+authParams:'';
   return <>
     <a href="#main" className="skip">Skip to content</a>
-    <div className="nav-wrap" data-docked={docked}><motion.header className="public-nav" initial={reduced?false:{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
+    <div className="nav-wrap" data-docked={docked}><header className="public-nav">
       <Brand/>
       <nav className="desktop-nav" aria-label="Main navigation"><NavItems/></nav>
       <div className="nav-actions">
-        {user?<><Link className="btn primary nav-dashboard" to={'/'+user.role}>{dashboardLabel[user.role]}</Link><Notifications/><Drop ariaLabel="Profile" label={<span className="avatar" aria-hidden>{initials(user.fullName)}</span>}><Link to={'/'+user.role}>{dashboardLabel[user.role]}</Link><button disabled={busy} onClick={logout}>Logout</button></Drop></>
-          :<><Link className="login-link" to={'/login'+authSuffix}>Login</Link><Link className="btn primary signup-link" to={'/signup'+authSuffix}>Sign Up</Link></>}
+        {user?<><Link className="btn primary nav-dashboard" to={'/'+user.role}>{dashboardLabel[user.role]}</Link><ThemeButton/><Drop ariaLabel="Profile" label={<span className="avatar" aria-hidden>{initials(user.fullName)}</span>}><Link to={'/'+user.role}>{dashboardLabel[user.role]}</Link><button disabled={busy} onClick={logout}>Logout</button></Drop></>
+          :<><ThemeButton/><Link className="login-link" to={'/login'+authSuffix}>Login</Link><Link className="btn primary signup-link" to={'/signup'+authSuffix}>Sign Up</Link></>}
         <button className="icon-btn mobile-trigger" aria-label={expanded?'Close navigation':'Open navigation'} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<X size={23}/>:<Menu size={23}/>}</button>
       </div>
-      <AnimatePresence>{expanded&&<motion.nav aria-label="Mobile navigation" className="mobile-nav" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}><NavItems/>{user?<Link to={'/'+user.role}>Dashboard</Link>:<div className="actions"><Link className="btn secondary" to={'/login'+authSuffix}>Login</Link><Link className="btn primary" to={'/signup'+authSuffix}>Sign Up</Link></div>}</motion.nav>}</AnimatePresence>
-    </motion.header>{error!=null&&<Fault error={error}/>}</div>
-    <main id="main"><PageErrorBoundary key={location.pathname}><Outlet/></PageErrorBoundary></main><Footer/>
+      {expanded&&<nav aria-label="Mobile navigation" className="mobile-nav"><NavItems/>{user?<Link to={'/'+user.role}>Dashboard</Link>:<div className="actions"><Link className="btn secondary" to={'/login'+authSuffix}>Login</Link><Link className="btn primary" to={'/signup'+authSuffix}>Sign Up</Link></div>}</nav>}
+    </header>{error!=null&&<Fault error={error}/>}</div>
+    <main id="main"><PageErrorBoundary key={location.pathname}><Outlet/></PageErrorBoundary></main><Footer/><MobileBar role={user?.role}/>{user&&<Notifications key={user._id}/>}
   </>;
 }
 const footerGroups=[
@@ -158,6 +158,9 @@ const adminNav:readonly AdminNavItem[]=[
   ['Sign in as Payout Manager','payout-setup',ShieldCheck,'payout-setup'],
   ['Employees','employees',UsersRound,'admin'],
   ['College Coordinators','coordinators',GraduationCap],
+  ['System Health','health',LayoutDashboard,'admin'],
+  ['Maintenance','maintenance',Settings,'admin'],
+  ['Account Security','security',ShieldCheck,'admin'],
   ['Payout Settings','payout-settings',Settings,'manager'],
   ['Settings','settings',Settings],
 ];
@@ -171,20 +174,28 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   const user=account.data;
   const employeeAdmin=role==='admin'&&user?.role==='employee';
   const canAccess=Boolean(user&&(user.role===role||employeeAdmin||(role==='student'&&user.role==='coordinator')));
-  const payoutAccess=useData<{manager:boolean;signInAvailable:boolean}>('/admin/payout-access',role==='admin'&&user?.role==='admin',15000);
-  useEffect(()=>{
-    if(!canAccess)return;
-    // These bundles contain several sidebar destinations. Start loading them while the current page is open.
-    if(role==='admin')void import('../pages/admin/Admin').catch(()=>{});
-    if(role==='student')void import('../pages/student/Student').catch(()=>{});
-  },[canAccess,role]);
-  const activity=useData<{through:string;sections:Record<string,boolean>}>('/admin/activity',role==='admin'&&user?.role==='admin',30000);
-  const seen=useAction(['/admin/activity']);
-  const lastOpened=useRef('');
   const opened=location.pathname.split('/')[2]??'';
+  const payoutAccess=useData<{manager:boolean;signInAvailable:boolean}>('/admin/payout-access',role==='admin'&&user?.role==='admin',15000);
+  // Fetch the requested dashboard module in parallel with the session check.
+  useEffect(()=>{
+    if(role==='admin'&&['','overview','applications','submissions','users','domains','reviews','support','payments','certificates','settings'].includes(opened))
+      void import('../pages/admin/Admin').catch(()=>{});
+    if(role==='student'&&(!opened||opened==='overview'))void import('../pages/student/Learning').catch(()=>{});
+    if(role==='student'&&opened==='profile')void import('../pages/student/Profile').catch(()=>{});
+    if(role==='student'&&opened==='internships'&&location.pathname.split('/').length<=3)
+      void import('../pages/student/Student').catch(()=>{});
+  },[role,location.pathname]);
+  const activity=useData<{through:string;sections:Record<string,boolean>}>('/admin/activity',role==='admin'&&user?.role==='admin',30000);
+  const cache=useQueryClient();
+  // Apply the acknowledged checkpoint locally. A newer poll may already contain new activity.
+  const seen=useAction();
+  const lastOpened=useRef('');
   function markSeen(section:string){
     const data=activity.data;
-    if(data?.sections[section])seen.mutate({path:'/admin/activity',method:'PATCH',body:{section,through:data.through}});
+    if(data?.sections[section])seen.mutate({path:'/admin/activity',method:'PATCH',body:{section,through:data.through}},{
+      onSuccess:()=>cache.setQueryData<typeof data>(['/admin/activity'],current=>
+        current?.through===data.through?{...current,sections:{...current.sections,[section]:false}}:current),
+    });
   }
   useEffect(()=>{
     if(role!=='admin'||!activity.data||lastOpened.current===opened)return;
@@ -205,7 +216,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
     if(access==='payout-setup')return !payoutAccess.data?.manager&&payoutAccess.data?.signInAvailable;
     return true;
   });
-  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['My Payouts','overview',CreditCard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
+  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['Overview','overview',LayoutDashboard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
     role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
   return <div className="dashboard">
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
@@ -234,13 +245,13 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
         </div>
       </div>
     </aside>
-    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><Notifications/></div></header>
+    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><ThemeButton/></div></header>
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>
       {role==='admin'&&managerPage&&!payoutAccess.data?.manager?(payoutAccess.isPending?<Loader/>:<div className="panel form-panel">Only the payout manager can open this page.</div>):
         <Suspense fallback={<Loader text="Loading page…"/>}><Outlet/></Suspense>}
       </PageErrorBoundary>
-    </main></div>
+    </main></div><MobileBar role={role}/><Notifications key={user._id}/>
   </div>;
 }

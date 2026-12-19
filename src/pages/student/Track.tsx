@@ -1,3 +1,4 @@
+import {LinkedInPost} from '../../components/LinkedInPost';
 import {useEffect,useState,type ReactNode} from 'react';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {flushSync} from 'react-dom';
@@ -215,7 +216,7 @@ export default function Track(){
       <Step title="Download Offer Letter" state={offered?'done':row.rulesAcceptedAt&&!expired?'current':'locked'}>{row.rulesAcceptedAt&&!expired&&<>
         {!row.offerLetterUnlocked&&<p>Click Join Telegram to unlock your offer letter.</p>}
         <TelegramLink url={officialTelegramUrl} label="Join Telegram" path="/student/telegram-click" unlocked={Boolean(row.offerLetterUnlocked)} refresh="/student/enrollments"/>
-        {row.offerLetterUnlocked&&<div className="actions"><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='offer-letter'} onClick={()=>document('offer-letter')}><Download size={17}/>Download Offer Letter</Button><Button variant="ghost" disabled={Boolean(busy)} busy={busy==='offer-letterpreview'} onClick={()=>document('offer-letter',true)}><Eye size={17}/>View PDF</Button></div>}
+        {row.offerLetterUnlocked&&<div className="actions"><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='offer-letter'} onClick={()=>document('offer-letter')}><Download size={17}/>Download Offer Letter</Button><Button variant="ghost" disabled={Boolean(busy)} busy={busy==='offer-letterpreview'} onClick={()=>document('offer-letter',true)}><Eye size={17}/>View PDF</Button><LinkedInPost kind="offer" name={row.domainName}/></div>}
       </>}</Step>
       <Step title="Download Internship Tasks" state={tasks?'done':offered&&!expired?'current':'locked'}>{offered&&!expired&&<><p>{row.totalTasks} available · {row.minimumRequiredTasks} required · Document version {row.taskVersion}</p><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='tasks'} onClick={()=>document('tasks')}><Download size={17}/>Download Internship Tasks</Button></>}</Step>
       <Step title="Submit Completed Tasks" state={submission&&!canSubmit?'done':tasks&&canSubmit?'current':'locked'}>
@@ -242,7 +243,7 @@ export default function Track(){
         {refunded&&<p>Your certificate payment was refunded. Contact support for help.</p>}
       </Step>
       <Step title="Completion Certificate" state={cert?'done':row.certificate?.status==='revoked'?'current':'locked'}>
-        {cert&&<div className="actions"><Button disabled={Boolean(busy)} busy={busy==='certificate'} onClick={()=>document('certificate')}><Download size={17}/>Download Certificate</Button><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='certificatepreview'} onClick={()=>document('certificate',true)}><Eye size={17}/>View Certificate</Button>
+        {cert&&<div className="actions"><Button disabled={Boolean(busy)} busy={busy==='certificate'} onClick={()=>document('certificate')}><Download size={17}/>Download Certificate</Button><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='certificatepreview'} onClick={()=>document('certificate',true)}><Eye size={17}/>View Certificate</Button><LinkedInPost kind="internship" name={row.certificate.domainName||row.domainName} id={row.certificate.certificateId||row.studentInternshipId}/>
           <Button variant="secondary" disabled={Boolean(busy)} onClick={()=>{action.reset();setCertificateEditError(null);setModal('certificateEdit');}}>Edit Certificate</Button>
           <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(row.studentInternshipId);setStatus('Verification ID copied.');})}><Copy size={16}/>Copy Verification ID</Button>
           <Button variant="ghost" onClick={()=>perform('copy',async()=>{await navigator.clipboard.writeText(idLink.toString());setStatus('Verification link copied.');})}>Copy Verification Link</Button></div>}

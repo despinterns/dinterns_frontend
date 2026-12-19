@@ -1,6 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode,type ButtonHTMLAttributes,type FormEvent} from 'react';
 import {AlertCircle,CheckCircle2,FolderOpen,LoaderCircle,X} from 'lucide-react';
-import {motion,useReducedMotion} from 'framer-motion';
 import {Link} from 'react-router-dom';
 import {errorText} from '../api/client';
 import {type Page} from '../types';
@@ -11,7 +10,7 @@ export function Brand({light=false}:{light?:boolean}){
 export function Button({variant='primary',busy,children,className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'|'ghost'|'danger';busy?:boolean}){
   return <button {...props} className={'btn '+variant+' '+className} disabled={props.disabled||busy}>{busy&&<LoaderCircle size={17} className="spin" aria-hidden/>}{children}</button>;
 }
-export function Loader({text='Connecting to DInterns…'}:{text?:string}){return <div role="status" className="loading"><LoaderCircle className="spin" size={24}/>{text}</div>;}
+export function Loader({text='Connecting to DInterns…'}:{text?:string}){return <div role="status" className="loading" aria-label={text}><div aria-hidden="true"><i/><i/><i/></div><small>{text}</small></div>;}
 export function Skeleton({count=3}:{count?:number}){return <div className="card-grid" role="status" aria-label="Loading">{Array.from({length:count},(_,i)=><div className="skeleton" key={i}/>)}</div>;}
 export function Fault({error,retry}:{error:unknown;retry?:()=>unknown}){
   return <div className="fault" role="alert"><AlertCircle size={19}/><span>{errorText(error)}</span>{retry&&<Button variant="ghost" type="button" onClick={()=>retry()}>Retry</Button>}</div>;
@@ -32,12 +31,11 @@ export function Field({label,children,error}:{label:string;children:ReactNode;er
 }
 export function Modal({title,children,close,side=false}:{title:string;children:ReactNode;close:()=>void;side?:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
-  const reduced=useReducedMotion();
   useEffect(()=>{const node=dialog.current;node?.showModal();return ()=>node?.close();},[]);
   return <dialog ref={dialog} className={side?'side-panel':undefined} aria-label={title} onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
-    <motion.div initial={reduced?false:side?{opacity:0,x:24}:{opacity:0,y:8}} animate={{opacity:1,x:0,y:0}} className="dialog-body">
+    <div className="dialog-body">
       <header><h2>{title}</h2><button className="icon-btn" type="button" onClick={close} aria-label="Close"><X size={21}/></button></header>{children}
-    </motion.div>
+    </div>
   </dialog>;
 }
 export function Pagination({page,change}:{page:Page<unknown>;change:(value:number)=>void}){
@@ -65,7 +63,21 @@ export function ToastRegion(){
     window.addEventListener('dinterns:toast',display);
     return ()=>{window.removeEventListener('dinterns:toast',display);window.clearTimeout(timer);};
   },[]);
-  return <div className="toast-region" aria-live="polite">{message&&<Status>{message}</Status>}</div>;
+  return <div className="toast-region" aria-live="polite">{message&&<Status>{message}<button type="button" aria-label="Dismiss message" onClick={()=>setMessage('')}><X size={17}/></button></Status>}</div>;
 }
 export function Status({children}:{children:ReactNode}){return <div className="success" role="status"><CheckCircle2 size={19}/>{children}</div>;}
 export function EmailPromotionsNote(){return <small>The email may appear in your Promotions tab.</small>;}
+
+export function useConfirmation(){
+  const [request,setRequest]=useState<{title:string;message:string;accept:()=>void}>();
+  function ask(title:string,message:string,accept:()=>void){setRequest({title,message,accept});}
+  const cancel=()=>setRequest(undefined);
+  const dialog=request&&<Modal title={request.title} close={cancel}>
+    <p>{request.message}</p>
+    <div className="actions">
+      <Button type="button" variant="secondary" onClick={cancel}>Cancel</Button>
+      <Button type="button" onClick={()=>{cancel();request.accept();}}>Confirm</Button>
+    </div>
+  </Modal>;
+  return {ask,dialog};
+}

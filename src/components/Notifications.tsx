@@ -1,22 +1,92 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Bell} from 'lucide-react';
-import {Link} from 'react-router-dom';
-import {useAction,useData} from '../api/client';
+import {Link,useLocation} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {get,useAction,useData} from '../api/client';
 import {day,type Notice,type Page} from '../types';
 import {Button,Empty,Fault,Loader,Modal,Pagination} from './ui';
+
+type Inbox=Page<Notice>&{unread:number};
+function chime(context:AudioContext){
+  for(const [delay,hz] of [[0,880],[.14,1318.5]]){
+    const tone=context.createOscillator(),volume=context.createGain(),start=context.currentTime+delay;
+    tone.frequency.value=hz;
+    volume.gain.setValueAtTime(0,start);
+    volume.gain.linearRampToValueAtTime(.085,start+.012);
+    volume.gain.exponentialRampToValueAtTime(.0001,start+.75);
+    tone.connect(volume).connect(context.destination);
+    tone.start(start);
+    tone.stop(start+.8);
+  }
+}
 export function Notifications(){
   const [open,setOpen]=useState(false),[page,setPage]=useState(1);
-  const query=useData<Page<Notice>&{unread:number}>('/notifications?page='+page,true,25000);
-  const popup=useData<Notice|null>('/notifications/pending-popup',true,5000);
+  const first=useData<{items:Pick<Notice,'_id'|'createdAt'|'readAt'|'popup'>[];unread:number}>('/notifications?summary=1',true,8000);
+  const popup=useData<Notice|null>('/notifications/pending-popup',Boolean(first.data?.unread));
+  const [hidden,setHidden]=useState('');
+  const announcement=popup.data&&popup.data._id!==hidden&&!open?popup.data:null;
+  const path='/notifications?page='+page;
+  const query=useQuery({queryKey:[path],queryFn:({signal})=>get<Inbox>(path,signal),enabled:open,staleTime:0});
+  const count=first.data?.unread??0;
+  const location=useLocation();
+  const wrap=useRef<HTMLDivElement>(null),bell=useRef<HTMLButtonElement>(null);
+  const audio=useRef<AudioContext|null>(null);
+  const latest=useRef<string|undefined>(undefined),[ring,setRing]=useState('');
+  useEffect(()=>{
+    function enable(){
+      if(!window.AudioContext)return;
+      try{
+        audio.current??=new AudioContext();
+        if(audio.current.state==='suspended')void audio.current.resume().catch(()=>{});
+      }catch{/* The visual alert still works. */}
+    }
+    document.addEventListener('pointerdown',enable);
+    document.addEventListener('keydown',enable);
+    return ()=>{
+      document.removeEventListener('pointerdown',enable);
+      document.removeEventListener('keydown',enable);
+      void audio.current?.close().catch(()=>{});
+      audio.current=null;
+    };
+  },[]);
+  useEffect(()=>{
+    if(!first.data)return;
+    const item=first.data.items[0];
+    const id=item?item.createdAt+'|'+item._id:'';
+    if(latest.current!==undefined&&id>latest.current&&item&&!item.readAt){
+      setRing(id);
+      if(open)void query.refetch();
+      if(item.popup&&popup.data===null)void popup.refetch();
+      if(audio.current?.state==='running')chime(audio.current);
+    }
+    latest.current=id;
+  },[first.data]);
+  useEffect(()=>{setOpen(false);setSelected(null);},[location]);
+  useEffect(()=>{
+    if(!open&&!announcement)return;
+    function dismiss(){setOpen(false);if(announcement)setHidden(announcement._id);}
+    const outside=(e:Event)=>{if(!wrap.current?.contains(e.target as Node))dismiss();};
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){dismiss();bell.current?.focus();}};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    document.addEventListener('keydown',escape);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('focusin',outside);
+      document.removeEventListener('keydown',escape);
+    };
+  },[open,announcement]);
   const [selected,setSelected]=useState<Notice|null>(null);
   const action=useAction(['/notifications']);
   function read(notice:Notice){
     action.mutate({path:'/notifications/'+notice._id+'/read',method:'PATCH'});
   }
-  return <div className="notification-wrap">
-    <button className="icon-btn bell" aria-expanded={open} aria-label={(query.data?.unread||0)+' unread notifications'} onClick={()=>setOpen(!open)}><Bell size={20}/>{Boolean(query.data?.unread)&&<small>{query.data!.unread}</small>}</button>
+  return <div ref={wrap} className="notification-wrap">
+    <button ref={bell} className="icon-btn bell" aria-expanded={open} aria-label={count+' unread notifications'} onClick={()=>{if(popup.data)setHidden(popup.data._id);setPage(1);setOpen(!open);}}>
+      <Bell key={ring} className={ring?'ringing':''} size={24}/>{count>0&&<small>{count>99?'99+':count}</small>}
+    </button>
     {open&&<section className="notification-menu">
-      <header><strong>Notifications</strong><Button variant="ghost" disabled={!query.data?.unread} onClick={()=>action.mutate({path:'/notifications/read-all',method:'PATCH'})}>Mark all read</Button></header>
+      <header><strong>Notifications</strong><Button variant="ghost" disabled={!count} onClick={()=>action.mutate({path:'/notifications/read-all',method:'PATCH'})}>Mark all read</Button></header>
       {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
       {action.error&&<Fault error={action.error}/>}
       {query.data?.items.map(item=>{
@@ -30,14 +100,15 @@ export function Notifications(){
       {query.data?.total===0&&<Empty title="You're all caught up"/>}
       {query.data&&<Pagination page={query.data} change={setPage}/>}
     </section>}
-    {selected&&<Modal title={selected.title} close={()=>setSelected(null)}><p className="notice-message">{selected.body}</p></Modal>}
-    {popup.data&&!selected&&<aside key={popup.data._id} className="panel announcement-popup" aria-label="New notification">
-      <div role="status"><strong>{popup.data.title}</strong><p className="notice-message">{popup.data.body}</p></div>
+    {announcement&&!selected&&<aside className="panel announcement-popup" aria-label="New notification">
+      <div role="status"><strong>{announcement.title}</strong><p className="notice-message">{announcement.body}</p></div>
       {action.error&&<Fault error={action.error}/>}
       <div className="actions">
-        {popup.data.href&&<Link className="btn secondary" to={popup.data.href} onClick={()=>read(popup.data!)}>View details</Link>}
-        <Button busy={action.isPending} onClick={()=>read(popup.data!)}>Dismiss</Button>
+        {announcement.href&&<Link className="btn secondary" to={announcement.href} onClick={()=>read(announcement)}>View details</Link>}
+        <Button busy={action.isPending} onClick={()=>read(announcement)}>Dismiss</Button>
       </div>
     </aside>}
+    {selected&&<Modal title={selected.title} close={()=>setSelected(null)}><p className="notice-message">{selected.body}</p></Modal>}
+
   </div>;
 }

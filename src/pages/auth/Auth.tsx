@@ -37,6 +37,8 @@ export default function AuthPage({mode}:{mode:'login'|'signup'|'recover'}){
   const [resetEmail,setResetEmail]=useState(''),[sentEmail,setSentEmail]=useState('');
   const [resendIn,setResendIn]=useState(0);
   const navigate=useNavigate(),query=useQueryClient();
+  const [factor,setFactor]=useState(false);
+  const [token,setToken]=useState('');
   const loginForm=useForm<z.infer<typeof login>>({resolver:zodResolver(login),defaultValues:{remember:false}});
   const signupForm=useForm<Signup>({resolver:zodResolver(signup),defaultValues:{accepted:false}});
   const recoveryForm=useForm<z.infer<typeof recovery>>({resolver:zodResolver(recovery)});
@@ -75,10 +77,13 @@ export default function AuthPage({mode}:{mode:'login'|'signup'|'recover'}){
   return <div className="auth-bg"><section className="panel auth-card">
     <span className="icon-tile"><LockKeyhole size={24}/></span><h1>{title}</h1>
     {mode==='login'&&<><p>Sign in to your DInterns account.</p><form className="form-stack" onSubmit={loginForm.handleSubmit(input=>submit(async()=>{
-      await signIn(await request<Account>('/auth/login','POST',input));
+      const response=await request<Account|{factorRequired:true}>('/auth/login','POST',{...input,...(factor?{factor:token.trim()}:{})});
+      if('factorRequired' in response){setFactor(true);return;}
+      await signIn(response);
     }))}>
       <Field label="Email or mobile number" error={loginForm.formState.errors.identifier?.message}><input autoComplete="username" {...loginForm.register('identifier')}/></Field>
       <Field label="Password" error={loginForm.formState.errors.password?.message}>{pass(loginForm.register('password'))}</Field>
+      {factor&&<><Field label="Google Authenticator code"><input required autoFocus autoComplete="one-time-code" value={token} onChange={e=>setToken(e.target.value)} maxLength={32} placeholder="6-digit code"/></Field><small>Lost your phone? Enter your one-time recovery key instead. This turns off two-factor authentication.</small></>}
       <div className="auth-options"><label className="checkbox"><input type="checkbox" {...loginForm.register('remember')}/>Remember me</label><Link to={'/recover'+nextParam}>Forgot password?</Link></div>
       <Button type="submit" busy={busy}>Login</Button><p className="auth-switch">New to DInterns? <Link to={'/signup'+nextParam}>Sign Up</Link></p>
     </form></>}

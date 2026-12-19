@@ -1,0 +1,89 @@
+.learn{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);max-width:1320px;margin:auto;padding-bottom:42px;overflow-wrap:anywhere}
+.learn-title,.learn section>header,.learn-intern>div,.learn-actions a,.learn-doc-links,.learn-return{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.learn h1{font-size:clamp(1.7rem,3vw,2.25rem)}
+.learn h2{display:flex;align-items:center;gap:9px;font-size:1.28rem}
+.learn small{color:var(--muted);font-size:.82rem}
+.learn-return{justify-content:flex-end;margin-bottom:12px}
+.learn-switch.btn{min-height:38px;padding:8px 13px}
+.learn-banner{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:clamp(22px,3vw,40px);border-radius:23px;color:white;background:radial-gradient(circle at 85% 90%,#65d0ff55,transparent 29%),repeating-radial-gradient(circle at 78% 135%,transparent 0 37px,#effaff18 38px 39px,transparent 40px 62px),linear-gradient(113deg,#102858,#1647b4 62%,#2879eb);box-shadow:0 12px 28px -21px #1048a1}
+.learn-banner h2{font-size:clamp(1.85rem,3.5vw,2.8rem);margin:8px 0}
+.learn-banner small,.learn-banner p{color:#e2eeff}
+.learn-banner small,.learn section>header a,.learn-intern a,.learn-actions a span,.learn-doc-links :is(button,a),.learn-identity :is(a,button){display:inline-flex;align-items:center;gap:7px;font-weight:650}
+.learn-banner .btn{background:white;color:#1044a4;margin-top:21px}
+.learn-identity{display:grid;grid-template-columns:auto minmax(0,1fr);width:320px;flex:none;align-items:center;gap:14px;padding:20px;background:#081c522e;border:1px solid #ffffff40;border-radius:17px}
+.learn-identity>span{background:#daeaff;color:#173f96;width:50px;height:50px;display:grid;place-items:center;border-radius:50%;font-weight:800}
+.learn-identity p,.learn-identity a,.learn-identity button{font-size:.84rem}
+.learn-identity a,.learn-identity button{grid-column:1/-1}
+.learn-identity a{border-top:1px solid #ffffff45;padding-top:10px;justify-content:space-between}
+.learn-identity :is(a,button):hover{text-decoration:underline}
+.learn-stats,.learn-columns,.learn-badges,.learn-gallery{display:grid;gap:15px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.learn-stats button{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;gap:4px;padding:17px;min-width:0}
+.learn-stats button>svg{grid-area:1/2;color:var(--muted)}
+.learn-stats span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#1455bd;background:#dfecff}
+.learn-stats button:nth-child(2) span{color:#057859;background:#d8f7e9}
+.learn-stats button:nth-child(3) span{color:#9e5602;background:#fff0cb}
+.learn-stats button:nth-child(4) span{color:#6f39b6;background:#f1e6ff}
+.learn-stats button:nth-child(5) span{color:#046c88;background:#d3f5fe}
+.learn-stats button:nth-child(6) span{color:#b23056;background:#ffe2ec}
+.learn-stats strong,.learn-stats small{grid-column:1/-1}
+.learn-stats strong{font-size:1.75rem;letter-spacing:-.04em;margin-top:4px}
+.learn-stats small{font-size:.87rem}
+.learn section.panel{padding:clamp(16px,2vw,26px);min-width:0}
+.learn section>header,.learn-actions h2{margin-bottom:18px}
+.learn section>header a,.learn-intern a,.learn-actions a span,.learn-doc-links :is(button,a){color:var(--blue);font-size:.88rem}
+.learn :is(.learn-intern,.learn-actions,header) a:hover,.learn-doc-links :is(button,a):hover{text-decoration:underline}
+.learn-actions h2 small{border-radius:12px;padding:4px 9px;background:var(--soft);color:var(--blue)}
+.learn-actions h2 svg{color:var(--blue)}
+.learn-actions a,.learn-suggestion,.learn-event{border-top:1px solid var(--line);padding:14px 0;font-size:.93rem}
+.learn-actions a:last-child,.learn-event:last-child{padding-bottom:0}
+.learn-columns{grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);align-items:start;gap:22px}
+.learn-intern{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:9px}
+.learn-intern+.learn-intern{margin-top:14px}
+.learn-intern p,.learn-event p,.learn-calendar p{font-size:.88rem}
+.learn-intern small{background:#d9f8eb;color:#086448;padding:4px 10px;border-radius:20px;font-weight:650}
+.learn-intern small[data-urgency=soon]{background:#ffefcf;color:#824100}
+.learn-intern small[data-urgency=urgent]{background:#ffe3ea;color:#9f1239}
+.learn-intern progress{flex:1;min-width:0;border-radius:6px}
+.learn-intern strong{font-size:.87rem;color:var(--blue)}
+.learn-badges{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+.learn-badges button{display:grid;align-content:start;justify-items:center;gap:9px;font-size:.8rem;font-weight:650;padding:10px 0;color:var(--muted)}
+.learn-badges span{position:relative;display:grid;place-items:center;background:var(--wash);border:1px solid var(--line);border-radius:50%;width:56px;height:56px}
+.learn-badges span svg+svg{position:absolute;bottom:-3px;right:-1px;background:var(--surface);box-sizing:content-box;padding:3px;border-radius:50%}
+.learn-badges [data-earned=true]{color:var(--ink)}
+.learn-badges [data-earned=true] span{background:linear-gradient(140deg,#fff4ce,#ffd071);color:#8a4700;border:3px double #dd9e30;box-shadow:0 6px 16px -10px #cc6d00}
+.learn-calendar>div{display:grid;grid-template-columns:repeat(28,1fr);gap:5px;margin-block:14px}
+.learn-calendar span{background:var(--line);border-radius:4px;height:16px}
+.learn-calendar [data-count="1"]{background:#8bbaff}
+.learn-calendar [data-count="2"]{background:#4384ef}
+.learn-calendar [data-count="3"]{background:#1948be}
+.learn-calendar span:hover{outline:2px solid var(--blue)}
+.learn-event,.learn-suggestion{display:flex;align-items:center;gap:12px}
+.learn-event span{width:10px;height:10px;flex:none;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--soft)}
+.learn-event small,.learn-suggestion svg:last-child{margin-left:auto;flex:none}
+.learn-suggestion svg,.learn-suggestion:hover{color:var(--blue)}
+.learn-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.learn-tabs button{font-size:.86rem;padding:7px 13px;border-radius:18px;font-weight:650}
+.learn-tabs button[aria-pressed=true]{color:white;background:#215bdd}
+.learn-gallery{grid-template-columns:repeat(3,minmax(0,1fr));margin-block:14px}
+.learn-gallery article{border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:10px}
+.learn-preview{width:100%;display:grid;justify-items:center;align-content:center;gap:7px;min-height:188px;background:linear-gradient(135deg,#073c9c 6%,#e4b343 6% 7%,transparent 7%),linear-gradient(315deg,#073c9c 6%,#e4b343 6% 7%,#f8fbff 7%);outline:1px solid #b99b5c;outline-offset:-8px;color:#122f70;padding:18px;font-family:Georgia,serif}
+.learn-preview small{color:#253e78;letter-spacing:.09em;text-transform:uppercase;font-size:.69rem}
+.learn-preview strong{font-size:1.2rem}
+.learn-doc-links{padding:13px 6px 6px}
+.learn-id{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#102b64;color:white;padding:20px;border-radius:17px;overflow-wrap:anywhere}
+.learn-id p{color:#d2e4ff}
+.learn-id>img{width:26%;max-width:144px}
+.learn-id div img{width:60px;height:60px;object-fit:cover;border-radius:50%;margin-bottom:8px}
+@media(prefers-reduced-motion:no-preference){
+  .learn-stats button,.learn-badges span,.learn-preview{transition:transform .18s,border-color .18s}
+  .learn-stats button:hover,.learn-badges button:hover span,.learn-preview:hover{transform:translateY(-3px);border-color:var(--blue)}
+}
+@media(max-width:1260px){.learn-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.learn-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1070px){.learn-columns{grid-template-columns:minmax(0,1fr)}.learn-identity{width:255px}}
+@media(max-width:700px){
+  .learn{gap:15px}.learn-banner{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.learn-identity{width:100%;padding:14px}
+  .learn-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.learn-stats button{padding:12px}
+  .learn-gallery{grid-template-columns:minmax(0,1fr)}.learn-calendar>div{grid-template-columns:repeat(14,1fr)}
+  .learn-title h1{font-size:1.5rem}.learn-switch.btn{font-size:.8rem;padding:7px 9px}
+  .learn-event small{max-width:74px}.learn-badges{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

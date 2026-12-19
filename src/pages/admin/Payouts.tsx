@@ -1,3 +1,4 @@
+import {useConfirmation} from '../../components/ui';
 import {useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -6,7 +7,7 @@ import {api,openPdf,request,useAction,useData} from '../../api/client';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,toast,value} from '../../components/ui';
 import {rupees} from '../../types';
 
-type Allocation={id:string;label:string;kind:'founder'|'employee'|'maintenance'|'reserve';percentBps:number;userId?:string;upiId?:string};
+type Allocation={id:string;label:string;kind:'founder'|'employee'|'maintenance'|'reserve';percentBps:number;receiptEmail?:string;userId?:string;upiId?:string};
 type Settings={taxBps:number;gstBps:number;revision:number;allocations:Allocation[]};
 type Person={_id:string;fullName:string;email:string;employeeUpiId?:string};
 type SettingsData={settings:Settings;admins:Person[];employees:Person[]};
@@ -17,7 +18,7 @@ type Report={month:string;revenue:{kind:string;count:number;gross:number;refunds
   taxBps:number;gstBps:number;refundShortfall:number;coordinatorEarned:number;coordinatorReversed:number;coordinatorPaid:number;coordinatorShortfall:number};
 type Schedule={activeMonth:string;currentMonth:string;payOn:string};
 type MonthData=Schedule&{status:'open'|'locked'|'archiving'|'archived';report:Report;archivedReserve:number;canPay:boolean;canClose:boolean;archiveConfigured:boolean};
-type Prepared={amount:number;upiId:string;recipient:string;qr:string};
+type Prepared={needsReceiptEmail?:boolean;amount:number;upiId:string;recipient:string;qr:string};
 const accessPath='/admin/payout-access';
 const base='/admin/company-payouts';
 const roles={founder:'Co-founder',employee:'Employee',maintenance:'Site maintenance',reserve:'Reserve',coordinator:'Coordinators'};
@@ -54,6 +55,7 @@ export function PayoutSettings(){
   </>;
 }
 function SettingsForm({data}:{data:SettingsData}){
+  const confirmAccess=useConfirmation();
   const [draft,setDraft]=useState(data.settings),[nextManager,setNextManager]=useState('');
   const action=useAction([base]),transfer=useAction([base,accessPath]);
   const navigate=useNavigate();
@@ -71,18 +73,21 @@ function SettingsForm({data}:{data:SettingsData}){
       </div>
       <h2>Allocation rules</h2>
       <p>Coordinator commission comes from the coordinator ledger. Other shares use the remaining net amount. Reserve balances the allocation to 100%. Maintenance and reserve split shares that have no UPI ID.</p>
-      <div className="table-scroll"><table><thead><tr><th>No.</th><th>Role or label</th><th>Type</th><th>Share (%)</th><th>Employee or UPI ID</th><th>Action</th></tr></thead><tbody>
+      <div className="table-scroll"><table><thead><tr><th>No.</th><th>Role or label</th><th>Type</th><th>Share (%)</th><th>Employee or co-founder details</th><th>Action</th></tr></thead><tbody>
         {draft.allocations.map((row,index)=><tr key={row.id}><td>{index+1}</td>
           <td><input aria-label={'Allocation label '+(index+1)} required minLength={2} maxLength={80} value={row.label} onChange={e=>update(row.id,{label:e.target.value})}/></td>
-          <td>{row.kind==='maintenance'||row.kind==='reserve'?roles[row.kind]:<select aria-label={'Recipient type '+(index+1)} value={row.kind} onChange={e=>update(row.id,{kind:e.target.value as Allocation['kind'],userId:undefined,upiId:undefined})}>
+          <td>{row.kind==='maintenance'||row.kind==='reserve'?roles[row.kind]:<select aria-label={'Recipient type '+(index+1)} value={row.kind} onChange={e=>update(row.id,{kind:e.target.value as Allocation['kind'],userId:undefined,upiId:undefined,receiptEmail:undefined})}>
             <option value="founder">Co-founder</option><option value="employee">Employee</option>
           </select>}</td>
           <td><input aria-label={'Share percentage '+(index+1)} type="number" required min="0" max="100" step="0.01" value={row.percentBps/100}
             onChange={e=>update(row.id,{percentBps:Math.round(Number(e.target.value)*100)})}/></td>
           <td>{row.kind==='employee'?<select aria-label={'Employee '+(index+1)} value={row.userId??''} onChange={e=>update(row.id,{userId:e.target.value||undefined})}>
             <option value="">Vacant</option>{data.employees.map(person=><option key={person._id} value={person._id}>{person.fullName}{person.employeeUpiId?'':' (UPI missing)'}</option>)}
-          </select>:row.kind==='founder'?<input aria-label={'UPI ID '+(index+1)} placeholder="name@bank" value={row.upiId??''} maxLength={100}
-            onChange={e=>update(row.id,{upiId:e.target.value||undefined})}/>:null}</td>
+          </select>:row.kind==='founder'?<div className="form-stack"><input aria-label={'UPI ID '+(index+1)} placeholder="name@bank" value={row.upiId??''} maxLength={100}
+            onChange={e=>update(row.id,{upiId:e.target.value||undefined})}/>
+            <input type="email" aria-label={'Receipt email '+(index+1)} placeholder="Payout receipt email" maxLength={254}
+              value={row.receiptEmail??''} onChange={e=>update(row.id,{receiptEmail:e.target.value||undefined})}/>
+          </div>:null}</td>
           <td>{(row.kind==='employee'||row.kind==='founder')&&<Button type="button" variant="danger" onClick={()=>setDraft({...draft,allocations:draft.allocations.filter(item=>item.id!==row.id)})}>Remove</Button>}</td>
         </tr>)}
       </tbody></table></div>
@@ -94,8 +99,9 @@ function SettingsForm({data}:{data:SettingsData}){
     </form>
     <form className="panel form-panel form-stack" onSubmit={event=>{
       event.preventDefault();
-      if(!window.confirm('Transfer payout access to this administrator? You will lose access to payout management and settings.'))return;
-      transfer.mutate({path:base+'/transfer-manager',body:{adminId:nextManager}},{onSuccess:()=>navigate('/admin')});
+      confirmAccess.ask('Transfer payout access?', 'You will lose access to payout management and settings. The selected administrator will take over.',()=>{
+        transfer.mutate({path:base+'/transfer-manager',body:{adminId:nextManager}},{onSuccess:()=>navigate('/admin')});
+      });
     }}>
       <h2>Transfer payout manager access</h2>
       <Field label="New payout manager"><select value={nextManager} required onChange={event=>setNextManager(event.target.value)}>
@@ -103,6 +109,7 @@ function SettingsForm({data}:{data:SettingsData}){
       </select></Field>
       {transfer.error&&<Fault error={transfer.error}/>}
       <Button variant="danger" type="submit" disabled={!nextManager} busy={transfer.isPending}>Transfer Access</Button>
+      {confirmAccess.dialog}
     </form>
   </>;
 }
@@ -205,8 +212,8 @@ export function PayoutManagement(){
       </div>
       {schedule.data&&<p>Active payout month <strong>{schedule.data.activeMonth}</strong>{schedule.data.activeMonth!==schedule.data.currentMonth&&
         <> · {schedule.data.currentMonth} receipts are tracked separately</>}</p>}
-      {data&&<p>Payouts for this report open on <strong>{displayDate(data.payOn)}</strong> (IST).
-        {month!==data.activeMonth&&data.status!=='archived'&&' Only the active month can be paid and archived.'}</p>}
+      {data&&data.status!=='archived'&&<p>{data.canPay?'Payouts are open today':'Scheduled payout day'} <strong>{displayDate(data.payOn)}</strong> (IST).
+        {month!==data.activeMonth&&' Only the active month can be paid and archived.'}</p>}
       {data?.canPay&&!data.canClose&&<p>Record outstanding UPI transfers to enable the monthly archive.</p>}
       {data&&!data.archiveConfigured&&<p>Configure Cloudinary on the backend to archive payout PDFs.</p>}
     </div>
@@ -252,13 +259,18 @@ export function PayoutManagement(){
     </>}
     {selected&&<Modal title="Record a UPI payout" close={()=>{if(!busy&&!transfer.isPending){setSelected(null);setError(null);}}}>
       {busy==='prepare'&&<Loader/>}{error!=null&&<Fault error={error}/>}
-      {prepared&&<form className="form-stack" onSubmit={event=>{
+      {prepared&&!data?.canPay&&<p>Payouts are closed. Check the monthly payout day in Settings.</p>}
+      {prepared&&data?.canPay&&<form className="form-stack" onSubmit={event=>{
         const form=formData(event);
-        transfer.mutate({path:path+'/pay/'+selected.id,body:{amount:prepared.amount,reference:value(form,'reference')}},
-          {onSuccess:()=>{setSelected(null);toast('Payout recorded.');}});
+        transfer.mutate({path:path+'/pay/'+selected.id,body:{amount:prepared.amount,reference:value(form,'reference'),
+          ...(prepared.needsReceiptEmail||selected.kind==='founder'?{receiptEmail:value(form,'receiptEmail')}:{})}},
+          {onSuccess:()=>{setSelected(null);toast('Payout recorded. Email receipt queued.');}});
       }}>
         <p>Transfer <strong>{rupees(prepared.amount)}</strong> to {prepared.recipient} at <strong>{prepared.upiId}</strong>. Record the reference after the UPI transfer succeeds.</p>
         <img src={prepared.qr} width={230} height={230} alt="UPI payment QR code"/>
+        {prepared.needsReceiptEmail||selected.kind==='founder'?<Field label="Recipient email for payout receipt">
+          <input name="receiptEmail" type="email" required maxLength={254} defaultValue={selected.receiptEmail??''} placeholder="name@example.com"/>
+        </Field>:<p>A receipt will be emailed to the employee's account address after you record the transfer.</p>}
         <Field label="Transfer reference"><input name="reference" required minLength={3} maxLength={100}/></Field>
         {transfer.error&&<Fault error={transfer.error}/>}
         <Button type="submit" busy={transfer.isPending}>Record Transfer</Button>

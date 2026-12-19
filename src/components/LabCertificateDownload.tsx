@@ -1,3 +1,4 @@
+import {LinkedInPost} from './LinkedInPost';
 import {useState} from 'react';
 import {Download} from 'lucide-react';
 import {openPdf} from '../api/client';
@@ -26,6 +27,7 @@ export function LabCertificateDownload({award,label='Download Certificate',varia
   }
   return <>
     <Button type="button" variant={variant} busy={busy} onClick={()=>void download()}><Download size={17}/> {label}</Button>
+    <LinkedInPost kind={senior?"lab":"junior"} name={award.domain} id={award.certificateId}/>
     {error!=null&&<Fault error={error}/>}
   </>;
 }

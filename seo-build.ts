@@ -38,6 +38,7 @@ function pageHtml(template:string,path:string){
   };
   const data=JSON.stringify({'@context':'https://schema.org','@graph':[organization,website,webPage]}).replaceAll('<','\\u003c');
   const tags=[
+    ...(path==='/'?['<link rel="preload" as="image" href="/student-work.webp" fetchpriority="high"/>']:[]),
     title,meta('name','description',page.description),meta('name','robots','index, follow, max-image-preview:large'),
     `<link rel="canonical" href="${escapeHtml(url)}">`,
     meta('property','og:type','website'),meta('property','og:site_name',siteName),meta('property','og:locale','en_IN'),

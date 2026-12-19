@@ -6,6 +6,7 @@ import App from './App';
 import {get} from './api/client';
 import '@fontsource-variable/inter';
 import './styles.css';
+import './experience.css';
 const client=new QueryClient({defaultOptions:{queries:{staleTime:20000,retry:(attempt,error)=>attempt<1&&(!axios.isAxiosError(error)||!error.response||error.response.status>=500),refetchOnWindowFocus:true}}});
 // Start public catalogue requests while the homepage module loads.
 if(location.pathname==='/'){

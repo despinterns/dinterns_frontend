@@ -1,3 +1,4 @@
+import {useConfirmation} from '../../components/ui';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
@@ -152,15 +153,18 @@ function ProjectImport({add,disabled}:{add:(project:Visible<Project>)=>void;disa
 function CredentialEditor({value,change,cap}:{value:Content['credentials'];change:(value:Content['credentials'])=>void;cap:number}){
   const [page,setPage]=useState(1);
   const query=useData<Credentials>(base+'/credentials'+credentialParams(page));
+  const visibility=useConfirmation();
   function toggle(id:string,visible:boolean){
     const inList=value.all?!visible:visible;
     change({...value,ids:inList?[...new Set([...value.ids,id])]:value.ids.filter(item=>item!==id),
       order:visible?value.order:value.order.filter(item=>item!==id)});
   }
   return <>
+    {visibility.dialog}
     <Toggle checked={value.all} onChange={all=>{
-      if((value.ids.length||all)&&!window.confirm(all?'Share all eligible credentials, including ones you earn in the future?':'Clear your existing credential visibility choices?'))return;
-      change({all,ids:[],order:[]});
+      const accept=()=>change({all,ids:[],order:[]});
+      if(value.ids.length||all)visibility.ask('Update credential visibility?',all?'Share all eligible credentials, including ones you earn in the future?':'Clear your existing credential visibility choices?',accept);
+      else accept();
     }}>Share all eligible credentials, including future ones</Toggle>
     <small className="portfolio-hint">{value.ids.length}/{cap} individual {value.all?'hide overrides':'selections'}</small>
     {!!value.order.length&&<Button type="button" variant="ghost" onClick={()=>change({...value,order:[]})}>Restore newest-first order</Button>}
@@ -186,6 +190,7 @@ function CredentialEditor({value,change,cap}:{value:Content['credentials'];chang
 }
 
 function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
+  const publication=useConfirmation();
   const [model,setModel]=useState(initial),[draft,setDraft]=useState(initial.profile.content),[preview,setPreview]=useState(false);
   const [error,setError]=useState<unknown>(null),[busy,setBusy]=useState(false),[skill,setSkill]=useState('');
   const profile=model.profile,tier=profile.state.tier,limits=model.limits[tier],active=profile.state.status==='active';
@@ -249,6 +254,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
     profiles:draft.sections.profiles?draft.profiles.filter(item=>item.visible):undefined,
   };
   return <>
+    {publication.dialog}
     <Section title={tiers[tier]+' portfolio'}>
       {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
       {model.paid.salesEnabled&&!model.coordinatorBenefit&&!(tier==='paid'&&active)&&(tier!=='free'||active)&&
@@ -298,8 +304,9 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
         <Button type="submit" form={formId} disabled={!dirty||preview} busy={busy}>Save changes</Button>
         <Button type="button" variant={profile.published?'secondary':'primary'} disabled={busy||(!profile.published&&(dirty||!draft.name.trim()||!!profile.violations.length))}
           onClick={()=>{
-            if(dirty&&!window.confirm('Unpublish and discard the unsaved edits?'))return;
-            void update('/visibility','POST',{revision:profile.revision,published:!profile.published},profile.published?'Portfolio unpublished.':'Portfolio published. Anyone with the link can open it.');
+            const apply=()=>void update('/visibility','POST',{revision:profile.revision,published:!profile.published},profile.published?'Portfolio unpublished.':'Portfolio published. Anyone with the link can open it.');
+            if(dirty)publication.ask('Unpublish portfolio?', 'Your unsaved edits will be discarded.',apply);
+            else apply();
           }}>{profile.published?'Unpublish':'Publish'}</Button>
         {profile.published&&<><ShareActions slug={profile.slug}/><a href={portfolioLink(profile.slug)} target="_blank" rel="noopener noreferrer">Open published portfolio</a></>}
         {!preview&&<PortfolioDownload path={base+'/pdf'}/>}

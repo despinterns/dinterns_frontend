@@ -37,7 +37,7 @@ export function PublicCommissionTable(){
 export function CommissionSettingsPanel({readOnly=false}:{readOnly?:boolean}){
   const query=useData<CommissionSettings>(settingsPath);
   return <section className="panel form-panel form-stack">
-    <h2>Coordinator Payout Settings</h2>
+    <h2>Monthly payouts and coordinator commission</h2>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {query.data&&(readOnly?<CommissionTable settings={query.data}/>:<CommissionEditor settings={query.data}/>)}
   </section>;
@@ -45,7 +45,7 @@ export function CommissionSettingsPanel({readOnly=false}:{readOnly?:boolean}){
 
 function CommissionEditor({settings}:{settings:CommissionSettings}){
   const [rows,setRows]=useState<Rule[]>(settings.rows),[payoutDay,setPayoutDay]=useState(settings.payoutDay);
-  const action=useAction([settingsPath,publicPath,'/coordinator']);
+  const action=useAction([settingsPath,publicPath,'/coordinator','/admin/coordinators','/admin/company-payouts','/employee/payout']);
   const unused=(Object.keys(products) as Product[]).filter(product=>!rows.some(row=>row.product===product));
   const [newType,setNewType]=useState<Product|''>('');
   const update=(product:Product,patch:Partial<Rule>)=>setRows(items=>items.map(row=>row.product===product?{...row,...patch}:row));
@@ -56,6 +56,7 @@ function CommissionEditor({settings}:{settings:CommissionSettings}){
   }}>
     <Field label="Monthly payout day"><input type="number" min={1} max={31} step={1} required value={payoutDay}
       onChange={event=>setPayoutDay(Number(event.target.value))}/></Field>
+    <p>Employees, co-founders and college coordinators can be paid only on this day each month (IST). Shorter months use their last day. Saving changes updates the schedule immediately.</p>
     {rows.map(row=>{
       const receiving=row.originalPaise-Math.round(row.originalPaise*row.taxPercent/100);
       return <fieldset className="panel form-panel form-stack" key={row.product} disabled={action.isPending}>
@@ -85,7 +86,7 @@ function CommissionEditor({settings}:{settings:CommissionSettings}){
       }}>Add product</Button>
     </div>}
     {action.error&&<Fault error={action.error}/>}
-    {action.isSuccess&&<Status>Coordinator payout settings saved.</Status>}
+    {action.isSuccess&&<Status>Monthly payout day and commission settings saved.</Status>}
     <div className="actions"><Button type="submit" busy={action.isPending}>Save payout settings</Button></div>
   </form>;
 }

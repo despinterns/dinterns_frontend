@@ -2,7 +2,7 @@ import BulkActions from './BulkActions';
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
-import {ChartNoAxesColumnIncreasing,Eye,Plus,Search} from 'lucide-react';
+import {Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAccount,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
 import {MailManagement} from '../../components/MailManagement';
@@ -61,58 +61,7 @@ const iso=(date?:string)=>date?.slice(0,10)||'';
 function Details({entries}:{entries:[string,ReactNode][]}){
   return <dl className="details">{entries.map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val??'—'}</dd></div>)}</dl>;
 }
-type OverviewCard={id:string;label:string;value:number;canView:boolean};
-type OverviewRecord={id:string;title:string;subtitle?:string;status?:string;date?:string;href:string;amountInPaise?:number;rating?:number};
-function OverviewDetails({card,mode,month,close}:{card:OverviewCard;mode:'live'|'test';month:string;close:()=>void}){
-  const query=useData<OverviewRecord[]>('/admin/dashboard/'+card.id+'?'+new URLSearchParams({paymentMode:mode,month}));
-  return <Modal side title={card.label} close={close}>
-    {query.isPending&&<Loader text="Loading recent records…"/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data?.length===0&&<Empty title="No matching records"/>}
-    {Boolean(query.data?.length)&&<><p>Showing the {query.data!.length} most recent records.</p>
-      <ul className="overview-records">{query.data!.map(row=><li className="overview-record" key={row.id}>
-        <div className="actions"><strong>{row.title}</strong>{row.amountInPaise!==undefined&&<strong>{rupees(row.amountInPaise)}</strong>}{row.rating!==undefined&&<strong>{row.rating} / 5</strong>}</div>
-        {row.subtitle&&<p>{row.subtitle}</p>}
-        <div className="actions">{row.status&&<Badge>{row.status}</Badge>}{row.date&&<time dateTime={row.date}>{day(row.date)}</time>}</div>
-        <div><Link className="btn ghost" to={row.href}>View {row.href==='/admin/reviews'?'reviews':'details'}</Link></div>
-      </li>)}</ul>
-    </>}
-  </Modal>;
-}
-export function AdminOverview(){
-  const [testMode,setTestMode]=useState(false);
-  const [month,setMonth]=useState('all');
-  const [selected,setSelected]=useState<OverviewCard|null>(null);
-  const paymentMode=testMode?'test':'live';
-  const istMonth=new Date(Date.now()+330*60_000).toISOString().slice(0,7);
-  const q=useData<{paymentMode:'live'|'test';month:string;stats:OverviewCard[];charts:Record<string,{_id:string;label?:string;value:number}[]>}>(
-    '/admin/dashboard?'+new URLSearchParams({paymentMode,month}),true,30000);
-  const dashboard=q.data?.paymentMode===paymentMode&&(q.data.month??'all')===month?q.data:undefined;
-  return <><PageHeading title="Admin Overview">Monitor programme activity, payments and support requests.</PageHeading>
-    <div className="actions inbox-actions">
-      <Field label="Payment reporting mode"><select value={paymentMode} onChange={event=>setTestMode(event.target.value==='test')}>
-        <option value="live">Live payments</option><option value="test">Test payments</option>
-      </select></Field>
-      <Field label="Reporting period"><select value={month==='all'?'all':'month'} onChange={event=>setMonth(event.target.value==='all'?'all':istMonth)}>
-        <option value="all">All months</option><option value="month">Specific month</option>
-      </select></Field>
-      {month!=='all'&&<Field label="Reporting month (IST)"><input type="month" min="2000-01" max={istMonth}
-        value={month} onChange={event=>{const value=event.target.value;if(value&&value>='2000-01'&&value<=istMonth)setMonth(value);}}/></Field>}
-    </div>
-    {month!=='all'&&<p className="muted">Pending and active counts reflect the current status of records from the selected month.</p>}
-    {q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}
-    {q.data&&!dashboard&&<div className="info" role="status">Payment reporting is updating. Refresh in a moment.</div>}
-    {dashboard&&<><div className="stat-grid">{dashboard.stats.map(card=>{
-      const revenue=card.id==='revenue';
-      const label=testMode&&revenue?'Test payment value':card.label;
-      const content=<><span className="icon-tile"><ChartNoAxesColumnIncreasing size={19} aria-hidden="true"/></span><strong>{revenue?rupees(Math.round(card.value*100)):Number(card.value).toLocaleString('en-IN',{maximumFractionDigits:1})}</strong><span>{label}</span></>;
-      return card.canView?<button type="button" className="panel stat stat-button" key={card.label} aria-haspopup="dialog" onClick={()=>setSelected({...card,label})}>{content}</button>
-        :<article className="panel stat" key={card.label}>{content}</article>;
-    })}</div>
-      <div className="two-grid chart-grid">{Object.entries(dashboard.charts).map(([title,items])=><section className="panel chart" key={title}><h2>{testMode?title.replace('revenue (₹)','test payments (₹)'):title}</h2>{items.length?<div className="chart-series">{items.map(item=><div className="bar-row" key={item._id}><span>{item.label??item._id}</span><div className="bar-track"><div className="bar-fill" style={{width:(100*item.value/Math.max(1,...items.map(row=>row.value)))+'%'}}/></div><strong>{item.value.toLocaleString('en-IN')}</strong></div>)}</div>:<p>No records yet.</p>}</section>)}</div>
-    </>}
-    {selected&&<OverviewDetails card={selected} mode={paymentMode} month={month} close={()=>setSelected(null)}/>}
-  </>;
-}
+export {AdminOverview} from './Overview';
 export function AdminList({section}:{section:Section}){
   const bulkAdmin=useAccount().data?.role==='admin';
   const config=sections[section];

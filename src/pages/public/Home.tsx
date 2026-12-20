@@ -1,3 +1,4 @@
+import {LabSpotlight} from '../../components/LabSpotlight';
 import {Journey} from '../../components/Journey';
 import {useEffect} from 'react';
 import {Link,useLocation} from 'react-router-dom';
@@ -97,6 +98,7 @@ export default function Home(){
         <div className="actions"><Link className="btn secondary" to={'/skill-certification#exam-'+exam._id}>View Exam</Link></div>
       </ExamCard>)}</div>:exams.data&&<Empty title="No live exams right now"/>}
     </div></section>
+    <LabSpotlight home/>
     <StudentReviews/>
     <StudentReviews kind="program"/>
   </>;

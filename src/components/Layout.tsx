@@ -1,7 +1,8 @@
+import './admin-shell.css';
 import {ThemeButton,MobileBar} from './Appearance';
-import {Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {Fragment,Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor} from 'lucide-react';
+import {ArrowUpRight,ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor} from 'lucide-react';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
@@ -143,6 +144,7 @@ const adminNav:readonly AdminNavItem[]=[
   ['Internship Domains','domains',BriefcaseBusiness],
   ['Manage Examinations','examinations',ClipboardList],
   ['Manage Labs','virtual-labs',Monitor,'admin'],
+  ['Certificates','certificates',Award],
   ['Reviews','reviews',Star],
   ['Support Requests','support',LifeBuoy],
   ['Support Mails','support-mails',Mail],
@@ -151,7 +153,6 @@ const adminNav:readonly AdminNavItem[]=[
   ['Broadcast','broadcast',Send,'admin'],
   ['Payments','payments',CreditCard],
   ['Promo Codes','promos',TicketPercent],
-  ['Certificates','certificates',Award],
   ['Manage Portfolios','portfolios',FolderKanban,'admin'],
   ['Payout Management','payout-management',CreditCard,'manager'],
   ['Payment History','payment-history',ClipboardList,'manager'],
@@ -164,6 +165,7 @@ const adminNav:readonly AdminNavItem[]=[
   ['Payout Settings','payout-settings',Settings,'manager'],
   ['Settings','settings',Settings],
 ];
+const adminGroups:Record<string,string>={overview:'Workspace',domains:'Programmes',reviews:'Communication',payments:'Management',health:'System'};
 const coordinatorNav=[['Overview','overview',LayoutDashboard],['Student Dashboard','/student',GraduationCap],['Help & Support','/student/support',LifeBuoy]] as const;
 const assignableAdminNav=adminNav.filter(([, , , access])=>!access);
 export const employeeAdminPages=assignableAdminNav.map(([label,path])=>({label,path}));
@@ -218,19 +220,21 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   });
   const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['Overview','overview',LayoutDashboard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
     role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
-  return <div className="dashboard">
+  return <div className={role==='admin'?'dashboard admin-shell':'dashboard'}>
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>
     {drawer&&<button type="button" className="drawer-scrim" aria-label="Close sidebar" onClick={()=>setDrawer(false)}/>}
     <aside id="dashboard-sidebar" className={'sidebar '+(drawer?'shown':'')}>
       <div className="sidebar-header">
         <Brand light/>
-        <div className="sidebar-label">{role==='admin'?'Administration':dashboardLabel[role]}</div>
+        {(role!=='admin'||employeeAdmin)&&<div className="sidebar-label">{employeeAdmin?'Administration':dashboardLabel[role]}</div>}
       </div>
       <nav aria-label={role+' navigation'}>
-        {nav.map(([label,path,Icon])=><NavLink key={path} to={path.startsWith('/')?path:'/'+role+'/'+path}
+        {nav.map(([label,path,Icon])=><Fragment key={path}>
+          {role==='admin'&&!employeeAdmin&&adminGroups[path]&&<div className="admin-group">{adminGroups[path]}</div>}
+          <NavLink to={path.startsWith('/')?path:'/'+role+'/'+path}
           onClick={()=>{if(role==='admin'&&path===opened)markSeen(path);}}>
           <Icon size={18}/>{label}{role==='admin'&&activity.data?.sections[path]&&<span className="admin-nav-dot" role="img" aria-label="New records"/>}
-        </NavLink>)}
+        </NavLink></Fragment>)}
         {role==='student'&&<PortfolioNav/>}
         {role!=='admin'&&<NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>}
       </nav>
@@ -245,7 +249,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
         </div>
       </div>
     </aside>
-    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button><Link to="/">DInterns home</Link></div><div><ThemeButton/></div></header>
+    <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button>{role==='admin'?<span className="admin-crumb"><LayoutDashboard size={18}/>Administration <span>/</span> <strong>{adminNav.find(([,path])=>path===opened)?.[0]}</strong></span>:<Link to="/">DInterns home</Link>}</div><div>{role==='admin'&&<Link className="admin-home" to="/">DInterns home <ArrowUpRight size={16}/></Link>}<ThemeButton/></div></header>
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>

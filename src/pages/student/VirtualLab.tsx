@@ -75,6 +75,7 @@ export default function VirtualLab(){
   const unavailable=Boolean(list.data&&requestedLab&&!selected&&requestedLab!==active?.slug);
   const update=(data:LabState)=>{
     client.setQueryData([path],data);
+    void client.invalidateQueries({queryKey:[path+'/catalogue']});
     if(data.active?.finished)void client.invalidateQueries({queryKey:[labAwardsPath]});
   };
   const [verifying,setVerifying]=useState(false);
@@ -108,7 +109,7 @@ export default function VirtualLab(){
       {completedAward?<LabCertificateDownload award={completedAward}/>:<p>Certificate unavailable</p>}
     </section>}
     {status.data&&lab.data&&active&&showWorkspace&&!completed&&<Laptop key={active._id} state={lab.data} active={active} maintenance={maintenance}
-      update={update} reload={async()=>{await lab.refetch();}} exit={()=>navigate('/virtual-labs')}/>}
+      update={update} reload={async()=>{await lab.refetch();void client.invalidateQueries({queryKey:[path+'/catalogue']});}} exit={()=>navigate('/virtual-labs')}/>}
     {status.data?.maintenance===false&&<>
     {lab.isPending&&<Loader/>}{lab.error&&<Fault error={lab.error} retry={lab.refetch}/>}
     {list.error&&!active&&<Fault error={list.error} retry={list.refetch}/>}
@@ -172,6 +173,15 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   const browserPractice=(active.toolchain==='python'||!!ccLanguage||!!jvmLanguage)&&browserChecks!==undefined;
   const restricted=active.locked||!active.accepted;
   const paymentId=params.get('paymentId');
+  const showProgress=params.get('view')==='progress';
+  useEffect(()=>{
+    if(showProgress&&!maintenance){
+      setLaptopOpen(true);
+      windowAction({type:'open',id:'desk'});
+      setTab('Progress');
+      setParams({}, {replace:true});
+    }
+  },[showProgress,maintenance,setParams]);
   const accountId=account.data?._id;
 
   useEffect(()=>{

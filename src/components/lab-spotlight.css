@@ -1,0 +1,36 @@
+﻿.lab-spotlight{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 44%,color-mix(in srgb,var(--blue) 15%,transparent),transparent 52%),var(--wash);color:var(--ink);border-bottom:1px solid var(--line)}
+.lab-spotlight:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(color-mix(in srgb,var(--blue) 23%,transparent) 1px,transparent 1.2px);background-size:21px 21px;mask-image:linear-gradient(90deg,transparent 30%,black 90%)}
+.ls-grid{display:grid;grid-template-columns:1.03fr 1fr;gap:6%;align-items:center;padding-block:clamp(45px,5vw,78px)}
+.ls-copy h1,.ls-copy h2{font-size:clamp(2.55rem,4.3vw,4.45rem);letter-spacing:-.064em;line-height:1.04;font-weight:810;margin:20px 0}
+.on-home .ls-copy h2{font-size:clamp(2rem,3.4vw,3.55rem)}
+.ls-copy em{color:var(--blue);font-style:normal;display:block}
+.ls-copy p{max-width:32rem;font-size:1.06rem;line-height:1.7}
+.ls-eyebrow,.ls-cta,.ls-cta span,.ls-chrome,.ls-chrome span,.ls-output,.ls-brief,.ls-switch{display:flex;align-items:center;gap:8px}
+.ls-eyebrow{color:var(--blue);background:var(--soft);width:fit-content;padding:6px 13px;border-radius:30px;font-size:.84rem;font-weight:700;border:1px solid color-mix(in srgb,var(--blue) 18%,transparent)}
+.ls-cta{gap:16px;flex-wrap:wrap;margin-top:26px}
+.ls-cta span{color:var(--muted);font-size:.84rem;font-weight:550}
+.ls-cta span svg{color:#0bb68a}
+.ls-preview{min-width:0;position:relative;padding-inline:5%;max-width:565px;margin:auto;width:100%}
+.ls-switch{margin:0 auto 16px;border-radius:30px;width:max-content;padding:4px;background:var(--surface);border:1px solid var(--line);gap:2px}
+.ls-switch button{padding:6px 17px;color:var(--muted);font-size:.83rem;border-radius:22px;font-weight:650;transition:background .2s}
+.ls-switch button:hover{background:var(--soft)}
+.ls-switch button[aria-pressed=true]{background:#1959e9;color:white}
+.ls-screen{border-radius:19px 19px 5px 5px;box-shadow:0 28px 50px -26px #0c349270,0 0 0 1px #5879af;border:8px solid #091429;background:#101f3b;overflow:hidden;color:#eff7ff;animation:ls-in .6s ease-out}
+.ls-chrome{padding:10px 15px;background:#1b3053;font:12px monospace;gap:6px}
+.ls-chrome i{width:8px;height:8px;background:#ff807d;border-radius:100%}.ls-chrome i+i{background:#ffd165}.ls-chrome i+i+i{background:#46dfac}
+.ls-chrome span{margin:auto;color:#d3e2ff;padding-right:24px}.ls-chrome>svg,.ls-output{color:#64eac0}
+.ls-brief{padding:14px 18px 0;font-size:.94rem;font-weight:670}.ls-brief svg{color:#91baff}
+.ls-code{padding:13px 18px;font:clamp(10px,1vw,14px)/1.62 Consolas,monospace;min-height:15.3em;overflow:hidden;white-space:pre;color:#c8e4ff}
+.ls-code div{animation:ls-line .4s ease-out both}.ls-code div:nth-child(3n+1){color:#bcafff}.ls-code div:nth-child(3n+2){color:#7ee9df}
+.ls-code span{display:inline-block;width:2.4em;color:#849bc1}
+.ls-code div:last-child:after{content:"";display:inline-block;background:#67baff;width:7px;height:1em;vertical-align:middle;animation:ls-cursor .8s steps(2) 5}
+.ls-output{padding:10px 15px;border-top:1px solid #2a4064;font:12px monospace;background:#0d1b34}.ls-output svg:last-child{margin-left:auto}
+.ls-base{height:12px;margin:0 -5%;border-radius:3px 3px 30px 30px;background:linear-gradient(#bacde8,#728db3 55%,#526789);box-shadow:0 12px 12px -8px #163a88}
+.ls-base:after{content:"";display:block;width:19%;height:5px;margin:auto;border-radius:0 0 9px 9px;background:#617394}
+.ls-preview small{display:block;text-align:center;margin-top:17px;color:var(--muted);font-size:.78rem}
+@keyframes ls-in{from{transform:translateY(16px);opacity:.35}}
+@keyframes ls-line{from{opacity:0;transform:translateX(-9px)}}
+@keyframes ls-cursor{50%{opacity:0}}
+@media(max-width:820px){.ls-grid{grid-template-columns:1fr;gap:32px}.ls-copy{text-align:center}.ls-eyebrow,.ls-copy p{margin-inline:auto}.ls-cta{justify-content:center}.ls-copy em{display:inline}.ls-code{font-size:clamp(9px,2.52vw,13px)}.ls-cta{gap:12px}.ls-preview{max-width:520px}.ls-switch button{padding-inline:14px}}
+@media(max-width:410px){.ls-preview{padding-inline:2%}.ls-code{padding-inline:8px}.ls-code span{width:1.7em}.ls-code{font-size:2.32vw}.ls-brief{font-size:.83rem}.ls-base{margin-inline:-3%}}
+@media(prefers-reduced-motion:reduce){.ls-screen,.ls-code div,.ls-code div:last-child:after{animation:none}}

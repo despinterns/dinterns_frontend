@@ -37,7 +37,11 @@ export default function LabToolchainEditor({toolchain,value,editable,change,save
       <h3><Terminal size={16}/> {name}</h3>
       {editable&&useInput&&<Field label="Program input"><textarea value={input} maxLength={1800} onChange={event=>setInput(event.target.value)}/></Field>}
       {editable&&runnerEnabled===false&&<p>The isolated runner is unavailable on this server. You can download the file and run it with your local tool.</p>}
-      {editable&&practice&&<p>Python runs in your browser. The first run downloads the runtime from DInterns.</p>}
+      {editable&&practice&&(toolchain==='java'||toolchain==='kotlin')?<details>
+        <summary>{toolchain==='java'?'Java browser compiler':'Basic Kotlin practice translator'} · 25s limit · Supported features</summary>
+        {toolchain==='java'?<p>Use public class Main and main(String[] args). TeaVM supports a subset of Java libraries. Scanner supports next, nextLine, nextInt, nextLong, nextDouble, hasNext and hasNextLine.</p>:
+          <p>Use fun main() with braces and one statement per line. Try val, var, readln(), toInt(), if/else, repeat, while, ranges, simple functions and println. Practice translates to Java. Advanced Kotlin syntax and Android APIs are unavailable. Diagnostics may refer to generated Java.</p>}
+      </details>:editable&&practice&&<p>{toolchain==='python'?'Python runs in your browser. The first run downloads the runtime from DInterns.':'Clang runs in your browser. The first run downloads the compiler from DInterns. Programs have a 4-second time limit.'}</p>}
       <div className="lab-editor-controls">
         {run&&<Button onClick={()=>void execute()} busy={busy} disabled={!editable||!runnerEnabled||checking}><Play size={15}/> Run {useInput?'program':'tool'}</Button>}
         {check&&<Button variant="secondary" onClick={check} busy={checking} disabled={!editable||!runnerEnabled||busy}>{practice?'Practice Checks':'Run Checks'}</Button>}

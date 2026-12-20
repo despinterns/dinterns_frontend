@@ -32,6 +32,10 @@ const snippets={
     ...['method','path','status','body','when','field','operator','value'].map(name=>({label:'"'+name+'"',type:'property',apply:'"'+name+'": '})),
   ],
 };
+const consoleSnippets={
+  'Main.java':[snippet('sout','System.out.println(${value});','Print a line'),snippet('scanner','Scanner in = new Scanner(System.in);','Read input'),snippet('for','for (int i = 0; i < ${n}; i++) {\n\t${code}\n}','Loop')],
+  'Main.kt':[snippet('println','println(${value})','Print a line'),snippet('readln','readln().toInt()','Read an integer'),snippet('repeat','repeat(${n}) {\n\t${code}\n}','Repeat a block')],
+};
 const externalSync=Annotation.define<boolean>();
 const extensionTheme=EditorView.theme({
   '&':{fontSize:'.84rem',height:'100%',backgroundColor:'#18202e'},
@@ -60,8 +64,13 @@ export default function LabCodeInput({file,name,value,editable,change,onBlur,vis
     const webFile=file==='program'?null:file;
     const support=webFile?languages[webFile]():null;
     const language=webFile&&support?[support,support.language.data.of({autocomplete:(context:CompletionContext)=>suggested(webFile,context)})]:[];
+    const options=name==='Main.kt'||name==='Main.java'?consoleSnippets[name]:null;
+    const consoleHints=options?EditorState.languageData.of(()=>[{autocomplete:(context:CompletionContext)=>{
+      const word=context.matchBefore(/\w+/);
+      return word||context.explicit?{from:word?.from??context.pos,options}:null;
+    }}]):[];
     const editor=new EditorView({parent:host.current,state:EditorState.create({doc:current.current.value,extensions:[
-      basicSetup,language,oneDark,extensionTheme,autocompletion({interactionDelay:0}),
+      basicSetup,language,consoleHints,oneDark,extensionTheme,autocompletion({interactionDelay:0}),
       editMode.current.of([EditorState.readOnly.of(!current.current.editable),EditorView.editable.of(current.current.editable)]),
       EditorView.contentAttributes.of({'aria-label':'Edit '+name,'aria-keyshortcuts':'Control+Space Control+S'}),
       Prec.highest(keymap.of([

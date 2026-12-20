@@ -8,8 +8,8 @@ import '../student/virtual-labs.css';
 
 export type WorkspaceType='frontend'|'backend'|'full-stack'|'toolchain';
 export const toolchains={
-  c:{file:'main.c',name:'C17 · GCC'},cpp:{file:'main.cpp',name:'C++17 · G++'},python:{file:'main.py',name:'Python 3'},
-  java:{file:'Main.java',name:'Java · javac'},kotlin:{file:'Main.kt',name:'Kotlin/JVM'},terraform:{file:'main.tf',name:'Terraform HCL'},
+  c:{file:'main.c',name:'C17'},cpp:{file:'main.cpp',name:'C++17'},python:{file:'main.py',name:'Python 3'},
+  java:{file:'Main.java',name:'Java · javac'},kotlin:{file:'Main.kt',name:'Kotlin'},terraform:{file:'main.tf',name:'Terraform HCL'},
   spice:{file:'circuit.cir',name:'SPICE · ngspice'},kicad:{file:'board.kicad_pcb',name:'KiCad DRC'},design:{file:'prototype.svg',name:'SVG wireframe'},
 } as const;
 export type Toolchain=keyof typeof toolchains;

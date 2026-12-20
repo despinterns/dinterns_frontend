@@ -77,11 +77,24 @@ export default function VirtualLab(){
     client.setQueryData([path],data);
     if(data.active?.finished)void client.invalidateQueries({queryKey:[labAwardsPath]});
   };
+  const [verifying,setVerifying]=useState(false);
+  async function verifyBeforeSwitch(id:string){
+    setVerifying(true);setError(null);
+    try{
+      const payment=await request<Payment>(endpoint+'/'+id+'/reconcile');
+      await lab.refetch();
+      toast(payment.status==='paid'?'Payment confirmed.':payment.status==='failed'?'Payment failed.':'Payment is still unconfirmed.');
+    }catch(failure){setError(failure);}finally{setVerifying(false);}
+  }
   async function start(card:LabCard){
     if(maintenance)return;
     setError(null);setStarting(true);
     try{
-      update(await request<LabState>(path+'/start','POST',{slug:card.slug,replaceAttemptId:active?._id}));
+      const next=await request<LabState>(path+'/start','POST',{slug:card.slug,replaceAttemptId:active?._id});
+      if(active&&next.active&&active._id!==next.active._id){
+        try{localStorage.removeItem(resumeKey(active._id));}catch{/* Storage may be disabled. */}
+      }
+      update(next);
       setConfirm(null);setParams({}, {replace:true});
     }catch(failure){setError(failure);}finally{setStarting(false);}
   }
@@ -102,17 +115,22 @@ export default function VirtualLab(){
     {error!=null&&!confirm&&<Fault error={error}/>}
     {lab.data&&selected&&!completed&&selected.slug!==active?.slug&&<section className="lab-join panel">
       <div><h2>{selected.title}</h2><p>{selected.summary}</p></div>
-      <Button busy={starting} onClick={()=>active?setConfirm(selected):void start(selected)}>{active?'Switch Lab':'Start Lab'}</Button>
+      <Button busy={starting} onClick={()=>{setError(null);if(active)setConfirm(selected);else void start(selected);}}>{active?'Switch Lab':'Start Lab'}</Button>
     </section>}
     {lab.data&&active&&!active.finished&&!completed&&requestedLab&&requestedLab!==active.slug&&<Link className="btn secondary lab-back" to={path}>Resume {active.title}</Link>}
     {lab.data&&!completed&&(unavailable||!selected&&!active)&&<div className="panel lab-join"><div><h1>{unavailable?'Lab unavailable':'Your Virtual Lab'}</h1>
       <p>{unavailable?'This lab is currently unavailable. You can choose another domain from the catalogue.':'Choose a domain to meet your manager and open the first task.'}</p></div><Link className="btn primary" to="/virtual-labs">Browse Labs</Link></div>}
     {(!showWorkspace||completed)&&otherAwards.length>0&&<section className="panel lab-join"><Awards awards={otherAwards}/></section>}
-    {confirm&&<Modal title={'Switch to '+confirm.title} close={()=>{if(!starting)setConfirm(null);}}>
+    {confirm&&<Modal title={'Switch to '+confirm.title} close={()=>{if(!starting&&!verifying)setConfirm(null);}}>
       <div className="form-stack"><p>Switching deletes your current workspace, draft and task submissions. Certificates you already earned will stay in your account.</p>
-        {active?.payment?.status==='paid'&&<p>Your Senior unlock was purchased for the current lab.</p>}
+        {active?.payment?.status==='paid'&&<p>Senior access belongs to your current workspace and will not transfer to the new lab.</p>}
+        {active?.payment&&['created','pending'].includes(active.payment.status)&&<p className="info">
+          Your {active.title} Senior checkout is unconfirmed. Switching will not cancel a payment or transfer access.
+          If you already paid, check the payment status before switching.
+        </p>}
         {error!=null&&<Fault error={error}/>}
-        <Button variant="danger" busy={starting} onClick={()=>void start(confirm)}>Delete Workspace and Switch</Button>
+        {active?.payment&&['created','pending'].includes(active.payment.status)&&<Button variant="secondary" disabled={starting} busy={verifying} onClick={()=>void verifyBeforeSwitch(active.payment!._id)}>Check Payment Status</Button>}
+        <Button variant="danger" disabled={verifying} busy={starting} onClick={()=>void start(confirm)}>Delete Workspace and Switch</Button>
       </div>
     </Modal>}
     </>}
@@ -132,7 +150,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   const [desktopMenu,setDesktopMenu]=useState<DesktopPoint|null>(null),[fullscreen,setFullscreen]=useState(false);
   const [preferences,setPreferences]=useState<DesktopPreferences>(defaultDesktopPreferences);
   const menuOrigin=useRef<HTMLElement|null>(null);
-  const pythonJob=useRef<AbortController|null>(null);
+  const browserJob=useRef<AbortController|null>(null);
   const [files,setFiles]=useState<Files>(active.draft??{html:'',css:'',js:'',api:'[]'});
   const [saveLabel,setSaveLabel]=useState('Saved'),[dirty,setDirty]=useState(false);
   const [saveCycle,setSaveCycle]=useState(0);
@@ -149,7 +167,9 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   const pending=current?.status==='pending';
   const editable=active.accepted&&!active.locked&&!active.finished&&!pending;
   const browserChecks=active.task?.browserChecks;
-  const browserPython=active.toolchain==='python'&&browserChecks!==undefined;
+  const ccLanguage=active.toolchain==='c'||active.toolchain==='cpp'?active.toolchain:null;
+  const jvmLanguage=active.toolchain==='java'||active.toolchain==='kotlin'?active.toolchain:null;
+  const browserPractice=(active.toolchain==='python'||!!ccLanguage||!!jvmLanguage)&&browserChecks!==undefined;
   const restricted=active.locked||!active.accepted;
   const paymentId=params.get('paymentId');
   const accountId=account.data?._id;
@@ -160,7 +180,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
     if(appRoot)appRoot.inert=true;
     stage.current?.focus();
     return ()=>{
-      pythonJob.current?.abort();
+      browserJob.current?.abort();
       window.clearTimeout(openingTimer.current);
       if(appRoot)appRoot.inert=false;
       if(priorFocus instanceof HTMLElement&&priorFocus.isConnected)priorFocus.focus();
@@ -169,7 +189,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   useEffect(()=>{if(laptopOpen)laptopHeading.current?.focus();else stage.current?.focus();},[laptopOpen]);
   useEffect(()=>{
     if(!maintenance)return;
-    pythonJob.current?.abort();
+    browserJob.current?.abort();
     setDesktopMenu(null);
     stage.current?.focus();
   },[maintenance]);
@@ -264,7 +284,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
     try{
       await save.current;
       const snapshot=latest.current;
-      const result=browserPython?await withPython(async run=>{
+      const result=browserPractice?await withBrowserRunner(async run=>{
         const checks=[];
         for(const example of browserChecks){
           const outcome=await run(snapshot.program??'',example.stdin);
@@ -279,17 +299,26 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
     }catch(failure){if(!(failure instanceof DOMException&&failure.name==='AbortError'))setError(failure);}finally{setChecking(false);}
   }
 
-  async function withPython<T>(execute:(run:(source:string,stdin:string)=>Promise<RunResult>)=>Promise<T>){
-    if(pythonJob.current)throw new Error('A Python run is in progress.');
+  async function withBrowserRunner<T>(execute:(run:(source:string,stdin:string)=>Promise<RunResult>)=>Promise<T>){
+    if(browserJob.current)throw new Error('A program is already running.');
     const job=new AbortController();
-    pythonJob.current=job;
+    browserJob.current=job;
     try{
+      if(jvmLanguage){
+        const {createJvmPractice}=await import('./browserJvm');
+        return await execute(await createJvmPractice(jvmLanguage,job.signal));
+      }
+      if(ccLanguage){
+        const {createBrowserCC}=await import('./browserCC');
+        const compiler=createBrowserCC(ccLanguage,job.signal);
+        try{return await execute(compiler.run);}finally{compiler.dispose();}
+      }
       const {runBrowserPython}=await import('./browserPython');
       return await execute((source,stdin)=>runBrowserPython(previewUrl+'/python',source,stdin,job.signal));
-    }finally{if(pythonJob.current===job)pythonJob.current=null;}
+    }finally{if(browserJob.current===job)browserJob.current=null;}
   }
   async function runProgram(source:string,stdin:string){
-    if(browserPython)return withPython(run=>run(source,stdin));
+    if(browserPractice)return withBrowserRunner(run=>run(source,stdin));
     await save.current;
     return request<RunResult>(base+'/run','POST',{revision:revision.current,source,stdin});
   }
@@ -319,7 +348,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   }
   async function leave(destination:'office'|'site'){
     if(working||leaving||opening)return;
-    pythonJob.current?.abort();
+    browserJob.current?.abort();
     setLeaving(true);setError(null);
     try{
       await save.current;
@@ -421,9 +450,9 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
           </ol>:restricted&&id!=='desk'?<p>Open Company Dashboard to check access to this level.</p>:id==='folder'?brief:id==='editor'?
             <div className="lab-workspace">
               <Editor key={active.workspace+'-'+active.level} workspace={active.workspace} toolchain={active.toolchain}
-                runnerEnabled={browserPython||active.runnerEnabled} practice={browserPython}
+                runnerEnabled={browserPractice||active.runnerEnabled} practice={browserPractice}
                 sampleInput={active.task?.sampleInput} runProgram={editable?runProgram:undefined} files={files} editable={editable&&!working&&!leaving} change={change} saveDraft={saveDraft} guidance={active.task?.steps}
-                initialFile={lastFile} onFile={rememberFile} runChecks={editable&&(!browserPython||Boolean(browserChecks.length))?()=>void runChecks():undefined} checking={checking} checkReport={report}
+                initialFile={lastFile} onFile={rememberFile} runChecks={editable&&(!browserPractice||Boolean(browserChecks.length))?()=>void runChecks():undefined} checking={checking} checkReport={report}
                 previewContext={point=>{if(point)showDesktopMenu(point);else if(desktopMenu)closeDesktopMenu(false);}}/>
             </div>:<LabCompany account={account.data} programme={active.title} manager={active.manager} level={active.levels[active.level].name}
               completed={active.submissions.filter(item=>item.status==='approved').length} total={active.levels.length}
@@ -432,10 +461,10 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
             {tab==='Assigned task'&&(active.locked?<p>Unlock Senior Developer from Progress to see the next assignment.</p>:brief)}
             {tab==='Submit task'&&<div className="form-stack"><h3>Submit your work to {active.manager}</h3>
               {editable?<><Field label="Notes for your manager"><textarea value={notes} maxLength={1500} onChange={event=>setNotes(event.target.value)}/></Field>
-                {(!browserPython||Boolean(browserChecks.length))&&<Button variant="secondary" busy={checking} disabled={Boolean(active.toolchain&&!active.runnerEnabled&&!browserPython)}
-                  onClick={()=>void runChecks()}>{browserPython?'Practice Checks':'Run Checks'}</Button>}
+                {(!browserPractice||Boolean(browserChecks.length))&&<Button variant="secondary" busy={checking} disabled={Boolean(active.toolchain&&!active.runnerEnabled&&!browserPractice)}
+                  onClick={()=>void runChecks()}>{browserPractice?'Practice Checks':'Run Checks'}</Button>}
                 {report&&<CheckResults report={report}/>}
-                {browserPython?<p>Your manager reviews the submitted Python source.</p>:
+                {browserPractice?<p>Your manager reviews the submitted source code.</p>:
                   active.toolchain&&!active.runnerEnabled&&<p>The isolated runner is unavailable. Submit your file for manual review.</p>}
                 <Button busy={working} disabled={checking} onClick={()=>void act('submit')}><Send size={16}/> Submit Current Workspace</Button></>:<p>{pending?'Your work is awaiting review.':active.finished?'You’ve completed this lab.':'Unlock this level to submit a task.'}</p>}
             </div>}

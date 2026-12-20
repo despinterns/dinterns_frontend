@@ -1,6 +1,6 @@
 import type {Plugin} from 'vite';
 import {pageTitle,seoPage,seoPages,siteName,siteOrigin} from './src/seo';
-import {internshipProgrammePath,internshipProgrammes} from './src/internship-programmes';
+import {internshipProgrammePath,internshipProgrammes,relatedProgrammes} from './src/internship-programmes';
 
 const shareImage=siteOrigin+'/dinterns-share.jpg';
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
@@ -10,7 +10,7 @@ const publicLinks=[
   ['Verify a certificate','/verify-certificate'],['Contact and FAQs','/contact'],
   ['College Coordinator Programme','/college-coordinator'],
 ] as const;
-const programmeLinks=internshipProgrammes.map(programme=>[programme.heading,internshipProgrammePath(programme)] as const);
+
 const portfolioPath=/^\/p\/[a-f0-9]{24}$/;
 const portfolioHtml=(template:string)=>template.replace(/<!-- analytics start -->[\s\S]*?<!-- analytics end -->/,'')
   .replace('<!-- page metadata -->',[
@@ -24,19 +24,29 @@ function pageHtml(template:string,path:string){
   if(!page)return template.replace('<!-- page metadata -->',title+'\n  '+meta('name','robots','noindex, follow'));
 
   const url=siteOrigin+path;
+  const programme=internshipProgrammes.find(item=>internshipProgrammePath(item)===path);
+  const programmeLinks=(programme?relatedProgrammes(programme):internshipProgrammes)
+    .map(item=>[item.heading,internshipProgrammePath(item)] as const);
+  const breadcrumbs=programme?[{
+    '@type':'BreadcrumbList',itemListElement:[
+      {'@type':'ListItem',position:1,name:siteName,item:siteOrigin+'/'},
+      {'@type':'ListItem',position:2,name:'Internships',item:siteOrigin+'/internships'},
+      {'@type':'ListItem',position:3,name:programme.name,item:url},
+    ],
+  }]:[];
   const website={
     '@type':'WebSite','@id':siteOrigin+'/#website',url:siteOrigin+'/',name:siteName,
-    alternateName:'Desperate Interns',publisher:{'@id':siteOrigin+'/#organization'},
+    alternateName:['Desperate Interns','D Interns','dinterns.online'],publisher:{'@id':siteOrigin+'/#organization'},
   };
   const organization={
     '@type':'Organization','@id':siteOrigin+'/#organization',name:siteName,alternateName:'Desperate Interns',
-    url:siteOrigin+'/',logo:siteOrigin+'/logo.png',email:'support@dinterns.online',
+    url:siteOrigin+'/',logo:siteOrigin+'/logo.png',sameAs:['https://www.instagram.com/dinterns_official/'],email:'support@dinterns.online',
   };
   const webPage={
     '@type':'WebPage','@id':url+'#webpage',url,name:page.title,description:page.description,
     isPartOf:{'@id':website['@id']},inLanguage:'en-IN',
   };
-  const data=JSON.stringify({'@context':'https://schema.org','@graph':[organization,website,webPage]}).replaceAll('<','\\u003c');
+  const data=JSON.stringify({'@context':'https://schema.org','@graph':[organization,website,webPage,...breadcrumbs]}).replaceAll('<','\\u003c');
   const tags=[
     ...(path==='/'?['<link rel="preload" as="image" href="/student-work.webp" fetchpriority="high"/>']:[]),
     title,meta('name','description',page.description),meta('name','robots','index, follow, max-image-preview:large'),

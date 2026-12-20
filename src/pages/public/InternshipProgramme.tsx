@@ -1,7 +1,7 @@
 import {Link,useParams} from 'react-router-dom';
 import {useData} from '../../api/client';
 import {Fault,PageHeading} from '../../components/ui';
-import {internshipProgrammePath,internshipProgrammes} from '../../internship-programmes';
+import {internshipProgrammePath,internshipProgrammes,relatedProgrammes} from '../../internship-programmes';
 import {seoPage} from '../../seo';
 import type {Domain} from '../../types';
 
@@ -17,6 +17,7 @@ export default function InternshipProgramme(){
   const page=seoPage(internshipProgrammePath(programme));
   const domain=catalogue.data?.find(item=>item.domainCode.toUpperCase()===programme.code);
   return <div className="container content-page">
+    <nav aria-label="Breadcrumb"><Link to="/">Home</Link> / <Link to="/internships">Internships</Link> / <span aria-current="page">{programme.name}</span></nav>
     <PageHeading title={page.heading}>{page.description}</PageHeading>
     <div className="actions">
       {domain&&<Link className="btn primary" to={'/internships?apply='+encodeURIComponent(domain._id)}>Apply Now</Link>}
@@ -34,7 +35,7 @@ export default function InternshipProgramme(){
     <nav className="catalogue-guide" aria-labelledby="related-programmes">
       <h2 id="related-programmes">Explore related internships</h2>
       <div className="actions">
-        {internshipProgrammes.filter(item=>item!==programme).map(item=><Link className="btn secondary" key={item.slug} to={internshipProgrammePath(item)}>{item.heading}</Link>)}
+        {relatedProgrammes(programme).map(item=><Link className="btn secondary" key={item.slug} to={internshipProgrammePath(item)}>{item.heading}</Link>)}
       </div>
     </nav>
   </div>;

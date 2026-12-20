@@ -16,7 +16,7 @@
       "destination": "/_pages/:page.html"
     },
     {
-      "source": "/internships/:programme(python-programming|frontend-development|ai-engineering)",
+      "source": "/internships/:programme(python-programming|frontend-development|ai-engineering|full-stack-development|data-science|cyber-security|backend-development|machine-learning|ui-ux-design|java-programming|bioinformatics|digital-marketing|c-programming|android-development|cpp-programming)",
       "destination": "/_pages/internships/:programme.html"
     },
     {

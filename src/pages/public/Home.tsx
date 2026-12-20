@@ -80,7 +80,7 @@ export default function Home(){
       <div className="feature-grid">{features.map(([Icon,title,copy])=><article key={title} className="feature"><span className="icon-tile"><Icon size={23}/></span><h3>{title}</h3><p>{copy}</p></article>)}</div>
     </section>
     <section className="section domain-section" id="available-internships"><div className="container">
-      <div className="section-title section-row"><div><h2>Available Internship Domains</h2><p>Find a programme that fits the skills you want to build.</p></div><Link className="btn secondary" to="/internships">View All Internships</Link></div>
+      <div className="section-title section-row"><div><h2>Explore Virtual Internships</h2><p>Compare one-month projects, see which skills you’ll practise and apply for free.</p></div><Link className="btn secondary" to="/internships">View All Internships</Link></div>
       {domains.isPending&&<Skeleton/>}{domains.error&&<Fault error={domains.error} retry={domains.refetch}/>}
       {domains.data?.length?<div className="card-grid">{domains.data.slice(0,3).map(domain=><DomainCard key={domain._id} domain={domain}/>)}</div>:domains.data&&<Empty title="No internships are open right now">New domains will appear here when applications open.</Empty>}
     </div></section>

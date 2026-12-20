@@ -22,10 +22,11 @@ export const seoPages:Record<string,SeoPage>={
     ],
   },
   '/internships':{
-    title:'Virtual Internships for Students | Free to Apply | DInterns',
-    heading:'Available Virtual Internships',
-    description:'Explore one-month virtual internships in Python, frontend development, AI engineering and more. Apply for free and build practical projects.',
+    title:'Free Virtual Internships for Students | DInterns',
+    heading:'Virtual Internships for Students',
+    description:'Explore free internships in web development, data science, design and more. Compare one-month remote projects and apply online.',
     points:[
+      ['How do I choose a virtual internship?','If you enjoy building interfaces, compare frontend development with UI/UX design. For work with datasets, try data science or machine learning. Open a programme to see a sample project and what to learn before you apply.'],
       ['Which internship domains can I explore?','DInterns offers project-based tracks in areas such as AI engineering, Python programming, and frontend, backend and full-stack development. Check the live catalogue for the tracks currently accepting applications.'],
       ['How do I apply?','Choose an internship domain, sign in and submit the application for free. After approval, accept the guidelines to download your offer letter and access your tasks.'],
       ['How long is the internship?','Each internship runs for one calendar month from approval. You can have up to two internships at a time, including applications under review.'],

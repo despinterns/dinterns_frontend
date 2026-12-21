@@ -1,3 +1,4 @@
+import {SiteDisplay} from './SiteDisplay';
 import {AdminIdDownload} from '../../components/IdentityCard';
 import BulkActions from './BulkActions';
 import {useState,type ReactNode} from 'react';
@@ -426,6 +427,7 @@ export function AdminSettings(){
       </div>
     </section>}
     {role==='admin'&&<MailManagement/>}
+    {query.data?.siteDisplay&&<SiteDisplay initial={query.data.siteDisplay} readOnly={readOnly}/>}
     <CommissionSettingsPanel readOnly={readOnly}/>
   </>;
 }

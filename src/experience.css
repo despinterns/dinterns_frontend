@@ -8,7 +8,7 @@
     background:#0a1323;color:var(--ink);
   }
   :root[data-theme=dark] .nav-wrap[data-docked=false]{background:var(--wash)}
-  :root[data-theme=dark] :not(:where(.lab-experience *)):is(.public-nav,.dropdown,.mobile-nav,.notification-menu,.panel,.feature,.domain-card,.hero-note,.benefit-strip,.dash-top,.empty,.faq details,.chat,.bubble,.inbox-entry,.search-field,.policy-charges table,.exam-import pre,.home-portfolio-features li,.btn.secondary,dialog,.skip,.lab-card,.portfolio-view,.portfolio-brand,.portfolio-card,.portfolio-link-card,.portfolio-editor-bar,.portfolio-credential-choice,.portfolio-edit-item){
+  :root[data-theme=dark] :not(:where(.lab-experience *)):is(.public-nav,.dropdown,.mobile-nav,.notification-menu,.panel,.feature,.domain-card,.hero-note,.dash-top,.empty,.faq details,.chat,.bubble,.inbox-entry,.search-field,.policy-charges table,.exam-import pre,.home-portfolio-features li,.btn.secondary,dialog,.skip,.lab-card,.portfolio-view,.portfolio-brand,.portfolio-card,.portfolio-link-card,.portfolio-editor-bar,.portfolio-credential-choice,.portfolio-edit-item){
     background:var(--surface);color:var(--ink);border-color:var(--line)
   }
   :root[data-theme=dark] :not(:where(.lab-experience *)):is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#0d192d;color:var(--ink);border-color:#435978}
@@ -32,7 +32,7 @@
   :root[data-theme=dark] .badge.amber{background:#45321b;color:#ffda90}
   :root[data-theme=dark] :not(:where(.lab-experience *)):is(.fault,.badge.red,.btn.danger){background:#442132;color:#ffb5be;border-color:#7a374a}
   :root[data-theme=dark] .field-error{color:#ff9ea9}
-  :root[data-theme=dark] :not(:where(.lab-experience *)):is(th,td,.referral-row,.coordinator-term>div,.portfolio-credential footer,.benefit-strip>div){border-color:var(--line)}
+  :root[data-theme=dark] :not(:where(.lab-experience *)):is(th,td,.referral-row,.coordinator-term>div,.portfolio-credential footer){border-color:var(--line)}
   :root[data-theme=dark] .timeline-step:not(:last-child)::before{background:var(--line)}
   :root[data-theme=dark] .lab-experience{color:#0f172a;color-scheme:light;--ink:#0f172a;--muted:#51617a;--blue:#2563eb;--line:#e2e8f0;--wash:#f5f7fb}
 }

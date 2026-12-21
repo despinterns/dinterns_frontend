@@ -1,3 +1,4 @@
+import {CommunityCounts} from '../../components/CommunityCounts';
 import {LabSpotlight} from '../../components/LabSpotlight';
 import {Journey} from '../../components/Journey';
 import {useEffect} from 'react';
@@ -11,7 +12,6 @@ import {StudentReviews} from '../../components/StudentReviews';
 import type {Exam} from '../../examination';
 import {internshipProgrammePath,internshipProgrammes} from '../../internship-programmes';
 
-const benefits=[[Wallet,'Free Applications'],[CodeXml,'Practical Projects'],[CalendarClock,'Flexible Learning'],[ShieldCheck,'Verifiable Certificates']] as const;
 const features=[
   [Wallet,'Free Applications','Apply for ₹0 and access your offer letter and internship tasks for free.'],
   [CodeXml,'Practical Project-Based Learning','Build projects you can explain, share, and add to your portfolio.'],
@@ -60,7 +60,7 @@ export default function Home(){
           <div className="hero-note top"><span className="hero-note-icon"><GraduationCap size={20}/></span><div><strong>100% virtual</strong><small>Learn from anywhere</small></div></div>
         </div>
       </div>
-      <div className="container benefit-strip">{benefits.map(([Icon,title])=><div key={title}><Icon size={22}/><strong>{title}</strong></div>)}</div>
+      <CommunityCounts/>
     </section>
     {portfolioEnabled&&<section className="container home-portfolio-section" id="student-portfolio" aria-labelledby="student-portfolio-title">
       <div className="home-portfolio-card">

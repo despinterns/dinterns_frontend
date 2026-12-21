@@ -1,3 +1,4 @@
+import {AdminIdDownload} from '../../components/IdentityCard';
 import {Tasks} from '../employee/Tasks';
 import {useState} from 'react';
 import {useAction,useData} from '../../api/client';
@@ -22,6 +23,7 @@ export default function Employees(){
         <td><Badge>{row.accountStatus}</Badge></td><td>{row.employeePages?.length??0}</td>
         <td><div className="staff-actions">
           <Button variant="secondary" onClick={()=>setSelected(row)}>Edit Access</Button>
+          <AdminIdDownload id={row._id}/>
           {modes.map(mode=><Button key={mode} variant={mode==='Remove'?'danger':'ghost'} onClick={()=>setTool({row,mode})}>{mode}</Button>)}
         </div></td></tr>)}</tbody>
     </table></div>:<Empty title="No employee accounts yet"/>)}

@@ -1,6 +1,6 @@
 ﻿import {useEffect,useRef,useState} from 'react';
 import {Camera,Copy,Download} from 'lucide-react';
-import {useData} from '../api/client';
+import {get,useData} from '../api/client';
 import {day,initials,type Account} from '../types';
 import {Button,Fault,Loader,Modal,toast} from './ui';
 import './identity.css';
@@ -10,7 +10,8 @@ const palettes={
   Lagoon:['#072d43','#006d77','#68efcc'],
   Iris:['#221550','#6235cd','#dfaaff']
 };
-type Props={kind:'Student'|'Employee';user:Account;code:string;college?:string;close:()=>void};
+type CardData={kind:'Student'|'Employee';user:Pick<Account,'fullName'|'createdAt'>&{email?:string};code:string;college?:string};
+type Props=CardData&{close:()=>void};
 async function loadImage(src:string){
   const image=new Image();
   image.src=src;
@@ -18,11 +19,11 @@ async function loadImage(src:string){
   return image;
 }
 
-function paint(canvas:HTMLCanvasElement,props:Omit<Props,'close'>,theme:keyof typeof palettes,logo:HTMLImageElement,qr:HTMLImageElement,photo?:HTMLImageElement){
+function paint(canvas:HTMLCanvasElement,props:CardData,theme:keyof typeof palettes,logo:HTMLImageElement,qr:HTMLImageElement,photo?:HTMLImageElement){
   const c=canvas.getContext('2d')!;
   const {kind,user,code,college}=props;
   const [navy,accent,light]=palettes[theme];
-  const detail=kind==='Employee'?user.email:college||'DInterns Learning Community';
+  const detail=kind==='Employee'?(user.email??''):college||'DInterns Learning Community';
   const gradient=c.createLinearGradient(0,0,1500,500);
   gradient.addColorStop(0,navy);gradient.addColorStop(1,accent);
   function rect(x:number,y:number,w:number,h:number,r:number,color:string|CanvasGradient){
@@ -65,8 +66,32 @@ function paint(canvas:HTMLCanvasElement,props:Omit<Props,'close'>,theme:keyof ty
   text(day(user.createdAt),605,674,32,navy,420);
   c.imageSmoothingEnabled=false;c.drawImage(qr,1112,480,240,240);c.imageSmoothingEnabled=true;
   text('dinterns.online',75,835,35,navy,450);
-  c.textAlign='right';text('For DInterns membership only',1425,835,30,'#485c78',800,500);c.textAlign='left';
+  c.textAlign='right';text('Scan QR to verify this ID',1425,835,30,'#485c78',800,500);c.textAlign='left';
   rect(0,878,1500,22,0,gradient);
+}
+
+function saveCard(canvas:HTMLCanvasElement,name:string){
+  const link=document.createElement('a');
+  link.download=name+'.png';link.href=canvas.toDataURL();link.click();
+}
+
+export function AdminIdDownload({id}:{id:string}){
+  const [busy,setBusy]=useState(false);
+  async function download(){
+    setBusy(true);
+    try{
+      const card=await get<CardData&{qr:string}>('/admin/users/'+id+'/card');
+      const [logo,qr]=await Promise.all([loadImage('/logo.png'),loadImage(card.qr),document.fonts.ready]);
+      const canvas=document.createElement('canvas');
+      canvas.width=1500;canvas.height=900;
+      paint(canvas,card,card.kind==='Student'?'Cobalt':'Lagoon',logo,qr);
+      saveCard(canvas,'DInterns-'+card.kind+'-'+card.code);
+    }catch{toast('Could not download the ID card. Refresh the account and try again.','error');}
+    finally{setBusy(false);}
+  }
+  return <Button type="button" variant="secondary" busy={busy} onClick={download}>
+    {!busy&&<Download size={16}/>}Download ID card
+  </Button>;
 }
 
 export function IdentityCard(props:Props){
@@ -91,8 +116,7 @@ export function IdentityCard(props:Props){
   },[card.data,photo,theme,user,kind,code,college]);
   function download(){
     if(!ready||!canvas.current)return;
-    const link=document.createElement('a');
-    link.download='DInterns-'+kind+'-ID.png';link.href=canvas.current.toDataURL();link.click();
+    saveCard(canvas.current,'DInterns-'+kind+'-ID');
   }
   async function copy(){
     try{await navigator.clipboard.writeText(code);toast(kind+' ID copied.');}
@@ -117,7 +141,7 @@ export function IdentityCard(props:Props){
         <div><Button variant="secondary" onClick={()=>file.current?.click()}><Camera size={17}/>{photo?'Change photo':'Add photo'}</Button>
           {photo&&<Button variant="ghost" onClick={()=>setPhoto(undefined)}>Remove</Button>}</div>
       </div>
-      <small>The QR contains only your ID number. Your photo stays on this device.</small>
+      <small>Scan the QR to verify your name, ID and joining date on DInterns. Your photo stays on this device.</small>
       <div className="identity-row"><div><code>{code}</code><button className="icon-btn" aria-label="Copy ID number" onClick={copy}><Copy size={17}/></button></div>
         <Button disabled={!ready} onClick={download}><Download size={17}/>Download ID card</Button></div>
     </div>

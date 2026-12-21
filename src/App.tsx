@@ -11,6 +11,7 @@ import type {Section} from './pages/admin/Admin';
 const Home=lazy(()=>import('./pages/public/Home'));
 const Internships=lazy(()=>import('./pages/public/Internships'));
 const InternshipProgramme=lazy(()=>import('./pages/public/InternshipProgramme'));
+const VerifyId=lazy(()=>import('./pages/public/VerifyId'));
 const Verify=lazy(()=>import('./pages/public/Verify'));
 const SkillCertification=lazy(()=>import('./pages/public/SkillCertification'));
 const VirtualLabs=lazy(()=>import('./pages/public/VirtualLabs'));
@@ -81,6 +82,7 @@ export default function App(){
     <Route path="linkedin/callback" element={<LinkedInCallback/>}/>
     <Route path="p/:slug" element={<PublicPortfolio/>}/>
     <Route element={<PublicLayout/>}>
+      <Route path="verify-id/:token" element={<VerifyId/>}/>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="internships/:slug" element={<InternshipProgramme/>}/>
       <Route path="skill-certification" element={<SkillCertification/>}/><Route path="skill-certification/attempts/:attemptId" element={<ExaminationAttempt/>}/>

@@ -20,6 +20,10 @@
       "destination": "/_pages/internships/:programme.html"
     },
     {
+      "source": "/verify-id/:token",
+      "destination": "/_pages/spa.html"
+    },
+    {
       "source": "/linkedin/callback",
       "destination": "/_pages/spa.html"
     },
@@ -90,6 +94,13 @@
       "source": "/lab-cc/v1/:asset(.*).bin",
       "headers": [
         {"key":"Cache-Control","value":"public, max-age=31536000, immutable"}
+      ]
+    },
+    {
+      "source": "/verify-id/:token",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
     },
     {

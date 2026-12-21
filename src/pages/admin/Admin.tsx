@@ -1,3 +1,4 @@
+import {AdminIdDownload} from '../../components/IdentityCard';
 import BulkActions from './BulkActions';
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -280,6 +281,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   }
   if(row&&section==='users')content=<><Details entries={[[ 'Full name',row.fullName],['Email',row.email],['Mobile',row.mobileNumber],['Role',row.role],['Registered',day(row.createdAt)],['Status',<Badge>{row.accountStatus}</Badge>]]}/>
     {isAdmin&&row.role!=='admin'&&<div className="actions"><Button variant={row.accountStatus==='active'?'danger':'primary'} onClick={()=>change('account')}>{row.accountStatus==='active'?'Suspend Account':'Restore Account'}</Button><Button variant="secondary" onClick={()=>change('message')}>Send Notification</Button>
+      <AdminIdDownload id={id}/>
       <Button variant="danger" disabled={deletion.isPending} onClick={()=>{deletion.reset();setConfirmEmail('');change('delete-account');}}>Delete Account</Button></div>}
     {mode==='account'&&<div className="info">Confirm switching this account to {row.accountStatus==='active'?'suspended':'active'}.<Button variant="danger" busy={action.isPending} onClick={()=>doAction('/status',{accountStatus:row.accountStatus==='active'?'suspended':'active'},'PATCH')}>Confirm</Button></div>}
     {mode==='delete-account'&&<form className="form-stack" onSubmit={event=>{

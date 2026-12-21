@@ -1,8 +1,9 @@
+import {IdentityCard} from '../../components/IdentityCard';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight,History,Wallet,ShieldCheck,KeyRound,IdCard} from 'lucide-react';
 import {useAccount,useAction,useData} from '../../api/client';
-import {Badge,Button,Fault,Field,formData,Loader,Modal,toast,value} from '../../components/ui';
+import {Badge,Button,Fault,Field,formData,Loader,toast,value} from '../../components/ui';
 import {employeeAdminPages} from '../../components/Layout';
 import {day,rupees} from '../../types';
 import {PasswordDialog} from '../student/PasswordDialog';
@@ -74,12 +75,7 @@ export default function EmployeePayouts(){
       </aside>
     </div>
     {dialog==='password'&&<PasswordDialog email={user.email} close={()=>setDialog(undefined)}/>}
-    {dialog==='id'&&<Modal title="Employee ID" close={()=>setDialog(undefined)}>
-      <div className="staff-banner staff-stack"><small>DINTERNS · EMPLOYEE</small><h2>{user.fullName}</h2>
-        <span>{id}</span><span>{user.email}</span>
-        <span>Joined {new Date(user.createdAt).toLocaleDateString('en-IN',{dateStyle:'long'})}</span>
-      </div>
-    </Modal>}
+    {dialog==='id'&&<IdentityCard kind="Employee" code={id} user={user} close={()=>setDialog(undefined)}/>}
   </div>;
 }
 

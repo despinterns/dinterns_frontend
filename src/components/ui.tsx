@@ -50,21 +50,7 @@ export function useDebounced(value:string,delay=240){
 }
 export function formData(event:FormEvent<HTMLFormElement>){event.preventDefault();return new FormData(event.currentTarget);}
 export const value=(data:FormData,key:string)=>String(data.get(key)??'');
-export function toast(message:string){window.dispatchEvent(new CustomEvent('dinterns:toast',{detail:message}));}
-export function ToastRegion(){
-  const [message,setMessage]=useState('');
-  useEffect(()=>{
-    let timer:number|undefined;
-    function display(event:Event){
-      setMessage((event as CustomEvent<string>).detail);
-      window.clearTimeout(timer);
-      timer=window.setTimeout(()=>setMessage(''),4200);
-    }
-    window.addEventListener('dinterns:toast',display);
-    return ()=>{window.removeEventListener('dinterns:toast',display);window.clearTimeout(timer);};
-  },[]);
-  return <div className="toast-region" aria-live="polite">{message&&<Status>{message}<button type="button" aria-label="Dismiss message" onClick={()=>setMessage('')}><X size={17}/></button></Status>}</div>;
-}
+export {toast,ToastRegion} from './Toasts';
 export function Status({children}:{children:ReactNode}){return <div className="success" role="status"><CheckCircle2 size={19}/>{children}</div>;}
 export function EmailPromotionsNote(){return <small>The email may appear in your Promotions tab.</small>;}
 

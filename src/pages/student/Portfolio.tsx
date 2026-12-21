@@ -364,7 +364,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
           <Section {...section('projects')}>
             <Add label="Add project" count={draft.projects.length} limit={limits.projects} onClick={()=>set('projects',[...draft.projects,emptyProject])}/>
             <ProjectImport disabled={draft.projects.length>=limits.projects} add={project=>{
-              if(draft.projects.some(item=>(project.repo&&item.repo===project.repo)||(project.demo&&item.demo===project.demo))){toast('That project is already in your draft.');return;}
+              if(draft.projects.some(item=>(project.repo&&item.repo===project.repo)||(project.demo&&item.demo===project.demo))){toast('That project is already in your draft.','warning');return;}
               set('projects',[...draft.projects,project]);toast('Project added to your private edits. Save to keep it.');
             }}/>
             {draft.projects.map((item,index)=>{

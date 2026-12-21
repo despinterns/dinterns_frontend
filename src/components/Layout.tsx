@@ -1,3 +1,4 @@
+import {PageTransition} from './PageTransition';
 import './admin-shell.css';
 import {ThemeButton,MobileBar} from './Appearance';
 import {Fragment,Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
@@ -104,7 +105,7 @@ export function PublicLayout(){
       </div>
       {expanded&&<nav aria-label="Mobile navigation" className="mobile-nav"><NavItems/>{user?<Link to={'/'+user.role}>Dashboard</Link>:<div className="actions"><Link className="btn secondary" to={'/login'+authSuffix}>Login</Link><Link className="btn primary" to={'/signup'+authSuffix}>Sign Up</Link></div>}</nav>}
     </header>{error!=null&&<Fault error={error}/>}</div>
-    <main id="main"><PageErrorBoundary key={location.pathname}><Outlet/></PageErrorBoundary></main><Footer/><MobileBar role={user?.role}/>{user&&<Notifications key={user._id}/>}
+    <main id="main"><PageErrorBoundary key={location.pathname}><PageTransition/><Outlet/></PageErrorBoundary></main><Footer/><MobileBar role={user?.role}/>{user&&<Notifications key={user._id}/>}
   </>;
 }
 const footerGroups=[
@@ -254,7 +255,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
       {error!=null&&<Fault error={error}/>}
       <PageErrorBoundary key={location.pathname}>
       {role==='admin'&&managerPage&&!payoutAccess.data?.manager?(payoutAccess.isPending?<Loader/>:<div className="panel form-panel">Only the payout manager can open this page.</div>):
-        <Suspense fallback={<Loader text="Loading page…"/>}><Outlet/></Suspense>}
+        <Suspense fallback={<Loader text="Loading page…"/>}><PageTransition/><Outlet/></Suspense>}
       </PageErrorBoundary>
     </main></div><MobileBar role={role}/><Notifications key={user._id}/>
   </div>;

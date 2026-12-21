@@ -1,3 +1,4 @@
+import {PageTransition} from '../components/PageTransition';
 import {useState,type ReactNode} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
@@ -29,7 +30,7 @@ export async function sharePortfolio(slug:string,share=false){
     if(share&&navigator.share)await navigator.share({title:'DInterns Student Portfolio',url});
     else{await navigator.clipboard.writeText(url);toast('Portfolio link copied.');}
   }catch(error){
-    if(!(error instanceof Error&&error.name==='AbortError'))toast('Could not share the portfolio. Copy the URL from your browser.');
+    if(!(error instanceof Error&&error.name==='AbortError'))toast('Could not share the portfolio. Copy the URL from your browser.','error');
   }
 }
 export function ShareActions({slug}:{slug:string}){
@@ -88,7 +89,7 @@ function ContactCard({item}:{item:Contact}){
   const Icon=contactIcons[item.type];
   async function copy(){
     try{await navigator.clipboard.writeText(item.value);toast(item.label+' copied.');}
-    catch{toast('Could not copy '+item.label.toLowerCase()+'.');}
+    catch{toast('Could not copy '+item.label.toLowerCase()+'.','error');}
   }
   return <li className="portfolio-link-card">
     <a className="portfolio-link-target" href={contactHref(item)} rel="noreferrer"
@@ -173,7 +174,7 @@ export default function PublicPortfolio(){
   return <>
     <a href="#portfolio-main" className="skip">Skip to portfolio</a>
     <header className="portfolio-brand"><div className="container"><Brand/><span>Portfolio</span></div></header>
-    <main id="portfolio-main" className="container portfolio-public">
+    <main id="portfolio-main" className="container portfolio-public"><PageTransition/>
       {query.isPending?<Loader text="Loading portfolio"/>:query.error?(missing?<NotFound/>:<Fault error={query.error} retry={query.refetch}/>):
         <PortfolioView data={query.data} slug={slug} pdfPath={'/portfolios/'+slug+'/pdf'}/>}
     </main>

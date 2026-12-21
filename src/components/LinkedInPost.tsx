@@ -38,7 +38,7 @@ function Composer({close,...props}:Props&{close:()=>void}){
     {settings.data?.linkedinEnabled&&<Button type="button" disabled={!text.trim()} busy={busy} onClick={publish}>Authorize and publish publicly</Button>}
     <div className="actions"><Button type="button" variant="secondary" onClick={async()=>{
       try{await navigator.clipboard.writeText(text);toast('Post copied. Paste it into LinkedIn.');}
-      catch{toast('Select and copy the text above.');}
+      catch{toast('Select and copy the text above.','warning');}
     }}>Copy post</Button><a className="btn secondary" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Open LinkedIn</a></div>
     {!!error&&<Fault error={error}/>}
   </div></Modal>;

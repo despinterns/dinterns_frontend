@@ -69,9 +69,7 @@ function ContactRedirect(){
 }
 function RouteEffects(){
   const {pathname,hash}=useLocation();
-  useEffect(()=>{document.title=pageTitle(pathname);
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      document.querySelector('main')?.animate?.([{opacity:.6},{opacity:1}],{duration:180});},[pathname]);
+  useEffect(()=>{document.title=pageTitle(pathname);},[pathname]);
   useEffect(()=>{
     if(hash){const target=()=>document.getElementById(hash.slice(1))?.scrollIntoView();const timer=setTimeout(target,170);return()=>clearTimeout(timer);}
     window.scrollTo(0,0);

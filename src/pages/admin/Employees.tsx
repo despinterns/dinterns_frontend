@@ -69,7 +69,7 @@ function EmployeeTool({row,mode,close}:{row:Employee;mode:Mode;close:()=>void}){
       <p>{row.email}</p>
       {mode==='Tasks'?<Tasks employeeId={row._id}/>:<form className="form-stack" onSubmit={e=>{
         const form=formData(e),password=form.get('password');
-        if(!remove&&password!==form.get('repeat')){toast('Passwords do not match.');return;}
+        if(!remove&&password!==form.get('repeat')){toast('Passwords do not match.','error');return;}
         action.mutate({path:path+'/'+row._id+(remove?'':'/reset-password'),method:remove?'DELETE':'POST',
           body:remove?undefined:{password}},{onSuccess:()=>{toast(remove?'Employee deleted. Email and phone number are available again.':'Password reset. All employee sessions ended.');close();}});
       }}>

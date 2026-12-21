@@ -309,7 +309,7 @@ export default function Track(){
       {row.nameEditUsed?<p>You’ve used your free name change. <Link to={'/student/support?new=1&enrollment='+row._id}>Contact support</Link> for another correction.</p>:<form className="form-stack" onSubmit={event=>{
         const form=formData(event);
         action.mutate({path:base+'/certificate/name',method:'PATCH',body:{candidateName:value(form,'candidateName')}},{onSuccess:result=>{
-          setModal(null);refresh();toast(result.updated?'Name updated. Your new certificate is ready to download.':'This name is already on your certificate.');
+          setModal(null);refresh();toast(result.updated?'Name updated. Your new certificate is ready to download.':'This name is already on your certificate.',result.updated?'success':'info');
         }});
       }}>
         <p>You can change the name on this certificate once for free.</p>
@@ -333,7 +333,7 @@ export default function Track(){
             try{
               const result=await request<Row>('/payments/date-edit/'+pendingDateEdit._id+'/reconcile');
               if(['paid','needs_review'].includes(result.status)){setModal(null);dateEditStatus(result);}
-              else toast('Payment status: '+result.status);
+              else toast('Payment status: '+result.status,'info');
             }catch(failure){setCertificateEditError(failure);}
             finally{setDateEditing(false);refresh();}
           }}>Check payment status</Button>}

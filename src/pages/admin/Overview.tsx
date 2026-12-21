@@ -124,10 +124,11 @@ const queueIcons=[ClipboardList,FolderCheck,Headset];
 
 export function AdminOverview(){
   const [mode,setMode]=useState<Mode>('live');
-  const [month,setMonth]=useState('all');
-  const [selected,setSelected]=useState<OverviewCard|null>(null);
   const today=dateKey(new Date(Date.now()+330*60000));
-  const current=today.slice(0,7),all=month==='all';
+  const current=today.slice(0,7);
+  const [month,setMonth]=useState(current);
+  const [selected,setSelected]=useState<OverviewCard|null>(null);
+  const all=month==='all';
   const params=new URLSearchParams({paymentMode:mode,month}).toString();
   const q=useData<Report>('/admin/dashboard?'+params,true,30000);
   const report=q.data?.paymentMode===mode&&q.data.month===month?q.data:undefined;

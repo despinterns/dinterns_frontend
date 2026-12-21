@@ -51,9 +51,6 @@
 .notification-menu .notice span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ringing{transform-origin:50% 12%;animation:ring .55s ease-in-out 3}
 @keyframes ring{20%,60%{transform:rotate(24deg)}40%,80%{transform:rotate(-24deg)}}
-.toast-region{bottom:calc(86px + var(--dock) + env(safe-area-inset-bottom));max-width:min(420px,95vw)}
-.toast-region>.success{pointer-events:auto}
-.toast-region button{margin-left:auto;padding:6px}
 .loading{display:grid;justify-content:stretch;gap:12px;text-align:center;width:100%}
 .loading>div{display:grid;gap:10px;width:min(100%,820px);margin:auto}
 .loading i,.skeleton{background:linear-gradient(100deg,var(--line) 30%,var(--wash),var(--line) 70%);background-size:250% 100%;animation:shimmer 1.6s linear infinite}

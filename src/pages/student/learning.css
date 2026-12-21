@@ -70,10 +70,6 @@
 .learn-preview small{color:#253e78;letter-spacing:.09em;text-transform:uppercase;font-size:.69rem}
 .learn-preview strong{font-size:1.2rem}
 .learn-doc-links{padding:13px 6px 6px}
-.learn-id{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#102b64;color:white;padding:20px;border-radius:17px;overflow-wrap:anywhere}
-.learn-id p{color:#d2e4ff}
-.learn-id>img{width:26%;max-width:144px}
-.learn-id div img{width:60px;height:60px;object-fit:cover;border-radius:50%;margin-bottom:8px}
 @media(prefers-reduced-motion:no-preference){
   .learn-stats button,.learn-badges span,.learn-preview{transition:transform .18s,border-color .18s}
   .learn-stats button:hover,.learn-badges button:hover span,.learn-preview:hover{transform:translateY(-3px);border-color:var(--blue)}

@@ -84,7 +84,7 @@ export default function VirtualLab(){
     try{
       const payment=await request<Payment>(endpoint+'/'+id+'/reconcile');
       await lab.refetch();
-      toast(payment.status==='paid'?'Payment confirmed.':payment.status==='failed'?'Payment failed.':'Payment is still unconfirmed.');
+      toast(payment.status==='paid'?'Payment confirmed.':payment.status==='failed'?'Payment failed.':'Payment is still unconfirmed.',payment.status==='paid'?'success':payment.status==='failed'?'error':'warning');
     }catch(failure){setError(failure);}finally{setVerifying(false);}
   }
   async function start(card:LabCard){
@@ -236,7 +236,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
     const payment=await request<Payment>(endpoint+'/'+id+'/reconcile');
     await reload();
     if(payment.status==='paid')toast('Senior Developer unlocked.');
-    else toast(payment.status==='failed'?'Payment failed. You can retry.':'Payment is awaiting confirmation.');
+    else toast(payment.status==='failed'?'Payment failed. You can retry.':'Payment is awaiting confirmation.',payment.status==='failed'?'error':'warning');
   }
   useEffect(()=>{
     if(params.get('paymentReturn')!=='payu'||!paymentId)return;
@@ -354,7 +354,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
     try{
       if(stage.current&&document.fullscreenElement===stage.current)await document.exitFullscreen();
       else await stage.current?.requestFullscreen({navigationUI:'hide'});
-    }catch{toast('Full screen is unavailable in this browser.');}
+    }catch{toast('Full screen is unavailable in this browser.','warning');}
   }
   async function leave(destination:'office'|'site'){
     if(working||leaving||opening)return;
@@ -389,8 +389,8 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
       if(order.status==='paid'){await reload();toast('Senior Developer unlocked.');return;}
       if(stage.current&&document.fullscreenElement===stage.current)await document.exitFullscreen().catch(()=>{});
       await openCheckout(order,'DInterns Virtual Lab Senior Developer',{
-        verify:async payment=>{const verified=await request<Payment>(endpoint+'/verify','POST',{paymentId:order._id,...payment});await reload();toast(verified.status==='paid'?'Senior Developer unlocked.':'Payment is awaiting confirmation.');},
-        reconcilePayu:()=>reconcile(order._id),dismiss:()=>toast('Checkout closed.'),fail:()=>toast('Payment failed. You can retry.'),
+        verify:async payment=>{const verified=await request<Payment>(endpoint+'/verify','POST',{paymentId:order._id,...payment});await reload();toast(verified.status==='paid'?'Senior Developer unlocked.':verified.status==='failed'?'Payment failed. You can retry.':'Payment is awaiting confirmation.',verified.status==='paid'?'success':verified.status==='failed'?'error':'warning');},
+        reconcilePayu:()=>reconcile(order._id),dismiss:()=>toast('Checkout closed.','warning'),fail:()=>toast('Payment failed. You can retry.','error'),
       });
     }catch(failure){setError(failure);}finally{setWorking(false);}
   }

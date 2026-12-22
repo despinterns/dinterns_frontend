@@ -1,7 +1,7 @@
 const cachePrefix = 'dinterns-offline-';
-const cacheName = cachePrefix + 'v1';
+const cacheName = cachePrefix + 'v6';
 const offlinePage = '/offline.html';
-const offlineFiles = [offlinePage, '/status-pages.css', '/offline-reconnect.js', '/logo.png'];
+const offlineFiles = [offlinePage, '/status-scene.js', '/status-pages.css', '/logo.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(offlineFiles))

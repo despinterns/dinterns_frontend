@@ -1,21 +1,20 @@
 import {useEffect} from 'react';
-import {ArrowLeft,House} from 'lucide-react';
-import {Link,useLocation} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 
 export default function NotFound(){
-  const {pathname}=useLocation();
-  useEffect(()=>{
-    document.title='Page not found | DInterns';
-  },[pathname]);
-  return <section className="site-status-page">
-    <div className="site-status-card">
-      <p className="site-status-code">404</p>
-      <h1>Page not found</h1>
-      <p>The page may have moved, or the link may be incorrect.</p>
-      <nav className="connection-actions" aria-label="Find another page">
-        <Link className="btn primary" to="/"><House size={17} aria-hidden/>Back to home</Link>
-        <Link className="btn secondary" to="/internships"><ArrowLeft size={17} aria-hidden/>Explore internships</Link>
-      </nav>
+  useEffect(()=>{document.title='Page not found | DInterns';},[]);
+  return <main className="wrong-floor">
+    <div className="floor-scene">
+      <div className="floor-sign">
+        <Link to="/" className="floor-brand"><img src="/logo.png" alt=""/>DInterns</Link>
+        <h1><span>40<b>4</b></span>Wrong Floor</h1>
+        <p>We couldn’t find that page. Let’s get you back to the right floor.</p>
+      </div>
     </div>
-  </section>;
+    <nav className="floor-nav" aria-label="Find another page">
+      <Link to="/" className="office-button">Back to home</Link>
+      <Link to="/internships" className="office-button outline">Explore internships</Link>
+      <a href="/" className="floor-back" data-office-back="">← Go back</a>
+    </nav>
+  </main>;
 }

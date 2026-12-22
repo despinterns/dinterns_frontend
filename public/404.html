@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, follow">
+  <meta name="robots" content="noindex">
   <title>Page not found | DInterns</title>
   <link rel="icon" href="/logo.png">
+  <script defer src="/status-scene.js"></script>
   <link rel="stylesheet" href="/status-pages.css">
 </head>
 <body class="status-shell">
-  <header class="status-shell-header"><a href="/"><img src="/logo.png" width="40" height="40" alt="">DInterns</a></header>
-  <main class="site-status-page">
-    <div class="site-status-card">
-      <p class="site-status-code">404</p>
-      <h1>Page not found</h1>
-      <p>The page may have moved, or the link may be incorrect.</p>
-      <nav class="connection-actions" aria-label="Find another page">
-        <a class="status-button" href="/">Back to home</a>
-        <a class="status-button secondary" href="/internships">Explore internships</a>
-      </nav>
+  <main class="wrong-floor"><div class="floor-scene">
+      <div class="floor-sign">
+        <a href="/" class="floor-brand"><img src="/logo.png" alt=""/>DInterns</a>
+        <h1><span>40<b>4</b></span>Wrong Floor</h1>
+        <p>We couldn’t find that page. Let’s get you back to the right floor.</p>
+      </div>
     </div>
-  </main>
+    <nav class="floor-nav" aria-label="Find another page">
+      <a href="/" class="office-button">Back to home</a>
+      <a href="/internships" class="office-button outline">Explore internships</a>
+      <a href="/" class="floor-back" data-office-back="">← Go back</a>
+    </nav></main>
 </body>
 </html>

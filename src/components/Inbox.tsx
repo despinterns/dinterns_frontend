@@ -1,3 +1,4 @@
+import {TicketTimeline,useTicketDeadline} from './TicketTimeline';
 import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -8,11 +9,12 @@ import {day,type Page,type Row} from '../types';
 import MailRecipientPicker,{type MailOptions,type NoticeRecipient} from '../pages/admin/MailRecipientPicker';
 export const supportCategories=['Account & Login','Internship Application','Offer Letter','Task Download','Task Submission','Submission Review','Certificate','Payment','Profile Correction','Technical Issue','Other'];
 export const ticketStatuses=['Open','In Progress','Awaiting Student Reply','Resolved','Closed'];
-export function Chat({id,replyPath,closed=false}:{id:string;replyPath:string;closed?:boolean}){
+export function Chat({id,replyPath,closed=false,staff=false}:{id:string;replyPath:string;closed?:boolean;staff?:boolean}){
+  const [mode,setMode]=useState('timer');
+  const [days,setDays]=useState('3');
   const [sender,setSender]=useState<'support'|'info'>('support');
-  const account=useAccount(),[page,setPage]=useState(1),[draft,setDraft]=useState('');
+  const [page,setPage]=useState(1),[draft,setDraft]=useState('');
   const path='/conversations/'+id;
-  const isAdmin=account.data?.role==='admin';
   const messages=useData<Page&{conversation:Row}>(path+'/messages?page='+page,true,12000);
   const action=useAction([path,'/conversations?','/support/tickets','/admin/support/tickets']);
   const read=useAction(['/conversations?']);
@@ -20,13 +22,25 @@ export function Chat({id,replyPath,closed=false}:{id:string;replyPath:string;clo
   useEffect(()=>{if(last&&page===1)read.mutate({path:path+'/read',method:'PATCH'});},[last,page,path]);
   return <div className="chat"><header><MessageSquare size={18}/><h3>{messages.data?.conversation.subject||'Conversation'}</h3></header>
     <div className="chat-messages">{messages.isPending&&<Loader/>}{messages.error&&<Fault error={messages.error} retry={messages.refetch}/>}
-    {messages.data?.items.map(item=><div key={item._id} className={'bubble '+(item.senderRole===(account.data?.role==='admin'?'admin':'student')?'mine':'')}><p>{item.content}</p><small>{item.senderRole==='admin'?'DInterns team':'Student'} · {day(item.createdAt)} · {new Date(item.createdAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</small></div>)}</div>
+    {messages.data?.items.map(item=><div key={item._id} className={'bubble '+(item.senderRole===(staff?'admin':'student')?'mine':'')}><p>{item.content}</p><small>{item.senderRole==='admin'?'DInterns team':'Student'} · {day(item.createdAt)} · {new Date(item.createdAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</small></div>)}</div>
     {messages.data&&<Pagination page={messages.data} change={setPage}/>}
     {closed?<p className="info">Replies are closed for this ticket.</p>:<form className="form-stack chat-form" onSubmit={event=>{
-      event.preventDefault();action.mutate({path:replyPath,body:{content:draft,...(isAdmin?{sender}:{})}},{onSuccess:()=>{setDraft('');setPage(1);}});
-    }}>{isAdmin&&<Field label="Email sender"><select value={sender} onChange={event=>setSender(event.target.value==='info'?'info':'support')}>
+      event.preventDefault();action.mutate({path:replyPath,body:{content:draft,...(staff?{sender,closeDays:mode==='timer'?Number(days):undefined,closeNow:mode==='close'}:{})}},{onSuccess:()=>{setDraft('');setPage(1);setMode('timer');}});
+    }}>{staff&&<Field label="Email sender"><select value={sender} onChange={event=>setSender(event.target.value==='info'?'info':'support')}>
         <option value="support">support@dinterns.online</option><option value="info">info@dinterns.online</option>
-      </select></Field>}<Field label="Reply"><textarea required maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…"/></Field>{action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}><Send size={17}/>Send Message</Button></form>}
+      </select></Field>}
+      {staff&&<>
+        <div className="form-grid">
+          <Field label="After sending"><select value={mode} onChange={e=>setMode(e.target.value)}>
+            <option value="timer">Close if there’s no reply</option>
+            <option value="manual">Keep open without a timer</option>
+            <option value="close">Close immediately</option>
+          </select></Field>
+          {mode==='timer'&&<Field label="Days to wait (1–30)"><input type="number" min={1} max={30} required value={days} onChange={e=>setDays(e.target.value)}/></Field>}
+        </div>
+        {mode==='timer'&&<small>The email will include the deadline. A student reply stops the timer.</small>}
+      </>}
+      <Field label="Reply"><textarea required maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…"/></Field>{action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}><Send size={17}/>{staff&&mode==='close'?'Send & Close Ticket':'Send Message'}</Button></form>}
   </div>;
 }
 export function SendNotifications(){
@@ -122,12 +136,15 @@ export function TicketView({id,admin=false,close}:{id:string;admin?:boolean;clos
   const q=useData<Row>(path,true,15000),action=useAction(['/admin/support/tickets','/support/tickets']);
   const account=useAccount();
   const row=q.data;
+  const {canReopen}=useTicketDeadline(row);
   return <Modal title={row?.subject??'Support request'} close={close}>
     {q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}
     {row&&<><div className="actions"><Badge>{row.status}</Badge><span>{row.ticketId} · {row.category}</span></div>
+      <TicketTimeline row={row} busy={action.isPending} reopen={admin?undefined:()=>action.mutate({path:path+'/reopen'})}/>
+      {!admin&&action.error&&<Fault error={action.error}/>}
       {admin&&<><dl className="details">{[['Name',row.studentName],[row.userId?'Registered email':'Contact email',row.email],['Phone number',row.phone],['Internship ID',row.studentInternshipId],['Internship progress',row.related?.internshipStatus],['Payment status',row.related?.certificatePaymentStatus]].filter(([,val])=>val).map(([label,val])=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}</dl>
       <form className="form-stack" onSubmit={event=>{const form=formData(event);action.mutate({path:path+'/status',method:'PATCH',body:{status:value(form,'status'),priority:value(form,'priority')}});}}>
-        <div className="form-grid"><Field label="Status"><select name="status" defaultValue={row.status}>{ticketStatuses.map(status=><option key={status}>{status}</option>)}</select></Field><Field label="Priority"><select name="priority" defaultValue={row.priority}>{['Low','Normal','High','Urgent'].map(priority=><option key={priority}>{priority}</option>)}</select></Field></div>
+        <div className="form-grid"><Field label="Status"><select key={row.status} name="status" defaultValue={row.status}>{ticketStatuses.filter(s=>row.status!=='Closed'||canReopen||s==='Closed').map(status=><option key={status}>{status}</option>)}</select></Field><Field label="Priority"><select name="priority" defaultValue={row.priority}>{['Low','Normal','High','Urgent'].map(priority=><option key={priority}>{priority}</option>)}</select></Field></div>
         {action.error&&<Fault error={action.error}/>}<Button type="submit" busy={action.isPending}>Update Ticket</Button></form></>}
       {admin&&row.screenshots?.length>0&&<section className="form-stack" aria-label="Attached screenshots">
         <h3>Screenshots</h3>
@@ -135,20 +152,29 @@ export function TicketView({id,admin=false,close}:{id:string;admin?:boolean;clos
           <TicketScreenshot key={image._id} path={path+'/screenshots/'+image._id} label={'Screenshot '+(index+1)}
             canDelete={account.data?.role==='admin'}/>)}</ul>
       </section>}
-      {row.conversationId&&<Chat id={row.conversationId} replyPath={path+'/reply'} closed={['Closed','Resolved'].includes(row.status)}/>}</>}
+      {row.conversationId&&<Chat staff={admin} id={row.conversationId} replyPath={path+'/reply'} closed={['Closed','Resolved'].includes(row.status)}/>}</>}
   </Modal>;
+}
+function RequestCard({item,open}:{item:Row;open:()=>void}){
+  const action=useAction(['/support/tickets']);
+  return <article className="panel document-card">
+    <Badge>{item.status}</Badge><h2>{item.subject}</h2><p>{item.ticketId} · {item.category}</p>
+    <TicketTimeline row={item} busy={action.isPending} reopen={()=>action.mutate({path:'/support/tickets/'+item._id+'/reopen'},{onSuccess:open})}/>
+    {action.error&&<Fault error={action.error}/>}
+    <Button variant="secondary" onClick={open}>View Request</Button>
+  </article>;
 }
 export function StudentSupport(){
   const [params,setParams]=useSearchParams(),[page,setPage]=useState(1);
   const id=params.get('record'),create=params.get('new')==='1',enrollment=params.get('enrollment')??'';
-  const account=useAccount(),query=useData<Page>('/support/tickets?page='+page),enrollments=useData<Page>('/student/enrollments?page=1',create),related=useData<Row>('/student/enrollments/'+enrollment,create&&Boolean(enrollment));
+  const account=useAccount(),query=useData<Page>('/support/tickets?page='+page,true,30000),enrollments=useData<Page>('/student/enrollments?page=1',create),related=useData<Row>('/student/enrollments/'+enrollment,create&&Boolean(enrollment));
   const action=useAction<Row>(['/support/tickets']);
   function close(){action.reset();setParams({});}
   return <><PageHeading title="Help & Support">Track your requests and replies from the DInterns team.</PageHeading>
     <div className="actions inbox-actions"><Button onClick={()=>setParams({new:'1'})}>Raise a Support Request</Button><Link to="/contact#faq" className="btn secondary">Read FAQs</Link></div>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {query.data?.total===0&&<Empty title="No support requests yet"/>}
-    {query.data&&<><div className="card-grid">{query.data.items.map(item=><article className="panel document-card" key={item._id}><Badge>{item.status}</Badge><h2>{item.subject}</h2><p>{item.ticketId} · {item.category}</p><Button variant="secondary" onClick={()=>setParams({record:item._id})}>View Request</Button></article>)}</div><Pagination page={query.data} change={setPage}/></>}
+    {query.data&&<><div className="card-grid">{query.data.items.map(item=><RequestCard key={item._id} item={item} open={()=>setParams({record:item._id})}/>)}</div><Pagination page={query.data} change={setPage}/></>}
     {id&&<TicketView id={id} close={close}/>}
     {create&&<Modal title="Raise a Support Request" close={close}><form className="form-stack" onSubmit={event=>{
       const form=formData(event);action.mutate({path:'/support/tickets',body:{enrollmentId:value(form,'enrollment')||undefined,category:value(form,'category'),subject:value(form,'subject'),description:value(form,'description')}},{onSuccess:row=>setParams({record:row._id})});

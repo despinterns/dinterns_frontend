@@ -8,6 +8,7 @@ import {Eye,Plus,Search} from 'lucide-react';
 import {openPdf,useAccount,useAction,useData} from '../../api/client';
 import {CommissionSettingsPanel} from '../../components/CoordinatorCommission';
 import {MailManagement} from '../../components/MailManagement';
+import {dateLabel} from '../../components/TicketTimeline';
 import {MessageComposer,supportCategories,TicketView,ticketStatuses} from '../../components/Inbox';
 import {Badge,Button,Empty,Fault,Field,formData,Loader,Modal,PageHeading,Pagination,Status,toast,useDebounced,value} from '../../components/ui';
 import {day,rupees,type Domain,type Page,type Row} from '../../types';
@@ -46,7 +47,7 @@ const sections={
     ['Student',r=>r.displayName],['Domain',r=>r.domainName],['Rating',r=>r.rating+' / 5'],['Review',r=><span className="table-excerpt">{r.text}</span>],['Submitted',dateColumn('createdAt')],['Consent',r=>r.consent?'Yes':'No'],['Moderation',badge('moderation')],
   ]},
   support:{title:'Help & Support Requests',path:'/support/tickets',description:'Reply to students and manage request status and priority.',status:ticketStatuses,columns:[
-    ['Ticket',r=>r.ticketId],['Student',r=>r.studentName],['Subject',r=>r.subject],['Category',r=>r.category],['Priority',r=>r.priority],['Created',dateColumn('createdAt')],['Status',badge('status')],
+    ['Ticket',r=>r.ticketId],['Student',r=>r.studentName],['Subject',r=>r.subject],['Category',r=>r.category],['Priority',r=>r.priority],['Created',dateColumn('createdAt')],['Status',badge('status')],['Auto-close',r=>r.autoCloseAt?dateLabel(Date.parse(r.autoCloseAt)):'—'],
   ]},
   payments:{title:'Payments',path:'/payments',description:'Review internship, skill exam, certificate date correction and Virtual Lab payments.',status:['successful','created','pending','paid','needs_review','failed','cancelled','refunded'],columns:[
     ['Student',r=>r.candidateName],['Purpose',paymentKind],['Programme',r=>r.programName],

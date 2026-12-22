@@ -82,6 +82,7 @@ export default function App(){
     <Route path="linkedin/callback" element={<LinkedInCallback/>}/>
     <Route path="p/:slug" element={<PublicPortfolio/>}/>
       <Route path="login" element={<GuestAuth key="login" mode="login"/>}/><Route path="signup" element={<GuestAuth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
+    <Route path="*" element={<NotFound/>}/>
     <Route element={<PublicLayout/>}>
       <Route path="verify-id/:token" element={<VerifyId/>}/>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
@@ -94,7 +95,7 @@ export default function App(){
       <Route path="email-preferences" element={<EmailPreferences/>}/>
       {policies.map(policy=><Route key={policy} path={policy} element={<Policy policy={policy}/>}/>)}
 
-      <Route path="*" element={<NotFound/>}/>
+
     </Route>
     <Route path="student" element={<DashboardLayout role="student"/>}>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<Overview/>}/>

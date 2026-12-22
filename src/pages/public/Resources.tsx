@@ -1,6 +1,7 @@
 import {LinkedInPost} from '../../components/LinkedInPost';
 import {useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import {GuestFollowUp} from '../../components/TicketTimeline';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {BadgeCheck,FileText,Mail,MapPin,Send,X} from 'lucide-react';
 import {internshipDocumentNames,openPdf,useAccount,useAction,useData} from '../../api/client';
 import {Button,Empty,Fault,Field,formData,Loader,PageHeading,Pagination,Status,value} from '../../components/ui';
@@ -80,6 +81,10 @@ const faqs=[
   ['How do I get a Skill Certification certificate?','Take a timed skill exam and meet the passing percentage. You can then unlock the optional exam certificate for ?29.'],
 ];
 export function Contact(){
+  const hash=useLocation().hash;
+  return hash.startsWith('#ticket=')?<GuestFollowUp key={hash} ticket={hash.slice(8)}/>:<ContactForm/>;
+}
+function ContactForm(){
   const settings=useData<SiteSettings>('/settings/public'),account=useAccount();
   const action=useAction<{ticketId:string;_id?:string}>(['/support/tickets']);
   const member=account.data?.role==='student'||account.data?.role==='coordinator'?account.data:null;

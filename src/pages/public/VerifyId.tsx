@@ -1,4 +1,4 @@
-﻿import {BadgeCheck,ShieldX} from 'lucide-react';
+import {BadgeCheck,ShieldX} from 'lucide-react';
 import {useParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {get} from '../../api/client';
@@ -6,7 +6,7 @@ import {day,initials} from '../../types';
 import {Loader,Fault} from '../../components/ui';
 import './verify-id.css';
 
-const labels={employee:'Verified Employee',intern:'Verified Intern',student:'Verified Student'};
+const labels={admin:'Verified Admin',employee:'Verified Employee',intern:'Verified Intern',student:'Verified Student'};
 type Result={status:'unavailable'}|{status:keyof typeof labels;code:string;joined:string;fullName:string};
 
 export default function VerifyId(){
@@ -25,10 +25,10 @@ export default function VerifyId(){
           <strong><BadgeCheck size={22}/>{labels[id.status]}</strong>
         </header>
         <dl>
-          <div><dt>{id.status==='employee'?'Employee':'Student'} ID</dt><dd>{id.code}</dd></div>
+          <div><dt>{id.status==='admin'?'Admin':id.status==='employee'?'Employee':'Student'} ID</dt><dd>{id.code}</dd></div>
           <div><dt>Joined DInterns</dt><dd>{day(id.joined)}</dd></div>
         </dl>
-        <p>{id.status==='intern'?'DInterns confirms an approved internship for this member.':id.status==='student'?'This ID confirms student membership only.':'DInterns confirms this employee account is active.'}</p>
+        <p>{id.status==='admin'?'DInterns confirms this administrator account is active.':id.status==='intern'?'DInterns confirms an approved internship for this member.':id.status==='student'?'This ID confirms student membership only.':'DInterns confirms this employee account is active.'}</p>
         <small>Match the name and ID number above with the card presented to you.</small>
       </article>}
   </section>;

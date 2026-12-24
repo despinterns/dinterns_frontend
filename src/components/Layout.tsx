@@ -1,3 +1,4 @@
+import {MyIdentityCard} from './IdentityCard';
 import {PageTransition} from './PageTransition';
 import './admin-shell.css';
 import {ThemeButton,MobileBar} from './Appearance';
@@ -175,6 +176,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   const [drawer,setDrawer]=useState(false);
   const {error,busy,logout}=useLogout();
   const user=account.data;
+  const [cardOpen,setCardOpen]=useState(false);
   const employeeAdmin=role==='admin'&&user?.role==='employee';
   const canAccess=Boolean(user&&(user.role===role||employeeAdmin||(role==='student'&&user.role==='coordinator')));
   const opened=location.pathname.split('/')[2]??'';
@@ -195,6 +197,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   const lastOpened=useRef('');
   function markSeen(section:string){
     const data=activity.data;
+    if(section==='virtual-labs'&&data?.sections[section])void cache.invalidateQueries({queryKey:['/admin/virtual-labs/reviews']});
     if(data?.sections[section])seen.mutate({path:'/admin/activity',method:'PATCH',body:{section,through:data.through}},{
       onSuccess:()=>cache.setQueryData<typeof data>(['/admin/activity'],current=>
         current?.through===data.through?{...current,sections:{...current.sections,[section]:false}}:current),
@@ -240,6 +243,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
         {role!=='admin'&&<NavLink to="/coordinator-policy"><ShieldCheck size={18}/>College Coordinator Policy</NavLink>}
       </nav>
       <div className="sidebar-account">
+        <button type="button" className="sidebar-view-id" aria-label={'View ID card for '+user.fullName} title="View ID card" aria-haspopup="dialog" onClick={()=>{setDrawer(false);setCardOpen(true);}}/>
         <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
         <div className="sidebar-account-details">
           <strong>{user.fullName}</strong>
@@ -250,6 +254,7 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
         </div>
       </div>
     </aside>
+    {cardOpen&&<MyIdentityCard accountId={user._id} key={'card-'+user._id} close={()=>setCardOpen(false)}/>}
     <div className="dashboard-main"><header className="dash-top"><div><button className="icon-btn mobile-trigger" onClick={()=>setDrawer(!drawer)} aria-label="Toggle sidebar" aria-expanded={drawer} aria-controls="dashboard-sidebar"><Menu size={22}/></button>{role==='admin'?<span className="admin-crumb"><LayoutDashboard size={18}/>Administration <span>/</span> <strong>{adminNav.find(([,path])=>path===opened)?.[0]}</strong></span>:<Link to="/">DInterns home</Link>}</div><div>{role==='admin'&&<Link className="admin-home" to="/">DInterns home <ArrowUpRight size={16}/></Link>}<ThemeButton/></div></header>
     <main id="dashboard-main" className="dash-content">
       {error!=null&&<Fault error={error}/>}

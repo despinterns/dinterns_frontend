@@ -1,5 +1,6 @@
-﻿import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Camera,Copy,Download} from 'lucide-react';
+import {useQuery} from '@tanstack/react-query';
 import {get,useData} from '../api/client';
 import {day,initials,type Account} from '../types';
 import {Button,Fault,Loader,Modal,toast} from './ui';
@@ -10,7 +11,7 @@ const palettes={
   Lagoon:['#072d43','#006d77','#68efcc'],
   Iris:['#221550','#6235cd','#dfaaff']
 };
-type CardData={kind:'Student'|'Employee';user:Pick<Account,'fullName'|'createdAt'>&{email?:string};code:string;college?:string};
+type CardData={kind:'Student'|'Employee'|'Admin';user:Pick<Account,'fullName'|'createdAt'>&{email?:string};code:string;college?:string};
 type Props=CardData&{close:()=>void};
 async function loadImage(src:string){
   const image=new Image();
@@ -23,7 +24,7 @@ function paint(canvas:HTMLCanvasElement,props:CardData,theme:keyof typeof palett
   const c=canvas.getContext('2d')!;
   const {kind,user,code,college}=props;
   const [navy,accent,light]=palettes[theme];
-  const detail=kind==='Employee'?(user.email??''):college||'DInterns Learning Community';
+  const detail=kind!=='Student'?(user.email??''):college||'DInterns Learning Community';
   const gradient=c.createLinearGradient(0,0,1500,500);
   gradient.addColorStop(0,navy);gradient.addColorStop(1,accent);
   function rect(x:number,y:number,w:number,h:number,r:number,color:string|CanvasGradient){
@@ -94,9 +95,22 @@ export function AdminIdDownload({id}:{id:string}){
   </Button>;
 }
 
+export function MyIdentityCard({close,accountId}:{accountId:string;close:()=>void}){
+  const card=useQuery({queryKey:['/account/card',accountId],gcTime:0,
+    queryFn:({signal})=>get<CardData&{qr:string}>('/account/card',signal)});
+  if(!card.data)return <Modal title="My ID card" close={close}>
+    {card.error?<Fault error={card.error} retry={card.refetch}/>:<Loader text="Loading your ID…"/>}
+  </Modal>;
+  return <CardView {...card.data} close={close} card={card}/>;
+}
+
 export function IdentityCard(props:Props){
-  const {kind,user,code,college,close}=props;
-  const card=useData<{qr:string}>(kind==='Student'?'/student/dashboard/card':'/employee/card');
+  const card=useData<{qr:string}>(props.kind==='Student'?'/student/dashboard/card':'/employee/card');
+  return <CardView {...props} card={card}/>;
+}
+
+function CardView(props:Props&{card:{data:{qr:string}|undefined;error:Error|null}}){
+  const {kind,user,code,college,close,card}=props;
   const canvas=useRef<HTMLCanvasElement>(null),file=useRef<HTMLInputElement>(null);
   const [theme,setTheme]=useState<keyof typeof palettes>(kind==='Student'?'Cobalt':'Lagoon');
   const [photo,setPhoto]=useState<File>();

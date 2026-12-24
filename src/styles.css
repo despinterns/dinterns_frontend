@@ -411,8 +411,13 @@ dialog.side-panel>.dialog-body{min-height:100%;align-content:start}
 .sidebar nav a>svg{flex:none}
 .sidebar nav a:hover,.sidebar-logout:hover{background:#243451;color:white}
 .sidebar nav a.active{background:#244885;color:white;box-shadow:inset 3px 0 #77a5ff}
+.health-failures{background:none;border:0;color:var(--blue);font-weight:650;justify-self:start;padding:0;cursor:pointer}
+.health-failures::after{content:"";position:absolute;inset:0;border-radius:16px}
+.health-failures:hover{text-decoration:underline}
+.health-failures:focus-visible::after{outline:2px solid currentColor}
 .sidebar-view-id{position:absolute;inset:0;z-index:1;background:transparent;border:0;cursor:pointer}
-.sidebar-view-id:hover,.sidebar-view-id:focus-visible{background:#91baff15;outline:2px solid #91baff;outline-offset:-3px}
+.sidebar-view-id:hover{background:#91baff15}
+.sidebar-view-id:focus-visible{outline:2px solid #91baff;outline-offset:-3px}
 .sidebar-account{position:relative;flex:none;display:flex;align-items:center;gap:9px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #344560}
 .sidebar-account-details{flex:1;min-width:0}
 .sidebar-account-details>strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:white;font-size:.88rem}

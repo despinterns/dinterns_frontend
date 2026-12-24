@@ -1,3 +1,4 @@
+import {Reissue} from './Reissue';
 import {IdentityCard} from '../../components/IdentityCard';
 import {LinkedInPost} from '../../components/LinkedInPost';
 import {useState} from 'react';
@@ -37,7 +38,11 @@ function Certificate({cert:c}:{cert:Credential}){
       <button disabled={!!busy} onClick={()=>perform('download')}><Download size={15}/>Download</button>
       {c.id?<><Link to={verify}>Verify <ExternalLink size={14}/></Link><button disabled={!!busy} onClick={()=>perform('share')} aria-label={'Share '+c.name}><Share2 size={17}/></button></>:<small>Non-verifiable</small>}
     </div>
-    <LinkedInPost kind={c.type} name={c.name} id={c.id}/>
+    <div className="actions">
+      <LinkedInPost kind={c.type} name={c.name} id={c.id}/>
+      <Reissue name={c.name} title={types[c.type]+' certificate'} download={downloadPath(c)}
+        path={c.type==='junior'||c.type==='lab'?'/student/virtual-labs/awards/'+c.ref+'/'+(c.type==='junior'?'junior':'senior')+'/reissue':downloadPath(c)+'/reissue'}/>
+    </div>
     {busy&&<small role="status">Opening {busy}…</small>}
     {!!error&&<Fault error={error}/>}
   </article>;

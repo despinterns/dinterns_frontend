@@ -29,12 +29,12 @@ export function Badge({children,kind}:{children:ReactNode;kind?:string}){
 export function Field({label,children,error}:{label:string;children:ReactNode;error?:string}){
   return <label className="field"><span>{label}</span>{children}{error&&<small className="field-error">{error}</small>}</label>;
 }
-export function Modal({title,children,close,side=false}:{title:string;children:ReactNode;close:()=>void;side?:boolean}){
+export function Modal({title,children,close,side=false,locked=false}:{title:string;children:ReactNode;close:()=>void;side?:boolean;locked?:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=dialog.current;node?.showModal();return ()=>node?.close();},[]);
-  return <dialog ref={dialog} className={side?'side-panel':undefined} aria-label={title} onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+  return <dialog ref={dialog} className={side?'side-panel':undefined} aria-label={title} onCancel={event=>{event.preventDefault();if(!locked)close();}} onClick={event=>{if(!locked&&event.target===event.currentTarget)close();}}>
     <div className="dialog-body">
-      <header><h2>{title}</h2><button className="icon-btn" type="button" onClick={close} aria-label="Close"><X size={21}/></button></header>{children}
+      <header><h2>{title}</h2>{!locked&&<button className="icon-btn" type="button" onClick={close} aria-label="Close"><X size={21}/></button>}</header>{children}
     </div>
   </dialog>;
 }

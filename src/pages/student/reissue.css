@@ -1,0 +1,15 @@
+.reissue-link{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-size:.82rem;font-weight:650;border:1px solid var(--line);padding:6px 10px;border-radius:9px;background:transparent;color:var(--blue);cursor:pointer;transition:background .2s}
+.reissue-link:hover,.reissue-link:focus-visible{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.reissue-link svg{transition:transform .4s ease}
+.reissue-link:hover svg{transform:rotate(-75deg)}
+dialog:has(.reissue-body){width:min(480px,calc(100% - 28px))}
+.reissue-body{display:grid;justify-items:center;gap:14px;text-align:center;padding:10px 5px;overflow-wrap:anywhere;animation:reissue-enter .32s ease-out}
+.reissue-body .actions{justify-content:center;margin-top:6px}
+.reissue-body p{margin:0;line-height:1.55}
+.sign-sheet{width:min(100%,320px);overflow:visible;filter:drop-shadow(0 9px 10px #58390725)}
+@keyframes reissue-enter{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .reissue-body{animation:none}
+  .reissue-link svg{transition:none}
+  .sign-sheet{display:none}
+}

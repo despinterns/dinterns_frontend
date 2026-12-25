@@ -28,7 +28,7 @@
       "destination": "/_pages/spa.html"
     },
     {
-      "source": "/:page(login|signup|recover|help|email-preferences|student|coordinator|employee|admin)",
+      "source": "/:page(whats-new|login|signup|recover|help|email-preferences|student|coordinator|employee|admin)",
       "destination": "/_pages/spa.html"
     },
     {
@@ -52,7 +52,7 @@
       "destination": "/_pages/spa.html"
     },
     {
-      "source": "/admin/:page(health|maintenance|security|overview|examinations|virtual-labs|support-mails|send-mail|broadcast|promos|employees|payout-management|payment-history|payout-settings|payout-setup|applications|submissions|users|domains|reviews|support|payments|portfolios|certificates|messages|notifications|settings|coordinators)",
+      "source": "/admin/:page(health|maintenance|security|overview|examinations|virtual-labs|support-mails|send-mail|broadcast|updates|promos|employees|payout-management|payment-history|payout-settings|payout-setup|applications|submissions|users|domains|reviews|support|payments|portfolios|certificates|messages|notifications|settings|coordinators)",
       "destination": "/_pages/spa.html"
     }
   ],

@@ -28,7 +28,7 @@
       "destination": "/_pages/spa.html"
     },
     {
-      "source": "/:page(whats-new|login|signup|recover|help|email-preferences|student|coordinator|employee|admin)",
+      "source": "/:page(login|signup|recover|help|email-preferences|student|coordinator|employee|admin)",
       "destination": "/_pages/spa.html"
     },
     {

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Eye,Plus} from 'lucide-react';
+import {Eye,Plus,Megaphone,Info} from 'lucide-react';
 import {useAction,useData} from '../../api/client';
 import {Button,Fault,Loader,Modal,PageHeading} from '../../components/ui';
 import {AnnouncementCard,timeIST,type Announcement} from '../../components/Updates';
@@ -28,19 +28,27 @@ export default function ManageUpdates(){
   }
   const fault=action.error&&<Fault error={action.error}/>;
   return <div className="news-admin">
-    <PageHeading title="What’s New & Promotions">All dates use IST. Announcements and images are permanently deleted 7 days after expiry, including drafts. Extend the expiry before then to keep them.</PageHeading>
-    <Button onClick={()=>{close();set(blank());}}><Plus size={17}/>New announcement</Button>
+    <div className="news-top">
+      <PageHeading title="What’s New & Promotions">Manage homepage popups and schedule when they appear.</PageHeading>
+      <Button onClick={()=>{close();set(blank());}}><Plus size={17}/>New announcement</Button>
+    </div>
+    <div className="news-note"><Info size={18}/><span>All times are in IST. Announcements, drafts and images are automatically deleted 7 days after expiry.</span></div>
     {!draft&&!remove&&fault}
-    {list.isPending?<Loader/>:list.error?<Fault error={list.error}/>:!list.data?.length?<p className="panel">No announcements yet.</p>:list.data.map(item=>{
+    {list.isPending?<Loader/>:list.error?<Fault error={list.error}/>:!list.data?.length?<div className="panel news-empty">
+      <span><Megaphone size={30}/></span>
+      <h2>No announcements yet</h2>
+      <p>Create your first popup to share an update or a special offer on the homepage.</p>
+    </div>:list.data.map(item=>{
       const expired=Date.parse(item.expiresAt)<=Date.now();
-      const status=expired?'Expired':!item.published?'Draft':Date.parse(item.startsAt)>Date.now()?'Scheduled':'Live';
+      const hidden=item.frequency==='manual';
+      const status=expired?'Expired':!item.published||hidden?'Draft':Date.parse(item.startsAt)>Date.now()?'Scheduled':'Live';
       return <article key={item._id} className="panel news-row">
-        <div><small>{status} · {item.kind} · {item.frequency==='manual'?'Feed only':item.frequency==='session'?'Once per session':'Once per browser'}</small>
+        <div className="news-meta"><div><span data-status={status}>{status}</span><small>{item.kind==='promotion'?'Promotion':'Product update'} · {hidden?'Popup off':item.frequency==='session'?'Once per session':'Once per browser'}</small></div>
           <h3>{item.title}</h3><p>{timeIST(item.startsAt)} – {timeIST(item.expiresAt)}</p></div>
         <div className="news-actions">
           <Button variant="secondary" onClick={()=>show(item)}><Eye size={16}/>Preview</Button>
-          <Button variant="secondary" onClick={()=>{close();set(item);}}>Edit</Button>
-          {!expired&&<Button disabled={action.isPending} onClick={()=>save({...item,published:!item.published})}>{item.published?'Hide':'Publish'}</Button>}
+          <Button variant="secondary" onClick={()=>{close();set(hidden?{...item,frequency:"once",published:false}:item);}}>Edit</Button>
+          {!expired&&!hidden&&<Button disabled={action.isPending} onClick={()=>save({...item,published:!item.published})}>{item.published?'Hide':'Publish'}</Button>}
           <Button variant="danger" onClick={()=>{close();confirm(item);}}>Delete</Button>
         </div>
       </article>;
@@ -69,7 +77,7 @@ export default function ManageUpdates(){
           {(['startsAt','expiresAt'] as const).map(k=><label key={k}>{k==='startsAt'?'Starts':'Expires'} (IST)<input required type="datetime-local" value={display(draft[k])} onChange={e=>set({...draft,[k]:e.target.value?new Date(e.target.value+'+05:30').toISOString():''})}/></label>)}
         </div>
         <label>Homepage popup<select value={draft.frequency} onChange={e=>set({...draft,frequency:e.target.value as Announcement['frequency']})}>
-          <option value="once">Once per browser</option><option value="session">Once per tab session</option><option value="manual">Off · What’s New only</option></select></label>
+          <option value="once">Once per browser</option><option value="session">Once per tab session</option></select></label>
         <small>Saving a new version resets popup dismissals.</small>
         <AnnouncementCard item={draft} preview/>
         <label className="news-publish"><input type="checkbox" checked={draft.published} onChange={e=>set({...draft,published:e.target.checked})}/>Publish during the selected dates</label>

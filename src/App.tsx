@@ -12,7 +12,6 @@ const Home=lazy(()=>import('./pages/public/Home'));
 const Internships=lazy(()=>import('./pages/public/Internships'));
 const InternshipProgramme=lazy(()=>import('./pages/public/InternshipProgramme'));
 const ManageUpdates=lazy(()=>import('./pages/admin/ManageUpdates'));
-const WhatsNew=lazy(()=>import('./components/Updates'));
 const VerifyId=lazy(()=>import('./pages/public/VerifyId'));
 const Verify=lazy(()=>import('./pages/public/Verify'));
 const SkillCertification=lazy(()=>import('./pages/public/SkillCertification'));
@@ -86,7 +85,6 @@ export default function App(){
       <Route path="login" element={<GuestAuth key="login" mode="login"/>}/><Route path="signup" element={<GuestAuth key="signup" mode="signup"/>}/><Route path="recover" element={<Auth key="recover" mode="recover"/>}/>
     <Route path="*" element={<NotFound/>}/>
     <Route element={<PublicLayout/>}>
-      <Route path="whats-new" element={<WhatsNew/>}/>
       <Route path="verify-id/:token" element={<VerifyId/>}/>
       <Route index element={<Home/>}/><Route path="internships" element={<Internships/>}/><Route path="verify-certificate" element={<Verify/>}/>
       <Route path="internships/:slug" element={<InternshipProgramme/>}/>

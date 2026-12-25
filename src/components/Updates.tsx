@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Megaphone,Sparkles} from 'lucide-react';
 import {useData} from '../api/client';
-import {Button,Fault,Loader,Modal,PageHeading} from './ui';
+import {Button,Modal} from './ui';
 import './updates.css';
 
 export type Announcement={
@@ -64,11 +64,4 @@ export function UpdatePopup(){
       <Button variant="secondary" aria-label="Next" onClick={()=>setIndex((position+1)%items.length)}><ChevronRight/></Button>
     </div>}
   </Modal>;
-}
-export default function WhatsNew(){
-  const {active,query}=useUpdates();
-  return <div className="container news-page"><PageHeading title="What’s new">The latest DInterns updates and offers.</PageHeading>
-    {query.isPending?<Loader/>:query.error?<Fault error={query.error}/>:!active.length?<p className="panel">No current announcements. Check back soon!</p>:
-      <div className="news-grid">{active.map(item=><AnnouncementCard key={item._id} item={item}/>)}</div>}
-  </div>;
 }

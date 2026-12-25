@@ -25,7 +25,7 @@ const paymentKinds={
   portfolio:'No Restriction portfolio',
 } as const;
 const paymentKind=(row:Row)=>row.kind==='internship'&&row.plan==='certificate-lab'?'Internship certificate + Virtual Lab':paymentKinds[row.kind as keyof typeof paymentKinds]??'Certificate payment';
-const certificateKinds={internship:'Internship',skill:'Skill exam'} as const;
+const certificateKinds={internship:'Internship',skill:'Skill exam',lab:'Virtual lab'} as const;
 const certificateKind=(row:Row)=>certificateKinds[row.kind as keyof typeof certificateKinds];
 const paymentDate=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
 const paymentStatus=(row:Row)=>row.status==='needs_review'?<Badge kind="review">Paid · needs review</Badge>:badge('status')(row);
@@ -54,8 +54,8 @@ const sections={
     ['Certificate ID',r=>['virtual-lab','portfolio'].includes(r.kind)?'—':r.certificateId??'Not issued'],['Amount',r=>rupees(r.amountInPaise)],['Mode',r=>r.testMode?'Test':'Live'],
     ['Paid on (IST)',r=>r.verifiedAt?paymentDate.format(new Date(r.verifiedAt)):'—'],['Payment status',paymentStatus],
   ]},
-  certificates:{title:'Certificates',path:'/certificates',description:'View the internship and skill exam certificates students have received.',status:['issued','revoked'],columns:[
-    ['Name on certificate',r=>r.candidateName],['Type',certificateKind],['Internship or exam',r=>r.programName],
+  certificates:{title:'Certificates',path:'/certificates',description:'View and correct internship, skill exam and verified virtual lab certificates.',status:['issued','revoked'],columns:[
+    ['Name on certificate',r=>r.candidateName],['Type',certificateKind],['Programme',r=>r.programName],
     ['Certificate ID',r=>r.certificateId],['Issued',dateColumn('issueDate')],['Payment',r=>r.paymentStatus],['Mode',r=>r.testMode?'Test':'Live'],['Status',badge('status')],
   ]},
 } satisfies Record<string,{title:string;path:string;description:string;status:string[];columns:Column[]}>;
@@ -230,7 +230,7 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
   const deletion=useAction(['/admin','/reviews/public','/student']);
   const [confirmEmail,setConfirmEmail]=useState(''),[confirmInternshipId,setConfirmInternshipId]=useState('');
   const [mode,setMode]=useState(''),[decision,setDecision]=useState(''),[error,setError]=useState<unknown>(null),[pdfBusy,setPdfBusy]=useState(false);
-  const [reissueEndDate,setReissueEndDate]=useState('');
+
   const row=q.data;
   const internshipId=section==='applications'?row?.studentInternshipId:row?.enrollment?.studentInternshipId;
   const deletingApplication=section==='applications';
@@ -325,48 +325,60 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     {action.isSuccess&&<Status>Payment checked against the gateway.</Status>}</>;
   }
   if(row&&section==='certificates'){
-    const skill=row.kind==='skill';
+    const skill=row.kind==='skill',lab=row.kind==='lab',internship=row.kind==='internship';
     const programmeDetails:[string,ReactNode][]=skill?[
       ['Exam completed on',day(row.completedAt)],
-    ]:[
+    ]:lab?[['Lab duration',row.durationMinutes?row.durationMinutes+' minutes':'Unavailable']]:[
+      ['Offer letter issued',row.offerIssueDate?day(row.offerIssueDate):undefined],['LOR issue date',day(row.recommendationIssueDate??row.issueDate)],
       ['Internship ID',row.studentInternshipId],['Performance',row.performance||'Not rated'],
       ['Start date',day(row.startDate)],['End date',day(row.endDate)],
       ['Version',row.documentVersion],['Revocation reason',row.revocationReason],
     ];
     content=<><Details entries={[
       ['Name on certificate',row.candidateName],['Student account',row.owner?.fullName],['Email',row.owner?.email],
-      ['Certificate type',certificateKind(row)],['Certificate ID',row.certificateId],[skill?'Exam':'Internship',row.programName],
+      ['Certificate type',certificateKind(row)],['Certificate ID',row.certificateId],[skill?'Exam':lab?'Lab':'Internship',row.programName],
       ['Status',<Badge>{row.status}</Badge>],['Issue date',day(row.issueDate)],['Mode',row.testMode?'Test':'Live'],
       ['Payment',row.paymentId?<Link to={'/admin/payments?record='+row.paymentId}>{row.paymentStatus??'View payment'}</Link>:undefined],
       ...programmeDetails,
     ]}/>
     <div className="actions">{row.status==='issued'&&<Button variant="secondary" busy={pdfBusy} onClick={async()=>{
       setPdfBusy(true);setError(null);
-      try{await openPdf(path+'/pdf',skill?'DInterns-Examination-Certificate.pdf':'DInterns-Certificate.pdf',true);}
+      try{await openPdf(path+'/pdf',lab?'DInterns-Lab-Certificate.pdf':skill?'DInterns-Examination-Certificate.pdf':'DInterns-Certificate.pdf',true);}
       catch(failure){setError(failure);}
       finally{setPdfBusy(false);}
     }}><Eye size={17}/>Preview Certificate</Button>}
-    {isAdmin&&!skill&&<>{row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}<Button onClick={()=>{setReissueEndDate(iso(row.endDate));change('reissue');}}>Correct &amp; Reissue</Button></>}</div>
+    {isAdmin&&internship&&row.status==='issued'&&<Button variant="danger" onClick={()=>change('revoke')}>Revoke Certificate</Button>}
+    {isAdmin&&(internship||row.status==='issued')&&<Button onClick={()=>change('reissue')}>Correct &amp; Reissue</Button>}</div>
     {mode==='revoke'&&<form className="form-stack" onSubmit={event=>{const form=formData(event);doAction('/revoke',{reason:value(form,'reason')});}}><Field label="Revocation reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field><Button type="submit" variant="danger" busy={action.isPending}>Confirm Revocation</Button></form>}
     {mode==='reissue'&&<form className="form-stack" onSubmit={event=>{
       const form=formData(event);
-      doAction('/reissue',{candidateName:value(form,'candidateName'),domainName:value(form,'domainName'),startDate:value(form,'startDate'),
-        endDate:value(form,'endDate'),issueDate:value(form,'issueDate'),reason:value(form,'reason'),documentVersion:row.documentVersion});
+      doAction('/reissue',{...Object.fromEntries(form.entries()),updatedAt:row.updatedAt,
+        ...(internship?{documentVersion:row.documentVersion,performance:value(form,'performance')||undefined}:{}),
+        ...(lab?{durationMinutes:Number(value(form,'durationMinutes'))}:{})});
     }}>
+      <h3>Correct certificate details</h3>
       <div className="form-grid">
         <Field label="Candidate name"><input name="candidateName" required minLength={2} maxLength={100} defaultValue={row.candidateName}/></Field>
-        <Field label="Internship domain on certificate"><input name="domainName" required minLength={2} maxLength={100} defaultValue={row.domainName}/></Field>
-        <Field label="Start date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field>
-        <Field label="End date"><input name="endDate" type="date" required value={reissueEndDate} onChange={event=>setReissueEndDate(event.target.value)}/></Field>
-        <Field label="Issue date"><input name="issueDate" type="date" required max={reissueEndDate||undefined}
-          defaultValue={iso(row.issueDate)>iso(row.endDate)?iso(row.endDate):iso(row.issueDate)} aria-describedby="certificate-issue-date-limit"/></Field>
+        <Field label={skill?'Exam name':lab?'Lab domain':'Internship domain'}><input name={skill?'examName':'domainName'} required minLength={2} maxLength={100} defaultValue={row.programName}/></Field>
+        <Field label="Certificate issue date"><input name="issueDate" type="date" required defaultValue={iso(row.issueDate)}/></Field>
+        {skill&&<Field label="Exam completion date"><input name="completedAt" type="date" required defaultValue={iso(row.completedAt)}/></Field>}
+        {lab&&<Field label="Lab duration (minutes)"><input name="durationMinutes" type="number" min={1} max={525600} step={1} required defaultValue={row.durationMinutes}/></Field>}
+        {internship&&<>
+          <Field label="Performance"><select name="performance" defaultValue={row.performance||''}>
+            {!row.performance&&<option value="">Not rated</option>}<option>Good</option><option>Excellent</option>
+          </select></Field>
+          <Field label="Start date"><input name="startDate" type="date" required defaultValue={iso(row.startDate)}/></Field>
+          <Field label="End date"><input name="endDate" type="date" required defaultValue={iso(row.endDate)}/></Field>
+          {row.offerIssueDate&&<Field label="Offer letter issue date"><input name="offerIssueDate" type="date" required defaultValue={iso(row.offerIssueDate)}/></Field>}
+          <Field label="LOR issue date"><input name="recommendationIssueDate" type="date" required defaultValue={iso(row.recommendationIssueDate??row.issueDate)}/></Field>
+        </>}
       </div>
-      <p id="certificate-issue-date-limit">The issue date must be on or before the internship end date.</p>
-      {row.oneMonth&&<p>Keep the start and end dates one calendar month apart.</p>}
+      <small>The certificate ID and QR link stay the same. The student will be notified when you reissue.</small>
       <Field label="Correction reason"><textarea name="reason" required minLength={3} maxLength={2000}/></Field>
-      <Button type="submit" busy={action.isPending}>Reissue Certificate</Button>
+      <div className="actions"><Button type="submit" busy={action.isPending}>Reissue Certificate</Button>
+        <Button type="button" variant="secondary" disabled={action.isPending} onClick={()=>change('')}>Cancel</Button></div>
     </form>}
-    {!skill&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {item.domainName} · {day(item.startDate)} to {day(item.endDate)} · Issued {day(item.issueDate)} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
+    {internship&&<details><summary>Certificate history</summary><ul>{row.history?.map((item:Row)=><li key={item._id}>Version {item.documentVersion} · {item.candidateName} · {item.domainName} · {day(item.startDate)} to {day(item.endDate)} · Issued {day(item.issueDate)}{item.performance?" · "+item.performance:""} · {item.status}{item.correctionReason?' · '+item.correctionReason:''}</li>)}</ul></details>}</>;
   }
   if(row&&(mode==='message'||mode==='clarification'))return <MessageComposer userId={row.userId??row._id} enrollmentId={section==='applications'?row._id:row.enrollmentId} clarification={mode==='clarification'} close={()=>setMode('')}/>;
   return <Modal title={title} close={close}>{q.isPending&&<Loader/>}{q.error&&<Fault error={q.error} retry={q.refetch}/>}<div className="form-stack">{content}

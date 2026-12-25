@@ -4,7 +4,8 @@ import './admin-shell.css';
 import {ThemeButton,MobileBar} from './Appearance';
 import {Fragment,Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {ArrowUpRight,ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor} from 'lucide-react';
+import {UpdatePopup} from './Updates';
+import {ArrowUpRight,ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor,Megaphone} from 'lucide-react';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
@@ -62,7 +63,7 @@ function PortfolioFeatureLink(){
   const settings=useData<{portfolioEnabled?:boolean}>('/settings/public',true,30000);
   return settings.data?.portfolioEnabled?<Link to="/#student-portfolio">Student Portfolio</Link>:null;
 }
-function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><PortfolioFeatureLink/><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
+function NavItems(){return <><NavLink to="/" end>Home</NavLink><Drop label="Internships">{internshipLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop><NavLink to="/skill-certification">Skill Certification</NavLink><NavLink to="/virtual-labs">Virtual Labs</NavLink><NavLink to="/contact">Contact Us</NavLink><Drop label="More"><NavLink to="/whats-new">What’s New</NavLink><PortfolioFeatureLink/><NavLink to="/college-coordinator">Become a College Coordinator</NavLink>{legalLinks.map(([title,link])=><NavLink key={link} to={link}>{title}</NavLink>)}</Drop></>;}
 const dashboardLabel={student:'Student Dashboard',coordinator:'Coordinator Dashboard',admin:'Admin Dashboard',employee:'Employee Dashboard'};
 const accountRoleLabel={student:'Student',coordinator:'College Coordinator',admin:'Admin',employee:'Employee'};
 function useLogout(){
@@ -106,7 +107,7 @@ export function PublicLayout(){
       </div>
       {expanded&&<nav aria-label="Mobile navigation" className="mobile-nav"><NavItems/>{user?<Link to={'/'+user.role}>Dashboard</Link>:<div className="actions"><Link className="btn secondary" to={'/login'+authSuffix}>Login</Link><Link className="btn primary" to={'/signup'+authSuffix}>Sign Up</Link></div>}</nav>}
     </header>{error!=null&&<Fault error={error}/>}</div>
-    <main id="main"><PageErrorBoundary key={location.pathname}><PageTransition/><Outlet/></PageErrorBoundary></main><Footer/><MobileBar role={user?.role}/>{user&&<Notifications key={user._id}/>}
+    <main id="main"><PageErrorBoundary key={location.pathname}><PageTransition/><Outlet/></PageErrorBoundary></main>{location.pathname==='/'&&<UpdatePopup/>}<Footer/><MobileBar role={user?.role}/>{user&&<Notifications key={user._id}/>}
   </>;
 }
 const footerGroups=[
@@ -153,6 +154,7 @@ const adminNav:readonly AdminNavItem[]=[
   ['Send Mail','send-mail',Mail],
   ['Send Notifications','notifications',Bell],
   ['Broadcast','broadcast',Send,'admin'],
+  ["What’s New & Promotions",'updates',Megaphone,'admin'],
   ['Payments','payments',CreditCard],
   ['Promo Codes','promos',TicketPercent],
   ['Manage Portfolios','portfolios',FolderKanban,'admin'],

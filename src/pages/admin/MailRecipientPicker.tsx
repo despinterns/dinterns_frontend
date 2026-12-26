@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ChevronDown,Plus,Search,X} from 'lucide-react';
+import {ChevronDown,Plus,RotateCcw,Search,X} from 'lucide-react';
 import {z} from 'zod';
 import {useMutation} from '@tanstack/react-query';
 import {get,useData} from '../../api/client';
@@ -18,6 +18,7 @@ const emptyFilters={role:'',q:'',domain:'',progress:'',from:'',to:''};
 const validEmail=z.email().max(254);
 
 type PickerProps={
+  onClear?:()=>void;
   onLoading:(loading:boolean)=>void;selected:string[];options?:Pick<MailOptions,'domains'|'progress'>;disabled:boolean;remove:(email:string)=>void;
 } & ({notification:true;add:(users:NoticeRecipient[])=>void}|{notification?:false;add:(emails:string[])=>void});
 
@@ -47,6 +48,8 @@ export default function MailRecipientPicker(props:PickerProps){
         <Search size={17}/> Search and add recipients <ChevronDown size={16}/>
       </Button>
       <span>{selected.length} selected</span>
+      {props.onClear&&<Button type="button" variant="secondary" disabled={disabled||!selected.length}
+        onClick={props.onClear}><RotateCcw size={15}/>Reset recipients</Button>}
     </div>
     {open&&<div className="mail-picker form-stack" id="mail-recipient-options" onKeyDown={event=>{
       if(event.key==='Escape')setOpen(false);

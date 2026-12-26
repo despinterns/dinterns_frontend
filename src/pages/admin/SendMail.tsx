@@ -22,6 +22,7 @@ function sendRequestId(){
 }
 
 export default function SendMail(){
+  const [formVersion,setFormVersion]=useState(0);
   const [addresses,setAddresses]=useState<string[]>([]),[selections,setSelections]=useState<Record<string,string>>({});
   const [related,setRelated]=useState(false);
   const [purpose,setPurpose]=useState(''),[subject,setSubject]=useState(''),[message,setMessage]=useState(''),[status,setStatus]=useState('');
@@ -64,6 +65,11 @@ export default function SendMail(){
   const canSend=Boolean(context&&validActivity&&options.data?.mailConfigured);
   const draft={subject:subject.trim(),message:message.trim()};
   const draftReady=Boolean(draft.subject&&draft.message);
+  function clearRecipients(){
+    setAddresses([]);
+    setSelections({});
+    setRelated(false);
+  }
   function resetFeedback(){
     setStatus('');
     deliver.reset();
@@ -89,16 +95,19 @@ export default function SendMail(){
 
   return <>
     <PageHeading title="Send Mail">Send a branded email from info@dinterns.online.</PageHeading>
-    <form className="panel form-panel settings-panel form-stack" onSubmit={event=>{
+    <form key={formVersion} className="panel form-panel settings-panel form-stack" onSubmit={event=>{
       event.preventDefault();
       if(busy||!canSend||!draftReady||!context)return;
       resetFeedback();
       deliver.mutate(recipients,{onSuccess:count=>{
+        clearRecipients();
+        setFormVersion(version=>version+1);
         setSubject('');setMessage('');setPurpose('');setTemplateId('');setTemplateName('');save.reset();
         setStatus(count>1?'Email accepted for '+count+' recipients.':'Email accepted for '+recipients[0].email+'.');
       }});
     }}>
-      <MailRecipientPicker onLoading={setSelecting} selected={addresses} options={options.data} disabled={busy} add={emails=>{
+      <MailRecipientPicker onLoading={setSelecting} selected={addresses} options={options.data} disabled={busy}
+        onClear={()=>{clearRecipients();resetFeedback();}} add={emails=>{
         setAddresses(items=>[...new Set([...items,...emails])]);
         resetFeedback();
       }} remove={email=>{

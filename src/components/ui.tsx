@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode,type ButtonHTMLAttributes,type FormEvent} from 'react';
-import {AlertCircle,CheckCircle2,FolderOpen,LoaderCircle,X} from 'lucide-react';
+import {AlertCircle,CheckCircle2,FolderOpen,X} from 'lucide-react';
+import {MotionArt} from './MotionArt';
 import {Link} from 'react-router-dom';
 import {errorText} from '../api/client';
 import {type Page} from '../types';
@@ -8,9 +9,11 @@ export function Brand({light=false}:{light?:boolean}){
   return <Link to="/" className={'brand'+(light?' light':'')} aria-label="DInterns home"><img src="/logo.png" alt="" width="42" height="42"/><span><strong>DInterns</strong><small>DESPERATE INTERNS</small></span></Link>;
 }
 export function Button({variant='primary',busy,children,className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'|'ghost'|'danger';busy?:boolean}){
-  return <button {...props} className={'btn '+variant+' '+className} disabled={props.disabled||busy}>{busy&&<LoaderCircle size={17} className="spin" aria-hidden/>}{children}</button>;
+  return <button {...props} className={'btn '+variant+' '+className} disabled={props.disabled||busy}>{busy&&<span className="dm-mini" aria-hidden><i/><i/><i/></span>}{children}</button>;
 }
-export function Loader({text='Connecting to DInterns…'}:{text?:string}){return <div role="status" className="loading" aria-label={text}><div aria-hidden="true"><i/><i/><i/></div><small>{text}</small></div>;}
+export function Loader({text='Connecting to DInterns…'}:{text?:string}){
+  if(/^(Checking your session|Loading page|Connecting to DInterns)/.test(text))return <div className="dm-inline" role="status"><MotionArt scene="brand"/><small>{text}</small></div>;
+  return <div role="status" className="loading" aria-label={text}><div aria-hidden="true"><i/><i/><i/></div><small>{text}</small></div>;}
 export function Skeleton({count=3}:{count?:number}){return <div className="card-grid" role="status" aria-label="Loading">{Array.from({length:count},(_,i)=><div className="skeleton" key={i}/>)}</div>;}
 export function Fault({error,retry}:{error:unknown;retry?:()=>unknown}){
   return <div className="fault" role="alert"><AlertCircle size={19}/><span>{errorText(error)}</span>{retry&&<Button variant="ghost" type="button" onClick={()=>retry()}>Retry</Button>}</div>;

@@ -1,3 +1,4 @@
+import {startMotion} from '../../components/motion';
 import {lazy,Suspense,useState} from 'react';
 import {Download,Play,Terminal} from 'lucide-react';
 import {Fault,Field,Button,Loader} from '../../components/ui';
@@ -17,10 +18,11 @@ export default function LabToolchainEditor({toolchain,value,editable,change,save
   const useInput=['c','cpp','python','java','kotlin'].includes(toolchain);
   async function execute(){
     if(!run)return;
+    const stopAnimation=startMotion('code');
     setBusy(true);setError(null);setResult(null);
     try{setResult(await run(value,input));}
     catch(failure){if(!(failure instanceof DOMException&&failure.name==='AbortError'))setError(failure);}
-    finally{setBusy(false);}
+    finally{stopAnimation();setBusy(false);}
   }
   function download(){
     const url=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));

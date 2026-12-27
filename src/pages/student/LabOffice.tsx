@@ -1,5 +1,6 @@
+import {MotionArt} from '../../components/MotionArt';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowRight,LoaderCircle,Monitor} from 'lucide-react';
+import {ArrowRight,Monitor} from 'lucide-react';
 import {Button} from '../../components/ui';
 
 type Brief={title:string;brief:string;handoff?:string;steps:string[]};
@@ -40,7 +41,7 @@ export default function LabOffice({manager,intro,level,task,handoff,feedback,acc
           <div className="lab-desk-screen" ref={screen}>
             <span className="lab-desk-camera" aria-hidden="true"/>
             <img src="/logo.png" alt=""/><strong>DInterns Virtual Lab</strong>
-            {opening?<span className="lab-desk-login" role="status"><LoaderCircle size={16} aria-hidden="true"/> Signing in…</span>:
+            {opening?<span className="lab-desk-login" role="status"><MotionArt scene="boot"/> Signing in…</span>:
               <button ref={laptop} type="button" className="lab-desk-login" disabled={!accepted||busy} onClick={()=>{if(screen.current)openLaptop(screen.current);}}>Login</button>}
           </div>
           <div className="lab-desk-base" aria-hidden="true">

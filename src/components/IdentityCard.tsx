@@ -1,3 +1,4 @@
+import {startMotion} from "./motion";
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Copy,Download} from 'lucide-react';
 import {useQuery} from '@tanstack/react-query';
@@ -71,23 +72,31 @@ function paint(canvas:HTMLCanvasElement,props:CardData,theme:keyof typeof palett
   rect(0,878,1500,22,0,gradient);
 }
 
-function saveCard(canvas:HTMLCanvasElement,name:string){
+async function saveCard(canvas:HTMLCanvasElement,name:string,stop=startMotion("card")){
   const link=document.createElement('a');
-  link.download=name+'.png';link.href=canvas.toDataURL();link.click();
+  link.download=name+'.png';
+  try{link.href=canvas.toDataURL();}
+  catch(error){stop();throw error;}
+  await new Promise<void>(resolve=>{
+    const fallback=window.setTimeout(resolve,4200);
+    stop(()=>{clearTimeout(fallback);resolve();});
+  });
+  link.click();
 }
 
 export function AdminIdDownload({id}:{id:string}){
   const [busy,setBusy]=useState(false);
   async function download(){
     setBusy(true);
+    const stop=startMotion("card");
     try{
       const card=await get<CardData&{qr:string}>('/admin/users/'+id+'/card');
       const [logo,qr]=await Promise.all([loadImage('/logo.png'),loadImage(card.qr),document.fonts.ready]);
       const canvas=document.createElement('canvas');
       canvas.width=1500;canvas.height=900;
       paint(canvas,card,card.kind==='Student'?'Cobalt':'Lagoon',logo,qr);
-      saveCard(canvas,'DInterns-'+card.kind+'-'+card.code);
-    }catch{toast('Could not download the ID card. Refresh the account and try again.','error');}
+      await saveCard(canvas,'DInterns-'+card.kind+'-'+card.code,stop);
+    }catch{stop();toast('Could not download the ID card. Refresh the account and try again.','error');}
     finally{setBusy(false);}
   }
   return <Button type="button" variant="secondary" busy={busy} onClick={download}>
@@ -128,9 +137,13 @@ function CardView(props:Props&{card:{data:{qr:string}|undefined;error:Error|null
       }).catch(()=>{if(!cancelled)setError(new Error('Could not render your ID. Check your image or reopen the card.'));});
     return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);};
   },[card.data,photo,theme,user,kind,code,college]);
-  function download(){
-    if(!ready||!canvas.current)return;
-    saveCard(canvas.current,'DInterns-'+kind+'-ID');
+  const [printing,setPrinting]=useState(false);
+  async function download(){
+    if(!ready||printing||!canvas.current)return;
+    setPrinting(true);
+    try{await saveCard(canvas.current,'DInterns-'+kind+'-ID');}
+    catch{toast('Could not download the ID card. Please try again.','error');}
+    finally{setPrinting(false);}
   }
   async function copy(){
     try{await navigator.clipboard.writeText(code);toast(kind+' ID copied.');}
@@ -157,7 +170,7 @@ function CardView(props:Props&{card:{data:{qr:string}|undefined;error:Error|null
       </div>
       <small>Scan the QR to verify your name, ID and joining date on DInterns. Your photo stays on this device.</small>
       <div className="identity-row"><div><code>{code}</code><button className="icon-btn" aria-label="Copy ID number" onClick={copy}><Copy size={17}/></button></div>
-        <Button disabled={!ready} onClick={download}><Download size={17}/>Download ID card</Button></div>
+        <Button busy={printing} disabled={!ready||printing} onClick={download}><Download size={17}/>Download ID card</Button></div>
     </div>
   </Modal>;
 }

@@ -1,4 +1,6 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
+import {MotionPanel} from '../../components/MotionLayer';
+import {applicationDuration} from '../../components/ApplicationTransfer';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -30,13 +32,28 @@ const schema=z.object({fullName:z.string().trim().min(2).max(100),email:z.email(
 function Application({domain,user,close,complete}:{domain:Domain;user:Account;close:()=>void;complete:()=>void}){
   const {register,handleSubmit,formState:{errors}}=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{fullName:user.fullName,email:user.email,gender:'Prefer not to say'}});
   const action=useAction(['/student']);
+  const [animating,setAnimating]=useState(false);
+  const submitting=action.isPending||animating;
+  useEffect(()=>{
+    if(!animating)return;
+    const timer=window.setTimeout(()=>setAnimating(false),applicationDuration);
+    return ()=>clearTimeout(timer);
+  },[animating]);
+  useEffect(()=>{
+    if(action.isSuccess&&!animating)complete();
+  },[action.isSuccess,animating,complete]);
   const slots=useData<{used:number;limit:number;message:string|null}>('/student/applications/availability');
   const limitMessage=slots.data?.message;
-  return <Modal title={limitMessage?'Internship limit reached':'Apply for an internship'} close={close}>
+  return <><Modal title={limitMessage?'Internship limit reached':'Apply for an internship'} close={close} locked={submitting}>
     {slots.isFetching&&!slots.data?<Loader text="Checking available internship slots…"/>:
       slots.error?<Fault error={slots.error} retry={slots.refetch}/>:
       limitMessage?<div className="form-stack"><p>{limitMessage}</p><div><Link className="btn primary" to="/student/internships">View Joined Internships</Link></div></div>:
-    <form className="form-stack" onSubmit={handleSubmit(input=>action.mutate({path:'/student/applications',body:{...input,domainId:domain._id}},{onSuccess:complete,onError:()=>{void slots.refetch();}}))}>
+    <form className="form-stack" onSubmit={handleSubmit(input=>{
+      if(submitting||action.isSuccess)return;
+      setAnimating(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      action.mutate({path:'/student/applications',body:{...input,domainId:domain._id}},
+        {onError:()=>{setAnimating(false);void slots.refetch();}});
+    })}>
       <div className="form-grid">
         <Field label="Full Name" error={errors.fullName?.message}><input autoComplete="name" {...register('fullName')}/></Field>
         <Field label="Mobile Number"><input readOnly value={user.mobileNumber}/></Field>
@@ -49,7 +66,10 @@ function Application({domain,user,close,complete}:{domain:Domain;user:Account;cl
       </div>{action.error&&<Fault error={action.error}/>}
       <div className="actions"><Button type="submit" busy={action.isPending}>Apply</Button><Button type="button" variant="secondary" onClick={close}>Cancel</Button></div>
     </form>}
-  </Modal>;
+  </Modal>
+  {submitting&&<Modal title="Submitting application" locked close={()=>{}}>
+    <MotionPanel scene="application"/>
+  </Modal>}</>;
 }
 export default function Internships(){
   const domains=useData<Domain[]>('/internships'),account=useAccount();

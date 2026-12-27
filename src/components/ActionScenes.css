@@ -1,0 +1,103 @@
+﻿.dm-art:is(.di-laptop,.di-calendar){
+  position:relative;aspect-ratio:8/5;
+  width:min(100%,288px,56dvh);perspective:740px;
+}
+.dm-art:is(.di-laptop,.di-calendar) svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.dm-art :is(.di-lid,.di-page){position:absolute;transform-style:preserve-3d;transform-box:border-box}
+.dm-art .di-lid{width:64.375%;height:62.5%;left:17.8125%;bottom:31%;transform-origin:center bottom}
+.dm-art .di-page{width:42.5%;height:47%;left:28.75%;top:39.5%;transform-origin:center top}
+.dm-art :is(.di-display,.di-cover,.di-date,.di-reverse){backface-visibility:hidden;transform-box:border-box}
+.di-cover,.di-reverse{transform:rotateX(180deg)}
+.di-pen,.di-speed,.di-inspect{opacity:0}
+.di-sign,.di-trace{stroke-dasharray:1}
+@media(prefers-reduced-motion:no-preference){
+  .di-lid{animation:di-open 3.8s ease-in-out infinite both}
+  .di-boot{animation:di-light 3.8s ease-in-out infinite both}
+  .lab-desk-login .di-lid,.lab-desk-login .di-boot{animation-duration:3.1s}
+  .di-page{animation:di-turn 3.7s ease-in-out infinite both}
+  .di-send{animation:di-send 3.6s ease-in-out infinite both}
+  .di-speed{animation:di-speed 3.6s ease-in-out infinite both}
+  .di-message{animation:di-message 3.6s ease-in-out infinite both}
+  .di-digits{animation:di-dot 3.5s infinite both}
+  .di-date{animation:di-face 3.7s linear infinite both}
+  .di-reverse{animation:di-back 3.7s linear infinite both}
+  .di-inspect{animation:di-inspect 3.5s ease-in-out infinite both}
+  .di-trace{animation:di-confirm 3.5s ease-in-out infinite both}
+  .di-shackle{animation:di-lock 3.5s ease-in-out infinite both}
+  .di-file-in{animation:di-insert 3.5s ease-in-out infinite both}
+  .di-file-out{animation:di-lift 3.8s ease-in-out infinite both}
+  .di-cap{animation:di-toss 3.6s ease-in-out infinite both}
+  .di-spark{animation:di-spark 3s linear infinite both}
+  .di-sign{animation:di-sign 4s linear infinite both}
+  .di-pen{animation:di-pen 4s linear infinite both}
+  .di-seal{animation:di-seal 4s ease-out infinite both}
+}
+@keyframes di-open{
+  0%,8%,100%{transform:rotateX(-103deg)}
+  42%{transform:rotateX(6deg)}
+  51%,80%{transform:rotateX(0)}
+}
+@keyframes di-light{0%,32%,93%,100%{opacity:0}48%,80%{opacity:1}}
+@keyframes di-turn{
+  0%,17%{transform:rotateX(0deg);opacity:1}
+  27%{transform:rotateX(23deg);animation-timing-function:linear}
+  61%{transform:rotateX(139deg);opacity:1}
+  72%,87%{transform:rotateX(148deg);opacity:0}
+  88%{transform:rotateX(0);opacity:0}
+  100%{transform:rotateX(0);opacity:1}
+}
+@keyframes di-send{
+  0%,100%{opacity:0;transform:translateX(-15px) scale(.9)}
+  12%,30%{opacity:1;transform:none}
+  49%{opacity:1;transform:translate(61px,-35px) rotate(-12deg) scale(.7)}
+  64%{transform:translate(132px,-2px) scale(.18);opacity:1}
+  68%,99%{transform:translate(132px,-2px) scale(.08);opacity:0}
+}
+@keyframes di-speed{0%,27%,53%,100%{opacity:0}39%{opacity:1;transform:translateX(12px)}}
+@keyframes di-message{0%,66%,100%{opacity:0;transform:translateY(9px)}76%,95%{opacity:1;transform:none}}
+@keyframes di-dot{
+  0%,6%{clip-path:inset(0 100% 0 0) fill-box;animation-timing-function:steps(6,end)}
+  40%,91%{clip-path:inset(0) fill-box;opacity:1}
+  99%,100%{clip-path:inset(0) fill-box;opacity:0}
+}
+@keyframes di-face{0%,43%{opacity:1}44%,87%{opacity:0}88%,100%{opacity:1}}
+@keyframes di-back{0%,43%{opacity:0}44%,86%{opacity:1}87%,100%{opacity:0}}
+@keyframes di-inspect{0%,37%,78%,100%{opacity:0}40%{opacity:1;transform:none}72%{opacity:1;transform:translateX(190px)}}
+@keyframes di-confirm{0%,71%{stroke-dashoffset:1}83%,94%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes di-lock{0%,40%,100%{transform:translateY(-14px)}52%,85%{transform:none}}
+@keyframes di-insert{0%,100%{transform:translateY(87px)}30%,52%{transform:none}80%{transform:translateY(87px)}}
+@keyframes di-lift{
+  0%,100%{transform:translateY(82px);opacity:1}
+  27%,36%{transform:none}
+  50%{transform:translate(8px,-17px) rotate(-8deg) scale(.54)}
+  66%{transform:translate(69px,-35px) rotate(10deg) scale(.46)}
+  84%{transform:translate(127px,-6px) scale(.33);opacity:1}
+  92%{transform:translate(127px,-6px) scale(.05);opacity:0}
+  94%{transform:translateY(82px);opacity:0}
+}
+@keyframes di-toss{
+  0%,100%{transform:none}
+  18%{transform:translateY(5px)}
+  48%{transform:translateY(-24px) rotate(-13deg)}
+  75%{transform:translateY(1px) rotate(3deg)}
+  86%{transform:none}
+}
+@keyframes di-spark{0%{opacity:0;transform:translateY(-10px)}18%,72%{opacity:1}100%{opacity:0;transform:translateY(146px) rotate(320deg)}}
+@keyframes di-sign{0%,9%{stroke-dashoffset:1}62%,96%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+@keyframes di-pen{
+  0%,9%{transform:translate(108px,157px);opacity:0}
+  11%{opacity:1}
+  21%{transform:translate(124px,130px)}
+  30%{transform:translate(121px,154px)}
+  38%{transform:translate(135px,144px)}
+  44%{transform:translate(135px,155px)}
+  54%{transform:translate(148px,150px)}
+  62%{transform:translate(166px,151px);opacity:1}
+  69%,100%{transform:translate(183px,135px);opacity:0}
+}
+@keyframes di-seal{0%,68%,100%{opacity:0;transform:scale(1.25)}76%{opacity:1;transform:scale(.91)}82%,95%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .dm-art .di-reverse{backface-visibility:visible}
+  .di-page{filter:drop-shadow(0 3px 3px #17366a33)}
+}
+.lab-desk-login .dm-art.di-laptop{display:inline-block;width:45px;height:28px;margin:0}

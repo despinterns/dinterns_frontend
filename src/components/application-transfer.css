@@ -1,0 +1,79 @@
+dialog:has(.application-transfer){
+  width:min(460px,92vw);
+  padding:0;
+  border:none;
+  background:transparent;
+  border-radius:24px;
+}
+dialog:has(.application-transfer) .dialog-body{padding:0;display:block}
+dialog:has(.application-transfer) .dialog-body>header{display:none}
+.dm-box.application-transfer{width:min(460px,92vw);gap:15px;padding:20px 22px 30px}
+dialog .dm-box.application-transfer{width:100%;box-shadow:none}
+.dm-stage .dm-box.application-transfer{width:min(460px,79vw)}
+.application-transfer strong{font-size:clamp(1.05rem,4vw,1.32rem)}
+.transfer-art{display:block;width:100%;max-height:45dvh;overflow:visible}
+.transfer-pencil{transform:translate(145px,125px)}
+.transfer-folder{transform-origin:108px 183px}
+.transfer-paper{transform-origin:108px 148px}
+.transfer-pulse{opacity:0}
+.transfer-field{stroke-dasharray:1}
+.transfer-shadow{transform-origin:108px 226px}
+@media(prefers-reduced-motion:no-preference){
+  .transfer-art *{animation-duration:inherit;animation-fill-mode:both;animation-timing-function:linear}
+  .dm-stage .transfer-art *{animation-iteration-count:infinite}
+  .transfer-pencil{animation-name:fill-application}
+  .transfer-field.field-0{animation-name:field-name}
+  .transfer-field.field-1{animation-name:field-email}
+  .transfer-field.field-2{animation-name:field-college}
+  .transfer-field.field-3{animation-name:field-course}
+  .transfer-field.field-4{animation-name:field-year}
+  .transfer-paper{animation-name:file-paper;animation-timing-function:ease-in-out}
+  .transfer-shadow{animation-name:lift-shadow}
+  .transfer-flight{animation-name:fly-across}
+  .transfer-arc{animation-name:fly-up}
+  .transfer-folder{animation-name:fold-away}
+  .transfer-route{animation-name:draw-route}
+  .transfer-pulse{animation-name:receive-file}
+  .transfer-art .transfer-led{animation:server-led 1.05s ease-in-out infinite alternate}
+}
+@keyframes field-name{0%,3%{stroke-dashoffset:1}9%,100%{stroke-dashoffset:0}}
+@keyframes field-email{0%,11%{stroke-dashoffset:1}16%,100%{stroke-dashoffset:0}}
+@keyframes field-college{0%,19%{stroke-dashoffset:1}25%,100%{stroke-dashoffset:0}}
+@keyframes field-course{0%,27%{stroke-dashoffset:1}33%,100%{stroke-dashoffset:0}}
+@keyframes field-year{0%,35%{stroke-dashoffset:1}41%,100%{stroke-dashoffset:0}}
+@keyframes fill-application{
+  0%{transform:translate(94px,55px);opacity:0}
+  3%{transform:translate(97px,62px);opacity:1}
+  9%{transform:translate(148px,62px)}
+  11%{transform:translate(97px,74px)}
+  16%{transform:translate(135px,74px)}
+  19%{transform:translate(61px,95px)}
+  25%{transform:translate(152px,95px)}
+  27%{transform:translate(61px,110px)}
+  33%{transform:translate(136px,110px)}
+  35%{transform:translate(61px,125px)}
+  41%{transform:translate(146px,125px);opacity:1}
+  47%,100%{transform:translate(175px,98px);opacity:0}
+}
+@keyframes file-paper{
+  0%,43%{transform:none}
+  47%{transform:translateY(-6px) scale(.94)}
+  57%,100%{transform:translateY(16px) scale(.89,.38)}
+}
+@keyframes lift-shadow{0%,56%{opacity:.16}68%,100%{opacity:0;transform:scaleX(.35)}}
+@keyframes fly-across{0%,57%{transform:none}89%,100%{transform:translateX(274px)}}
+@keyframes fly-up{
+  0%,57%{transform:none;animation-timing-function:cubic-bezier(.33,.67,.67,1)}
+  75%{transform:translateY(-143px);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
+  89%,100%{transform:translateY(-40px)}
+}
+@keyframes fold-away{
+  0%,56%{opacity:1;transform:none}
+  63%{transform:rotate(-12deg) scale(.66)}
+  75%{transform:rotate(3deg) scale(.48)}
+  83%{transform:rotate(14deg) scale(.37);opacity:1}
+  89%,100%{transform:scale(.02);opacity:0}
+}
+@keyframes draw-route{0%,50%{opacity:.12}61%,81%{opacity:1}95%,100%{opacity:.25;stroke-dashoffset:-52}}
+@keyframes receive-file{0%,85%{opacity:0}90%,93%{opacity:1}100%{opacity:0}}
+@keyframes server-led{from{opacity:.35}to{opacity:1}}

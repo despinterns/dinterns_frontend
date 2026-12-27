@@ -45,7 +45,7 @@ body:has(.lab-experience) { overflow: hidden; }
 .lab-desk-screen strong { font-size: clamp(.56rem,1.5vw,1.18rem); margin-top: .32rem; letter-spacing: -.03em; color: #f6fbff; }
 .lab-desk-login { display: inline-flex; align-items: center; justify-content: center; gap: .33rem; min-width: 4.6rem; margin-top: .55rem; min-height: 32px; padding: .2rem .72rem; border: 1px solid #daeaff; border-radius: 6px; background: #eef5ff; color: #174079; font-size: clamp(.72rem,1.2vw,.92rem); font-weight: 750; }
 button.lab-desk-login:not(:disabled):hover { background: white; }
-.lab-desk-login svg { animation: lab-login-spin .8s linear infinite; }
+.lab-desk-login .dm-art,.lab-window-status .dm-art {display:inline-block;width:48px;height:28px;vertical-align:middle;margin:0;}
 .lab-desk-base { position: relative; display: grid; justify-items: center; width: 100%; padding: 2% 8% 3.7%; border-radius: 3px 3px 12px 12px; border-bottom: 5px solid #192233; background: linear-gradient(162deg,#8394aa,#596d89 42%,#929eb0 76%,#566b86); clip-path: polygon(5.5% 0,94.5% 0,100% 91%,99.5% 100%,.5% 100%,0 91%); box-shadow: inset 0 -2px 0 #b3c0d1; }
 .lab-desk-keyboard { width: 94%; display: grid; gap: 1px; padding: 2.4px; border: 1px solid #47566a; background: #536278; border-radius: 3px; transform: perspective(250px) rotateX(13deg); transform-origin: center bottom; }
 .lab-desk-key-row { display: flex; gap: 1px; }

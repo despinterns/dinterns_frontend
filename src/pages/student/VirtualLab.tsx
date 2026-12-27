@@ -1,3 +1,4 @@
+import {celebrate,startMotion} from '../../components/motion';
 import {lazy,Suspense,useEffect,useReducer,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -66,6 +67,15 @@ export default function VirtualLab(){
   const requestedLab=params.get('lab');
   const selected=list.data?.find(item=>item.slug===requestedLab);
   const active=lab.data?.active;
+  const progress=useRef<Active|null>(null);
+  useEffect(()=>{
+    const last=progress.current;
+    if(active&&last&&last._id===active._id){
+      if(active.finished&&!last.finished)celebrate('trophy');
+      else if(active.level>last.level&&!active.locked||last.locked&&!active.locked)celebrate('level');
+    }
+    progress.current=active??null;
+  },[active]);
   const showWorkspace=Boolean(active&&(!requestedLab||requestedLab===active.slug));
   const completedAwards=lab.data?.awards.filter(award=>award.level==='senior'&&
     (requestedLab?award.slug===requestedLab:award.attemptId===active?._id))??[];
@@ -290,6 +300,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
   }
   async function runChecks(){
     if(maintenance||checking||working||!editable)return;
+    const stopAnimation=startMotion('code');
     setChecking(true);setError(null);
     try{
       await save.current;
@@ -306,7 +317,7 @@ function Laptop({state,active,maintenance,update,reload,exit}:{state:LabState;ac
         return {checks,manualReview:true,practice:true};
       }):await request<LabChecks>(base+'/checks','POST',{revision:revision.current,files:snapshot});
       setCheckReport({...result,files:snapshot,level:active.level});
-    }catch(failure){if(!(failure instanceof DOMException&&failure.name==='AbortError'))setError(failure);}finally{setChecking(false);}
+    }catch(failure){if(!(failure instanceof DOMException&&failure.name==='AbortError'))setError(failure);}finally{stopAnimation();setChecking(false);}
   }
 
   async function withBrowserRunner<T>(execute:(run:(source:string,stdin:string)=>Promise<RunResult>)=>Promise<T>){

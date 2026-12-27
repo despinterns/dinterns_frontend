@@ -1,4 +1,5 @@
-import {Component,StrictMode,type ReactNode} from 'react';
+import {MotionLayer} from './components/MotionLayer';
+import {Component,lazy,Suspense,StrictMode,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import axios from 'axios';
@@ -26,7 +27,8 @@ class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
     return this.state.failed?<main className="container content-page"><h1>Something went wrong</h1><p>Reload the page to reconnect to DInterns.</p><button className="btn primary" onClick={()=>window.location.reload()}>Reload Page</button></main>:this.props.children;
   }
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Boundary><QueryClientProvider client={client}><App/></QueryClientProvider></Boundary></StrictMode>);
+const Preview=import.meta.env.DEV&&location.pathname==='/loader-preview'?lazy(()=>import('./components/MotionPreview')):null;
+createRoot(document.getElementById('root')!).render(<StrictMode><Boundary><QueryClientProvider client={client}><MotionLayer/>{Preview?<Suspense fallback={null}><Preview/></Suspense>:<App/>}</QueryClientProvider></Boundary></StrictMode>);
 
 if(import.meta.env.PROD&&'serviceWorker' in navigator){
   void navigator.serviceWorker.register('/offline-worker.js').catch(()=>{});

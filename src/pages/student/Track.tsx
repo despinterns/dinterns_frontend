@@ -1,6 +1,7 @@
 import {Reissue} from './Reissue';
 import {LinkedInPost} from '../../components/LinkedInPost';
-import {useEffect,useState,type ReactNode} from 'react';
+import {celebrate} from '../../components/motion';
+import {useRef,useEffect,useState,type ReactNode} from 'react';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {flushSync} from 'react-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -59,6 +60,12 @@ export default function Track(){
   const [modal,setModal]=useState<'rules'|'submit'|'review'|'certificateEdit'|null>(null),[taskName,setTaskName]=useState(''),[submissionError,setSubmissionError]=useState('');
   const [busy,setBusy]=useState(''),[error,setError]=useState<unknown>(null),[status,setStatus]=useState('');
   const row=query.data;
+  const progress=useRef<{id:string;completed:boolean}|null>(null);
+  useEffect(()=>{
+    if(!row)return;
+    if(progress.current&&progress.current.id===row._id&&!progress.current.completed&&row.completedAt)celebrate('graduation');
+    progress.current={id:row._id,completed:Boolean(row.completedAt)};
+  },[row]);
   const [chosenPlan,setChosenPlan]=useState<'certificate'|'certificate-lab'>('certificate');
   const selectedPlan=row?.payment?row.payment.plan??'certificate':chosenPlan;
   const [now,setNow]=useState(Date.now);

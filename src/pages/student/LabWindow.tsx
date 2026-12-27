@@ -1,3 +1,4 @@
+import {MotionArt} from '../../components/MotionArt';
 import {useRef,useState,type CSSProperties,type PointerEvent,type ReactNode} from 'react';
 import {Maximize2,Minus,Minimize2,X} from 'lucide-react';
 
@@ -67,7 +68,7 @@ export default function LabWindow({entry,title,depth,active,icon,status,children
     <header className="lab-window-bar" onDoubleClick={event=>{if(event.target instanceof Element&&!event.target.closest('button'))maximize();}}
       onPointerDown={event=>start(event,'move')} onPointerMove={move} onLostPointerCapture={()=>{drag.current=null;}}>
       <span className="lab-window-title">{icon}{title}</span>
-      {status&&<span className="lab-window-status" role="status">{status}</span>}
+      {status&&<span className="lab-window-status" role="status">{status.startsWith("Saving")&&<MotionArt scene="cloud"/>}{status}</span>}
       <div className="lab-window-actions" aria-label={title+' controls'}>
         <button type="button" aria-label={'Minimize '+title} title="Minimize" onClick={minimize}><Minus size={17}/></button>
         <button type="button" aria-label={(entry.maximized?'Restore ':'Maximize ')+title} title={entry.maximized?'Restore size':'Maximize'} onClick={maximize}>{entry.maximized?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button>

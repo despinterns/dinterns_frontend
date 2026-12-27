@@ -19,6 +19,7 @@ export function TicketTimeline({row,reopen,busy}:{row:Row;reopen?:()=>void;busy?
   const {until,canReopen}=useTicketDeadline(row);
   if(row.autoCloseAt)return <p className="info">If there’s no reply, this ticket will close on {dateLabel(Date.parse(row.autoCloseAt))}. A student reply cancels the timer.</p>;
   if(row.status!=='Closed')return null;
+  if(row.reopenBlocked)return <p className="info">This ticket is closed and cannot be reopened by the requester. Please submit a new request if you still need help.</p>;
   return <div className="form-stack">
     <p className="info">{canReopen?'This ticket can be reopened until '+dateLabel(until)+'.':'This ticket is permanently closed. Please create a new request if you still need help.'}</p>
     {canReopen&&reopen&&<Button type="button" busy={busy} onClick={reopen}>Reopen Ticket</Button>}

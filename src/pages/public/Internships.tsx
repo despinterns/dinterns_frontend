@@ -11,6 +11,21 @@ import {internshipProgrammePath,internshipProgrammes} from '../../internship-pro
 import {seoPage} from '../../seo';
 import type {Account,Domain} from '../../types';
 import {DomainCard} from './Home';
+import './application-success.css';
+
+function ReviewEstimate({time}:{time:string}){
+  return <div className="application-estimate" role="status">
+    <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
+      <circle cx="32" cy="32" r="31" fill="currentColor" opacity=".1" stroke="none"/>
+      <circle cx="32" cy="32" r="23" strokeWidth="2.5"/>
+      <path d="M32 13v2m19 17h-2M32 51v-2M13 32h2" strokeWidth="2"/>
+      <path d="M32 32l9 5" strokeWidth="3"/>
+      <path className="estimate-hand" d="M32 32V19" strokeWidth="3"/>
+      <circle cx="32" cy="32" r="2.5" fill="currentColor"/>
+    </svg>
+    <div><small>Expected review time</small><strong>{time}</strong></div>
+  </div>;
+}
 const schema=z.object({fullName:z.string().trim().min(2).max(100),email:z.email(),gender:z.enum(['Woman','Man','Non-binary','Other','Prefer not to say']),college:z.string().trim().min(2).max(150),course:z.string().trim().min(2).max(100),courseYear:z.string().trim().min(1).max(40)});
 function Application({domain,user,close,complete}:{domain:Domain;user:Account;close:()=>void;complete:()=>void}){
   const {register,handleSubmit,formState:{errors}}=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{fullName:user.fullName,email:user.email,gender:'Prefer not to say'}});
@@ -45,6 +60,8 @@ export default function Internships(){
   const categories=useMemo(()=>[...new Set(data?.map(item=>item.category))].sort(),[data]);
   const filtered=data?.filter(item=>(!selected||item._id===selected)&&(!category||item.category===category)&&[item.domainName,item.description,item.domainCode].some(value=>value.toLowerCase().includes(query)));
   const active=data?.find(item=>item._id===applyId);
+  const settings=useData<{reviewTime?:string}>('/settings/public',Boolean(active)||success);
+  const reviewTime=settings.data?.reviewTime?.trim();
   function apply(domain:Domain){
     if(account.isPending)return;
     const next='/internships?apply='+domain._id;
@@ -76,8 +93,10 @@ export default function Internships(){
     {active&&account.data?.role==='admin'&&<Modal title="Student registration required" close={close}><p>Applications are available to student accounts.</p><Link to="/admin" className="btn primary">Admin Dashboard</Link></Modal>}
     {active&&account.data===null&&<Modal title="Sign in to apply" close={close}><p>Sign in to continue applying for {active.domainName}.</p><Link className="btn primary" to={'/login?next='+encodeURIComponent('/internships?apply='+active._id)}>Login</Link></Modal>}
     {success&&<Modal title="Application Submitted Successfully!" close={()=>setSuccess(false)}>
-      <div className="success-icon"><CircleCheck size={42}/></div>
-      <p>Your internship application is under review. You’ll receive an email at your registered address once your application is approved.</p>
+      <div className="application-confirmed"><CircleCheck size={34}/>
+        <p>Your internship application is under review. We’ll email you at your registered address once it’s approved.</p>
+      </div>
+      {reviewTime&&<ReviewEstimate time={reviewTime}/>}
       <EmailPromotionsNote/>
       <p>Visit your Student Dashboard to track your application, download your offer letter and access your tasks after approval, and unlock your certificate once you complete the internship.</p>
       <div className="actions"><Link className="btn primary" to="/student">Go to Student Dashboard</Link><Button variant="secondary" onClick={()=>setSuccess(false)}>Explore More Internships</Button></div>

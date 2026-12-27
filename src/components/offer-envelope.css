@@ -2,7 +2,7 @@
 .offer-flap,.offer-back{transform-origin:160px 109px}
 .offer-flap{transform:scaleY(0)}
 @media(prefers-reduced-motion:no-preference){
-  .offer-envelope :is(.offer-sheet,.offer-back,.offer-flap){animation-duration:2.35s;animation-fill-mode:both;animation-timing-function:ease-in-out}
+  .offer-envelope :is(.offer-sheet,.offer-back,.offer-flap){animation-duration:1.35s;animation-fill-mode:both;animation-timing-function:ease-in-out}
   .offer-sheet{animation-name:offer-rise}
   .offer-back{animation-name:offer-open}
   .offer-flap{animation-name:offer-unseal}

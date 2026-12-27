@@ -21,7 +21,7 @@ function chime(context:AudioContext){
 }
 export function Notifications(){
   const [open,setOpen]=useState(false),[page,setPage]=useState(1);
-  const first=useData<{items:Pick<Notice,'_id'|'createdAt'|'readAt'|'popup'>[];unread:number}>('/notifications?summary=1',true,8000);
+  const first=useData<{items:Pick<Notice,'_id'|'createdAt'|'readAt'|'popup'>[];unread:number}>('/notifications?summary=1',true,open?8000:15000);
   const popup=useData<Notice|null>('/notifications/pending-popup',Boolean(first.data?.unread));
   const [hidden,setHidden]=useState('');
   const announcement=popup.data&&popup.data._id!==hidden&&!open?popup.data:null;

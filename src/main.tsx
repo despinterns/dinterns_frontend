@@ -10,8 +10,13 @@ import './styles.css';
 import './experience.css';
 const client=new QueryClient({defaultOptions:{queries:{staleTime:20000,retry:(attempt,error)=>attempt<1&&(!axios.isAxiosError(error)||!error.response||error.response.status>=500),refetchOnWindowFocus:true}}});
 // Start public catalogue requests while the homepage module loads.
-if(location.pathname==='/'){
-  for(const path of ['/settings/public','/internships','/examinations?page=1']){
+const cataloguePaths:Record<string,string[]>={
+  '/':['/settings/public','/internships','/examinations?page=1'],
+  '/internships':['/settings/public','/internships'],
+  '/skill-certification':['/settings/public','/examinations?page=1'],
+};
+if(cataloguePaths[location.pathname]){
+  for(const path of cataloguePaths[location.pathname]){
     void client.prefetchQuery({queryKey:[path],queryFn:({signal})=>get(path,signal)});
   }
 }

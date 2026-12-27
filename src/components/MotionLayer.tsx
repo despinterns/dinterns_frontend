@@ -1,5 +1,5 @@
 import {SupportPost} from './SupportPost';
-﻿import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {X} from 'lucide-react';
 import {subscribe,titles,type Scene} from './motion';
 import {MotionArt} from './MotionArt';
@@ -69,7 +69,12 @@ export function MotionLayer(){
       const timing=a.effect?.getComputedTiming();
       return timing?(timing.delay??0)+Number(timing.duration)-Number(a.currentTime):0;
     });
-    const timer=window.setTimeout(finish,Math.max(0,...remaining));
+    // Spend less time blocking a completed action while keeping related tracks in sync.
+    const left=Math.max(0,...remaining);
+    const budget=scene==='card'?2000:scene==='application'?2200:1250;
+    const speed=Math.max(1,left/budget);
+    if(speed>1)for(const animation of animations)animation.playbackRate=speed;
+    const timer=window.setTimeout(finish,left/speed);
     return ()=>clearTimeout(timer);
   },[current]);
   return current?<div popover="manual" className={'dm-layer'+(current.leaving?' dm-leave':'')} ref={layer}>

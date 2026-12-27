@@ -16,10 +16,10 @@ export function Signing(){
       <path d="M67 18V176" stroke="#e79471"/>
       <text x="76" y="41" fill="#735318" fontSize="11" fontWeight="800" letterSpacing="2">DINTERNS</text>
       <path d={signature} fill="none" stroke="#15419b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" strokeDasharray="1 1">
-        <animate attributeName="stroke-dashoffset" values="1;0;0" keyTimes="0;.86;1" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="stroke-dashoffset" values="1;0;0" keyTimes="0;.86;1" dur="2s" repeatCount="indefinite"/>
       </path>
       <g className="sign-pen">
-        <animateMotion path={signature} dur="3s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.86;1" repeatCount="indefinite"/>
+        <animateMotion path={signature} dur="2s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.86;1" repeatCount="indefinite"/>
         <g transform="rotate(34)">
           <path d="M0 0L-6 -17H6Z" fill="#df9e30"/><path d="M0 0L-2 -6H2Z" fill="#10275a"/>
           <rect x="-6" y="-85" width="12" height="69" rx="3" fill="#152e66"/>
@@ -41,7 +41,7 @@ export function Reissue({path,download,title,name}:Props){
     setStage('signing');setError(null);
     try{
       const [result]=await Promise.all([request<{issueDate:string}>(path,'POST',{}),
-        new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:3000))]);
+        new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:2000))]);
       setIssued(result.issueDate);
       setStage('done');
       void cache.invalidateQueries({predicate:({queryKey})=>/^\/(student|certificates|portfolios)(\/|$)/.test(String(queryKey[0]))});

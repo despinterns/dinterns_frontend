@@ -1,7 +1,7 @@
 import {useId} from 'react';
 import './application-transfer.css';
 
-export const applicationDuration=4000;
+export const applicationDuration=2200;
 
 export function ApplicationTransfer(){
   const id=useId().replace(/:/g,'');

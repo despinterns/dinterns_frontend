@@ -7,18 +7,18 @@
 .post-mail{transform-origin:110px 172px}
 .post-received{transform-origin:383px 84px}
 @media(prefers-reduced-motion:no-preference){
-  .support-post:not(.delivering) .post-pen{animation:post-write 2.1s linear infinite}
-  .support-post:not(.delivering) .post-line{stroke-dasharray:1;animation:post-ink 2.1s linear infinite}
-  .support-post:not(.delivering) .post-line-1{animation-delay:.48s;animation-fill-mode:backwards}
-  .support-post:not(.delivering) .post-line-2{animation-delay:.96s;animation-fill-mode:backwards}
-  .support-post:not(.delivering) .post-line-3{animation-delay:1.44s;animation-fill-mode:backwards}
-  .delivering .post-paper{animation:post-tuck .55s ease-in-out both}
-  .delivering .post-back{animation:post-fold .22s .48s ease-in both}
-  .delivering .post-flap{animation:post-fold .26s .7s ease-out reverse both}
-  .delivering .post-flight{animation:post-across 1.15s 1s ease-in-out both}
-  .delivering .post-lift{animation:post-arc 1.15s 1s both}
-  .delivering .post-mail{animation:post-insert 1.15s 1s both}
-  .delivering .post-received{animation:post-done .55s 2.12s both}
+  .support-post:not(.delivering) .post-pen{animation:post-write 1.155s linear infinite}
+  .support-post:not(.delivering) .post-line{stroke-dasharray:1;animation:post-ink 1.155s linear infinite}
+  .support-post:not(.delivering) .post-line-1{animation-delay:0.264s;animation-fill-mode:backwards}
+  .support-post:not(.delivering) .post-line-2{animation-delay:0.528s;animation-fill-mode:backwards}
+  .support-post:not(.delivering) .post-line-3{animation-delay:0.792s;animation-fill-mode:backwards}
+  .delivering .post-paper{animation:post-tuck 0.303s ease-in-out both}
+  .delivering .post-back{animation:post-fold 0.121s 0.264s ease-in both}
+  .delivering .post-flap{animation:post-fold 0.143s 0.385s ease-out reverse both}
+  .delivering .post-flight{animation:post-across 0.632s 0.55s ease-in-out both}
+  .delivering .post-lift{animation:post-arc 0.632s 0.55s both}
+  .delivering .post-mail{animation:post-insert 0.632s 0.55s both}
+  .delivering .post-received{animation:post-done 0.303s 1.166s both}
 }
 @keyframes post-write{
   0%{opacity:0;transform:translate(60px,74px)}

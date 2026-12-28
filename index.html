@@ -22,17 +22,47 @@
   <style>
     #startup{display:none}
     @media (scripting:enabled){
-      #startup{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:16px;background:#f6f9ff;color:#164cc4;font:700 20px system-ui;animation:startup-end 0s 9s forwards}
-      #startup::before{content:"";width:42px;height:42px;border-radius:50%;border:4px solid #6195ff40;border-top-color:#397aff;animation:startup-spin 1s linear infinite}
+      #startup{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;background:#f6f9ff;color:#153c88;font:600 17px system-ui;animation:startup-end 0s 9s forwards}
+      #startup svg{width:min(320px,88vw,120vh);height:auto;background:radial-gradient(ellipse,#599aff38,transparent 70%)}
       #startup + main{animation:startup-content 0s 9s backwards}
       @keyframes startup-content{from{visibility:hidden}}
       @keyframes startup-end{to{visibility:hidden}}
-      @keyframes startup-spin{to{transform:rotate(360deg)}}
-      @media(prefers-color-scheme:dark){#startup{background:#0e192c;color:#b7d4ff}}
-      @media(prefers-reduced-motion:reduce){#startup::before{animation:none}}
+      @media(prefers-color-scheme:dark){#startup{background:#0e192c;color:#eef6ff}}
+      @media(prefers-reduced-motion:no-preference){
+        #startup .emblem{transform-origin:160px 93px;animation:boot-logo 3.9s cubic-bezier(.4,0,.2,1) infinite}
+        #startup .trace{stroke-dasharray:1;animation:boot-trace 3.9s ease-in-out infinite}
+        #startup .wordmark{animation:boot-reveal 3.9s ease-in-out infinite}
+        #startup span{animation:boot-pulse 1.6s ease-in-out infinite alternate}
+        #root:has(> :first-child:not(#startup)){animation:boot-enter .18s ease-out}
+        @keyframes boot-logo{
+          0%,100%{transform:scale(.78)}
+          23%{transform:scale(1)}
+          41%,83%{transform:translateX(-106px) scale(.74)}
+        }
+        @keyframes boot-trace{0%,100%{stroke-dashoffset:1}26%,82%{stroke-dashoffset:0}}
+        @keyframes boot-reveal{0%,40%,87%,100%{opacity:0;transform:translateX(12px)}51%,77%{opacity:1;transform:none}}
+        @keyframes boot-pulse{from{opacity:.7}to{opacity:1}}
+        @keyframes boot-enter{from{opacity:.6}to{opacity:1}}
+      }
     }
   </style>
 </head>
   
-<body><div id="root"><div id="startup" role="status">Opening DInterns</div><!-- page content --><main id="boot-retry" style="padding:3rem 6%;font:16px system-ui">DInterns needs JavaScript to open this page. Check your connection and <a href="">try again</a>.</main><!-- end content --></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"><div id="startup" role="status">
+  <svg viewBox="0 0 320 186" aria-hidden="true">
+    <g class="emblem">
+      <circle cx="160" cy="93" r="45" fill="white"/>
+      <image href="/logo.png" x="115" y="48" width="90" height="90"/>
+      <g class="trace" fill="none" stroke-width="3" stroke-linecap="round">
+        <path d="M109 93a51 51 0 0 1 102 0" stroke="#377dff" pathLength="1"/>
+        <path d="M211 93a51 51 0 0 1-102 0" stroke="#4acbff" pathLength="1"/>
+      </g>
+    </g>
+    <g class="wordmark" fill="currentColor" opacity="0">
+      <text x="111" y="99" font-size="42" font-weight="850" letter-spacing="-2">DInterns</text>
+      <text x="114" y="120" font-size="10" font-weight="750" letter-spacing="2.35">DESPERATE INTERNS</text>
+    </g>
+  </svg>
+  <span>Opening DInterns&hellip;</span>
+</div><!-- page content --><main id="boot-retry" style="padding:3rem 6%;font:16px system-ui">DInterns needs JavaScript to open this page. Check your connection and <a href="">try again</a>.</main><!-- end content --></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

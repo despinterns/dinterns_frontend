@@ -68,7 +68,7 @@ function pageHtml(template:string,path:string){
   const content=`<main class="container content-page"><a href="/">DInterns</a><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.description)}</p>
 ${answers}
 <nav aria-label="Explore DInterns"><ul>${links}</ul></nav></main>`;
-  return template.replace('<!-- page metadata -->',tags.join('\n  ')).replace('<div id="root"></div>',`<div id="root">${content}</div>`);
+  return template.replace('<!-- page metadata -->',tags.join('\n  ')).replace(/<!-- page content -->[\s\S]*?<!-- end content -->/,()=>content);
 }
 
 export function publicPageMetadata():Plugin{

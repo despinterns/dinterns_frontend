@@ -80,6 +80,7 @@ export const seoPages:Record<string,SeoPage>={
       ['What does a college coordinator do?','You share DInterns internship and skill exam opportunities with students at your college and help them find the right application page. Once approved, you get a personal invitation link and a dashboard to track referrals.'],
       ['Who can apply?','Students can apply using a DInterns student account. DInterns reviews each application and appoints up to two coordinators per college.'],
       ['How do I apply?','Sign in, enter your college, city, branch and academic year, and accept the College Coordinator Policy. You can check your application status on this page.'],
+      ['How long is a coordinator term?','Up to one year from approval. The role ends after six months without a referred signup. Each new signup restarts the six-month window.'],
       ['How do referrals and payouts work?','When a student registers through your invitation link, the referral appears in your dashboard. Eligible certificate purchases can earn commission under the current policy. After approval, open the coordinator Telegram link in your dashboard and save a valid UPI ID to receive payouts.'],
     ],
   },

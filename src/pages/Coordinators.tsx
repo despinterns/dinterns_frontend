@@ -13,8 +13,8 @@ export function CoordinatorPolicy(){
     <PageHeading title="College Coordinator Policy">Eligibility, referrals, commission and payouts for the DInterns College Coordinator Programme.</PageHeading>
     <section className="panel policy">
       <section><h2>Appointment</h2><p>DInterns appoints up to two coordinators per college. Applicants must provide accurate details about their college, branch, year and contact information. Approval and continued appointment are at DInterns’ discretion.</p></section>
-      <section><h2>One-year term</h2><p>Your appointment lasts one calendar year from approval. It ends automatically on the anniversary. To serve another term, submit a fresh application for review.</p></section>
-      <section><h2>Removal and reapplication</h2><p>If an admin removes you, your invitation link and new commissions stop immediately. You have 72 hours to reapply from your coordinator dashboard. Reapplying returns you to student status while an admin reviews your application. Approval starts a new term.</p><p>At the end of the year or when the reapplication window closes without a request, your role reverts to student. We delete your coordinator profile and referral links. Your student account, payment records and details needed to settle outstanding earnings are retained.</p></section>
+      <section><h2>Term and referral activity</h2><p>Your term lasts up to one calendar year from approval. It ends automatically if six consecutive calendar months pass without a new student signing up through your invitation link. The six months start at approval and restart with each referred signup. No purchase is required. Referrals never extend the one-year limit.</p><p>We email your verified address when the term ends. You can submit a fresh application for review.</p></section>
+      <section><h2>Removal and reapplication</h2><p>If an admin removes you, your invitation link and new commissions stop immediately. You have 72 hours to reapply from your coordinator dashboard. Reapplying returns you to student status while an admin reviews your application. Approval starts a new term.</p><p>When your term ends, including for inactivity, or when the reapplication window closes without a request, your role reverts to student. We delete your coordinator profile and referral links. Your student account, payment records and details needed to settle outstanding earnings are retained.</p><p>Coordinator benefits end with the role. Your portfolio returns to your own valid plan or Free. We permanently trim About and remove extra skills, projects, contacts and profiles beyond that plan in display order. If trimmed, the portfolio is unpublished for your review.</p></section>
       <section><h2>Referral eligibility</h2><p>Share your own DInterns invitation link with students who want to register. A referral is attributed when a student registers through that link. Do not use spam, misleading claims, fake accounts or another coordinator’s link. Treat student contact details as private.</p></section>
       <section><h2>Referral commission</h2><p>Verified purchases of eligible certificates and Virtual Lab Senior access by referred students can earn commission. The rate starts at 10% when a product is configured, and applies to the eligible amount after the configured tax deduction. DInterns may increase or decrease rates for future purchases. Discounts can reduce the commission. Free, failed or cancelled purchases earn no commission. A full refund reverses the corresponding credit.</p></section>
       <section><h2>Commission rates and payout day</h2><PublicCommissionTable/></section>
@@ -106,7 +106,7 @@ export function CoordinatorApplication(){
         <div className="checkbox">
           <input type="checkbox" name="policyAccepted" id="coordinator-policy-acceptance" aria-labelledby="coordinator-policy-acceptance-text" required/>
           <span id="coordinator-policy-acceptance-text"><label htmlFor="coordinator-policy-acceptance">I have read and accept the</label>{' '}
-            <a href="/coordinator-policy" target="_blank" rel="noreferrer">College Coordinator Policy</a>.</span>
+            <a href="/coordinator-policy" target="_blank" rel="noreferrer">College Coordinator Policy</a>. The role lasts up to one year and ends after six months without a referred signup. Portfolio content beyond your remaining plan limits is then removed.</span>
         </div>
         {action.error&&<Fault error={action.error}/>}
         <div className="actions"><Button type="submit" busy={action.isPending}>Submit application</Button>{editing&&<Button type="button" variant="secondary" onClick={()=>setEditing(false)}>Cancel</Button>}</div>
@@ -147,7 +147,7 @@ function ReferralList(){
     </>}
   </section>;
 }
-type Dashboard={termStartsAt?:string;termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
+type Dashboard={termStartsAt?:string;inactivityEndsAt?:string;termEndsAt?:string;reapplyUntil?:string;feedback?:string;college:string;inviteCode:string;upiId?:string;balancePaise:number;signups:number;rewards:number;financials:Statement;history:Payout[];commission:CommissionSettings;testMode:boolean;currentMonth:string;telegramUrl:string;payoutUnlocked:boolean};
 function ShareInvitation({link,close}:{link:string;close:()=>void}){
   const [message,setMessage]=useState("Hi! Looking for a project to add to your portfolio? DInterns offers virtual internships, hands-on labs and skill exams. It's free to apply for an internship.\n\nSign up using my invitation link. I may earn a commission on eligible purchases.");
   const [feedback,setFeedback]=useState('');
@@ -208,9 +208,12 @@ export function CoordinatorDashboard(){
     {data&&totals&&<div className="coordinator-content">
       <section className="coordinator-term" aria-label="Coordinator term">
         <div><CalendarDays/><div>Term started<strong>{termDate(data.termStartsAt)}</strong></div></div>
-        <div><CalendarCheck/><div>Term ends<strong>{termDate(data.termEndsAt)}</strong></div></div>
+        <div><CalendarCheck/><div>Maximum term ends<strong>{termDate(data.termEndsAt)}</strong></div></div>
         <div><UsersRound/><div>Total referrals<strong>{data.signups}</strong></div></div>
       </section>
+      {data.inactivityEndsAt&&data.termEndsAt&&data.inactivityEndsAt<data.termEndsAt&&<p className="info">
+        Refer a new student before <strong>{new Date(data.inactivityEndsAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})} IST</strong> to keep your role. Each signup restarts the six-month window, up to the term end.
+      </p>}
       {data.testMode&&<p className="info">Test Mode. Simulated certificate payments and payouts do not transfer money.</p>}
       <div className="stat-grid">
         <article className="panel stat"><span className="icon-tile"><UsersRound size={19}/></span><strong>{data.signups}</strong><span>Referred signups</span></article>
@@ -293,7 +296,7 @@ export function AdminCoordinators(){
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
     {data?.testMode&&<p className="info">Test Mode. Record simulated payouts here to test the workflow.</p>}
     {data&&(data.items.length?<><div className="panel table-scroll"><table><thead><tr><th>Applicant</th><th>College</th><th>Status</th><th>Signups</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>
-      {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge>{item.status==='approved'&&item.termEndsAt&&<div><small>Ends {day(item.termEndsAt)}</small></div>}{item.reapplyUntil&&<div><small>Reapply by {day(item.reapplyUntil)}</small></div>}</td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
+      {data.items.map(item=><tr key={item._id}><td>{item.fullName}</td><td>{item.college}</td><td><Badge>{item.status}</Badge>{item.status==='approved'&&item.termEndsAt&&<div><small>{item.inactivityEndsAt&&item.inactivityEndsAt<item.termEndsAt?'Referral due '+day(item.inactivityEndsAt):'Ends '+day(item.termEndsAt)}</small></div>}{item.reapplyUntil&&<div><small>Reapply by {day(item.reapplyUntil)}</small></div>}</td><td>{item.signups??'—'}</td><td>{item.financials?rupees(item.financials.payablePaise):'—'}</td><td><div className="actions">
         <Button variant="secondary" onClick={()=>select(item,'review')}>{isAdmin&&item.status==='pending'?'Review':'Details'}</Button>
         {isAdmin&&['approved','removed','settlement'].includes(item.status)&&<Button disabled={!data.canPay||!item.upiId||!item.financials?.payablePaise||(item.status==='approved'&&!item.telegramClickedAt)} onClick={()=>select(item,'payout')}>Pay</Button>}
         {item.status==='approved'&&(!item.telegramClickedAt?<small>Telegram link required</small>:!item.upiId&&<small>UPI ID required</small>)}

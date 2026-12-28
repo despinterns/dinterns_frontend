@@ -59,7 +59,7 @@ export default function Portfolio(){
     <PageHeading title="Student Portfolio">Showcase your projects, skills and verified DInterns credentials in one shareable profile.</PageHeading>
     {model.profile?<Editor key={model.profile.slug} initial={{...model,profile:model.profile}}/>:
       <section className="panel portfolio-edit-card"><h2>Activate your portfolio</h2>
-        {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
+        {model.coordinatorBenefit&&<p className="success">Your coordinator role includes No Restriction for up to one year. After six months without a referred signup, the role ends. When it ends, content above your own plan limits is permanently removed.</p>}
         <p>Your draft stays private until you publish it. You choose what anyone with the link can see.</p>
         {error!=null&&<Fault error={error}/>}
         <Button type="button" busy={busy} onClick={()=>void activate()}>Activate portfolio</Button>
@@ -256,7 +256,7 @@ function Editor({initial}:{initial:Dashboard&{profile:Profile}}){
   return <>
     {publication.dialog}
     <Section title={tiers[tier]+' portfolio'}>
-      {model.coordinatorBenefit&&<p className="success">No Restriction is included with your college coordinator role.</p>}
+      {model.coordinatorBenefit&&<p className="success">Your coordinator role includes No Restriction for up to one year. After six months without a referred signup, the role ends. When it ends, content above your own plan limits is permanently removed.</p>}
       {model.paid.salesEnabled&&!model.coordinatorBenefit&&!(tier==='paid'&&active)&&(tier!=='free'||active)&&
         <div className="portfolio-actions">
           <Button type="button" busy={busy} disabled={dirty} onClick={()=>void upgrade()}>

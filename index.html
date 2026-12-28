@@ -19,7 +19,20 @@
   <script defer src="/status-scene.js"></script>
   <link rel="stylesheet" href="/status-pages.css"/>
   <!-- page metadata -->
+  <style>
+    #startup{display:none}
+    @media (scripting:enabled){
+      #startup{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:16px;background:#f6f9ff;color:#164cc4;font:700 20px system-ui;animation:startup-end 0s 9s forwards}
+      #startup::before{content:"";width:42px;height:42px;border-radius:50%;border:4px solid #6195ff40;border-top-color:#397aff;animation:startup-spin 1s linear infinite}
+      #startup + main{animation:startup-content 0s 9s backwards}
+      @keyframes startup-content{from{visibility:hidden}}
+      @keyframes startup-end{to{visibility:hidden}}
+      @keyframes startup-spin{to{transform:rotate(360deg)}}
+      @media(prefers-color-scheme:dark){#startup{background:#0e192c;color:#b7d4ff}}
+      @media(prefers-reduced-motion:reduce){#startup::before{animation:none}}
+    }
+  </style>
 </head>
   
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"><div id="startup" role="status">Opening DInterns</div><!-- page content --><main id="boot-retry" style="padding:3rem 6%;font:16px system-ui">DInterns needs JavaScript to open this page. Check your connection and <a href="">try again</a>.</main><!-- end content --></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

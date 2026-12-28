@@ -1,6 +1,6 @@
 import {SiteDisplay} from './SiteDisplay';
 import {AdminIdDownload} from '../../components/IdentityCard';
-import BulkActions from './BulkActions';
+import BulkActions,{canPublishReview} from './BulkActions';
 import {useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -44,7 +44,7 @@ const sections={
   ]},
   reviews:{title:'Reviews',path:'/reviews',description:'Moderate student reviews while keeping certificate access independent.',status:['pending','approved','hidden','removed'],columns:[
     ['Review type',r=>r.kind==='program'?'Program':'Site'],
-    ['Student',r=>r.displayName],['Domain',r=>r.domainName],['Rating',r=>r.rating+' / 5'],['Review',r=><span className="table-excerpt">{r.text}</span>],['Submitted',dateColumn('createdAt')],['Consent',r=>r.consent?'Yes':'No'],['Moderation',badge('moderation')],
+    ['Student',r=>r.displayName],['Domain',r=>r.domainName],['Rating',r=>r.rating+' / 5'],['Review',r=><span className="table-excerpt">{r.text}</span>],['Submitted',dateColumn('createdAt')],['Moderation',badge('moderation')],
   ]},
   support:{title:'Help & Support Requests',path:'/support/tickets',description:'Reply to students and manage request status and priority.',status:ticketStatuses,columns:[
     ['Ticket',r=>r.ticketId],['Student',r=>r.studentName],['Subject',r=>r.subject],['Category',r=>r.category],['Priority',r=>r.priority],['Created',dateColumn('createdAt')],['Status',badge('status')],['Auto-close',r=>r.autoCloseAt?dateLabel(Date.parse(r.autoCloseAt)):'—'],
@@ -139,7 +139,7 @@ export function AdminList({section}:{section:Section}){
     </div>
     {section==='domains'&&(record||creating)&&<DomainForm key={record??'new'} id={record??undefined} close={close}/>}
     {section==='support'&&record&&<TicketView key={record} id={record} admin close={close}/>}
-    {section==='reviews'&&record&&<ReviewDetail row={list.data?.items.find(item=>item._id===record)} close={close}/>}
+    {section==='reviews'&&record&&<ReviewDetail key={record} row={list.data?.items.find(item=>item._id===record)} close={close}/>}
     {!['domains','support','reviews'].includes(section)&&record&&<RecordDetail key={record} section={section as 'applications'|'submissions'|'users'|'payments'|'certificates'} id={record} close={close}/>}
   </>;
 }
@@ -209,8 +209,20 @@ function DomainForm({id,close}:{id?:string;close:()=>void}){
 function ReviewDetail({row,close}:{row?:Row;close:()=>void}){
   const action=useAction(['/admin/reviews','/reviews/public']);
   return <Modal title="Review Details" close={close}>{!row?<Empty title="Review unavailable on this page"/>:<>
-    <Details entries={[[ 'Student',row.displayName],['Domain',row.domainName],['Rating',row.rating+' / 5'],['Written review',row.text],['Experience',row.experience],['Suggestions',row.suggestions||'—'],['Publication consent',row.consent?'Yes':'No'],['Status',<Badge>{row.moderation}</Badge>]]}/>
-    <div className="actions">{(['approved','hidden','removed'] as const).map((moderation,index)=><Button key={moderation} variant={index===0?'primary':index===1?'secondary':'danger'} disabled={action.isPending||row.moderation===moderation||(index===0&&!row.consent)} onClick={()=>action.mutate({path:'/admin/reviews/'+row._id+'/moderation',method:'PATCH',body:{moderation}})}>{['Approve for Publication','Hide Review','Remove Review'][index]}</Button>)}</div>
+    <Details entries={[[ 'Student',row.displayName],['Domain',row.domainName],['Rating',row.rating+' / 5'],['Written review',row.text],['Experience',row.experience],['Suggestions',row.suggestions||'—'],['Status',<Badge>{row.moderation}</Badge>]]}/>
+    {!canPublishReview(row)&&<form className="form-stack" onSubmit={event=>{
+      const data=formData(event);
+      action.mutate({path:'/admin/reviews/'+row._id+'/moderation',method:'PATCH',
+        body:{moderation:'anonymous',excerpt:value(data,'excerpt'),checked:data.has('checked')}},{onSuccess:close});
+    }}>
+      <h3>Anonymous publication</h3>
+      <p>Only the original rating and your selected excerpt will appear under Anonymous student. Copy an exact passage that preserves the student's meaning. Leave the review private if it identifies the student.</p>
+      <Field label="Public excerpt"><textarea name="excerpt" rows={4} required minLength={5} maxLength={2000}
+        defaultValue={row.anonymousText??''} placeholder="Paste a non-identifying passage from the written review"/></Field>
+      <label className="checkbox"><input name="checked" type="checkbox" required/>I checked the excerpt for names, contact details and other identifying information.</label>
+      <Button type="submit" busy={action.isPending}>{row.anonymousId?'Update Anonymous Excerpt':'Publish Anonymously'}</Button>
+    </form>}
+    <div className="actions">{(['approved','hidden','removed'] as const).map((moderation,index)=>index===0&&!canPublishReview(row)?null:<Button key={moderation} variant={index===0?'primary':index===1?'secondary':'danger'} disabled={action.isPending||row.moderation===moderation} onClick={()=>action.mutate({path:'/admin/reviews/'+row._id+'/moderation',method:'PATCH',body:{moderation}})}>{['Make Public','Make Private','Remove Review'][index]}</Button>)}</div>
     {action.error&&<Fault error={action.error}/>}
     {row.enrollment&&<Link to={'/admin/applications?record='+row.enrollment._id}>View Related Internship</Link>}
   </>}</Modal>;

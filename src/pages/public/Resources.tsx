@@ -22,7 +22,7 @@ export const rules=[
   'Submit genuine work you can explain.',
   'Plagiarised or fraudulent work may be rejected.',
   'Registration, task access, offer letters and task submission are free. Once your work is approved, unlock and download your certificate for ₹99 before any eligible promo discount.',
-  'To download your letter of recommendation, submit a site review if needed and then review your internship program. Publication consent is optional.',
+  'To download your letter of recommendation, submit a site review if needed and then review your internship program. Admins decide which reviews to publish.',
 ];
 const charges=[
   ['Registration, internship tasks, offer letter and task submission','Free (₹0)'],

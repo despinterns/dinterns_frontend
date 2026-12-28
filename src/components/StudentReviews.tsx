@@ -45,7 +45,7 @@ function ReviewCard({review,program,duplicate=false,full=false,open}:{
       {!full&&truncated&&<button type="button" className="review-more" tabIndex={duplicate?-1:0}
         aria-haspopup="dialog" aria-label={'Read full review by '+review.displayName} onClick={open}>Read more</button>}
     </div>
-    <div className="review-footer"><time dateTime={review.createdAt}>{day(review.createdAt)}</time>{review.verified&&<span><Check size={16}/>{program?'Verified Intern':'Verified Student'}</span>}</div>
+    <div className="review-footer">{review.createdAt&&<time dateTime={review.createdAt}>{day(review.createdAt)}</time>}{review.verified&&<span><Check size={16}/>{program?'Verified Intern':'Verified Student'}</span>}</div>
   </article>;
 }
 

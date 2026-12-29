@@ -429,13 +429,11 @@ export function AdminSettings(){
   }
   return <><PageHeading title="Settings">Manage review visibility, coordinator payouts and document settings.</PageHeading>
     {query.isPending&&<Loader/>}{query.error&&<Fault error={query.error} retry={query.refetch}/>}
-    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),siteVersion:value(data,'siteVersion'),supportMailDays:Number(value(data,'supportMailDays')),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews'),showReviewCount:data.has('showReviewCount')}});}}>
+    {query.data&&<section className="panel form-panel settings-panel"><form className="form-stack" onSubmit={event=>{const data=formData(event);action.mutate({path:'/admin/settings',method:'PATCH',body:{signatory:value(data,'signatory'),siteVersion:value(data,'siteVersion'),reviewTime:value(data,'reviewTime'),showPublicReviews:data.has('showPublicReviews'),showProgramReviews:data.has('showProgramReviews'),showReviewCount:data.has('showReviewCount')}});}}>
       <Field label="Authorized Signatory Designation"><input name="signatory" readOnly={readOnly} required minLength={3} maxLength={100} defaultValue={query.data.signatory??'Internship Programme Coordinator'}/></Field>
       <Field label="DInterns version in footer"><input name="siteVersion" readOnly={readOnly} maxLength={24} placeholder="v0.1.1" defaultValue={query.data.siteVersion??''} aria-describedby="version-help"/></Field>
       <small id="version-help">Leave blank to display the default version, v0.1.1.</small>
-      <Field label="Support Mail retention (days)"><input type="number" name="supportMailDays" required min={1} max={3650} readOnly={readOnly}
-        defaultValue={query.data.supportMailDays??30} aria-describedby="mail-days-help"/></Field>
-      <small id="mail-days-help">After 1?3650 days without a new message, the hourly cleanup permanently removes unstarred conversations, including unread mail. Shortening this period applies to existing mail too.</small>
+      {!readOnly&&<Link className="text-link" to="/admin/storage">Manage support mail retention in Storage Management</Link>}
       <Field label="Application Review Timing (optional)"><input name="reviewTime" readOnly={readOnly} maxLength={150} defaultValue={query.data.reviewTime??''}/></Field>
       <label className="checkbox"><input type="checkbox" name="showPublicReviews" disabled={readOnly} defaultChecked={query.data.showPublicReviews!==false}/>Show public site reviews</label>
       <label className="checkbox"><input type="checkbox" name="showProgramReviews" disabled={readOnly} defaultChecked={query.data.showProgramReviews!==false}/>Show public program reviews</label>

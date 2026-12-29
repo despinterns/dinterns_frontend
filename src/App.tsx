@@ -52,6 +52,7 @@ const PayoutHistory=lazy(()=>import('./pages/admin/Payouts').then(module=>({defa
 const PayoutSettings=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSettings})));
 const PayoutSetup=lazy(()=>import('./pages/admin/Payouts').then(module=>({default:module.PayoutSetup})));
 const Operations=()=>import('./pages/admin/Operations');
+const StorageManagement=lazy(()=>import('./pages/admin/StorageManagement'));
 const Health=lazy(()=>Operations().then(m=>({default:m.Health})));
 const Maintenance=lazy(()=>Operations().then(m=>({default:m.Maintenance})));
 const Security=lazy(()=>Operations().then(m=>({default:m.Security})));
@@ -127,6 +128,7 @@ export default function App(){
       <Route path="promos" element={<AdminPromos/>}/>
       <Route path="portfolios" element={<AdminPortfolios/>}/>
       <Route path="health" element={<Health/>}/>
+      <Route path="storage" element={<StorageManagement/>}/>
       <Route path="maintenance" element={<Maintenance/>}/>
       <Route path="security" element={<Security/>}/>
       <Route path="employees" element={<Employees/>}/>

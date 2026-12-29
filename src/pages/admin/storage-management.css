@@ -1,0 +1,36 @@
+﻿.storage-page{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.storage-top,.storage-rule,.storage-controls,.storage-tabs,.storage-block h2,.storage-summary span{display:flex;align-items:center;gap:12px}
+.storage-top,.storage-rule{justify-content:space-between}
+.storage-top,.storage-tabs,.storage-controls{flex-wrap:wrap}
+.storage-top>*{margin:0}
+.storage-dbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.storage-page .storage-summary{display:grid;gap:8px;text-align:left;padding:22px;color:inherit}
+.storage-summary[aria-pressed=true],.storage-summary:hover{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.storage-summary span{font-weight:650}
+.storage-summary svg,.storage-page>p svg{color:var(--blue);vertical-align:middle}
+.storage-summary strong{font-size:clamp(1.35rem,2vw,2rem);letter-spacing:-.035em}
+.storage-block{min-width:0;padding:clamp(14px,2vw,26px)}
+.storage-page small,.storage-page p{color:var(--muted);font-size:.9rem}
+.storage-block h2{font-size:1.25rem;margin-bottom:8px}
+.storage-controls{margin:20px 0}
+.storage-controls input{flex:1 1 220px;min-width:0}
+.storage-controls select{width:auto;max-width:100%}
+.storage-scroll{overflow:auto;margin-bottom:15px}
+.storage-scroll table{width:100%;min-width:940px;text-align:left;font-variant-numeric:tabular-nums}
+.storage-scroll td,.storage-scroll th{padding:14px 10px;vertical-align:middle;white-space:nowrap}
+.storage-scroll td:last-child{white-space:normal;min-width:185px;max-width:270px;font-size:.86rem}
+.storage-scroll small{display:block;font-size:.78rem}
+.storage-meter{height:5px;border-radius:6px;background:var(--line);margin-top:7px;overflow:hidden}
+.storage-meter div{background:var(--blue);height:100%;border-radius:inherit}
+.storage-edit{display:flex;align-items:center;gap:7px;text-align:left;padding:5px 0;font-weight:600;color:inherit}
+.storage-edit:hover{text-decoration:underline}
+.storage-edit svg{flex:none;color:var(--blue)}
+.storage-rule{border-top:1px solid var(--line);padding:18px 0}
+.storage-rule:first-of-type{margin-top:18px}
+.storage-rule button{flex-shrink:0;min-width:110px}
+@media(max-width:680px){
+  .storage-dbs{grid-template-columns:1fr;gap:10px}
+  .storage-page .storage-summary{padding:15px}
+  .storage-rule{align-items:start;flex-direction:column}
+  .storage-tabs{gap:6px}
+}

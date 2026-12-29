@@ -5,7 +5,7 @@ import {ThemeButton,MobileBar} from './Appearance';
 import {Fragment,Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Link,NavLink,Navigate,Outlet,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {UpdatePopup} from './Updates';
-import {ArrowUpRight,ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor,Megaphone} from 'lucide-react';
+import {ArrowUpRight,ChevronDown,Menu,X,BadgeCheck,Globe,LogOut,LayoutDashboard,BriefcaseBusiness,ShieldCheck,Bell,LifeBuoy,UserRound,GraduationCap,ClipboardList,FolderKanban,UsersRound,Star,CreditCard,Award,Settings,Mail,TicketPercent,Instagram,Send,Monitor,Megaphone,Database} from 'lucide-react';
 import {useQueryClient} from '@tanstack/react-query';
 import {request,siteUrl,useAccount,useAction,useData} from '../api/client';
 import {initials} from '../types';
@@ -166,6 +166,7 @@ const adminNav:readonly AdminNavItem[]=[
   ['Employees','employees',UsersRound,'admin'],
   ['College Coordinators','coordinators',GraduationCap],
   ['System Health','health',LayoutDashboard,'admin'],
+  ['Storage Management','storage',Database,'admin'],
   ['Maintenance','maintenance',Settings,'admin'],
   ['Account Security','security',ShieldCheck,'admin'],
   ['Payout Settings','payout-settings',Settings,'manager'],

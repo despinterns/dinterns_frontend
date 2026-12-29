@@ -32,7 +32,7 @@ export default function ManageUpdates(){
       <PageHeading title="What’s New & Promotions">Manage homepage popups and schedule when they appear.</PageHeading>
       <Button onClick={()=>{close();set(blank());}}><Plus size={17}/>New announcement</Button>
     </div>
-    <div className="news-note"><Info size={18}/><span>All times are in IST. Announcements, drafts and images are automatically deleted 7 days after expiry.</span></div>
+    <div className="news-note"><Info size={18}/><span>All times are in IST. Announcements, drafts and images are removed after expiry according to the schedule in Storage Management.</span></div>
     {!draft&&!remove&&fault}
     {list.isPending?<Loader/>:list.error?<Fault error={list.error}/>:!list.data?.length?<div className="panel news-empty">
       <span><Megaphone size={30}/></span>

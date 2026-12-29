@@ -94,7 +94,7 @@ export default function SendMail(){
   </option>);
 
   return <>
-    <PageHeading title="Send Mail">Send a branded email from info@dinterns.online.</PageHeading>
+    <PageHeading title="Send Mail">Send a branded email{options.data?.sender?' from '+options.data.sender:''}.</PageHeading>
     <form key={formVersion} className="panel form-panel settings-panel form-stack" onSubmit={event=>{
       event.preventDefault();
       if(busy||!canSend||!draftReady||!context)return;

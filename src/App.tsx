@@ -38,6 +38,8 @@ const AdminPromos=lazy(()=>import('./pages/admin/Promos'));
 const AdminPortfolios=lazy(()=>import('./pages/admin/Portfolios'));
 const AdminExaminations=lazy(()=>import('./pages/admin/Examinations'));
 const SupportMails=lazy(()=>import('./pages/admin/SupportMails'));
+const Webmail=lazy(()=>import('./pages/admin/Webmail'));
+const CustomMail=lazy(()=>import('./pages/admin/CustomMail'));
 const SendMail=lazy(()=>import('./pages/admin/SendMail'));
 const Broadcast=lazy(()=>import('./pages/admin/Broadcast'));
 const EmailPreferences=lazy(()=>import('./pages/public/EmailPreferences'));
@@ -109,6 +111,7 @@ export default function App(){
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<CoordinatorDashboard/>}/>
     </Route>
     <Route path="employee" element={<DashboardLayout role="employee"/>}>
+      <Route path="custom-mail" element={<CustomMail/>}/>
       <Route index element={<Navigate to="overview" replace/>}/><Route path="overview" element={<EmployeePayouts/>}/>
     </Route>
     <Route path="admin" element={<DashboardLayout role="admin"/>}>
@@ -117,6 +120,8 @@ export default function App(){
       <Route path="virtual-labs" element={<ManageVirtualLabs/>}/>
       <Route path="support-mails" element={<SupportMails/>}/>
       <Route path="send-mail" element={<SendMail/>}/>
+      <Route path="webmail" element={<Webmail/>}/>
+      <Route path="custom-mail" element={<CustomMail/>}/>
       <Route path="updates" element={<ManageUpdates/>}/>
       <Route path="broadcast" element={<Broadcast/>}/>
       <Route path="promos" element={<AdminPromos/>}/>

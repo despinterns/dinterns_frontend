@@ -1,3 +1,4 @@
+import {SubmissionReviews} from './SubmissionReviews';
 import {Reissue} from './Reissue';
 import {LinkedInPost} from '../../components/LinkedInPost';
 import {celebrate} from '../../components/motion';
@@ -235,8 +236,7 @@ export default function Track(){
         {!expired&&!canPay&&paymentStatusButton}
       </Step>
       <Step title="Task Submission Review" state={submission?(submission.status==='pending'?'current':'done'):'locked'}>
-        {submission&&<><Badge>{submission.status}</Badge><p>{submission.status==='pending'?'Your internship projects are being evaluated by the DInterns team.':submission.feedback}</p>
-          <details><summary>Submission history</summary><ul>{row.history.map((item:Row)=><li key={item._id}>Version {item.submissionVersion} · {day(item.submittedAt)} · {item.status}{item.feedback?' · '+item.feedback:''}</li>)}</ul></details></>}
+        {submission&&<SubmissionReviews history={row.history}/>}
       </Step>
       <Step title="Certificate Unlock" state={paid?'done':canPay?'current':'locked'}>
         {canPay&&<><p>Your tasks were approved. Choose a plan to unlock and download your certificate.</p>{checkoutControls}</>}

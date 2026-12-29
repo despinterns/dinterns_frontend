@@ -8,6 +8,7 @@ import type {Page} from '../../types';
 
 export const mailEndpoint='/admin/send-mail';
 export type MailOptions={
+  sender?:string;
   domains:{_id:string;domainName:string}[];progress:{value:string;label:string}[];
   mailConfigured:boolean;aiConfigured:boolean;
 };

@@ -61,7 +61,7 @@ function MailReader({id,canSend,close}:{id:string;canSend:boolean;close:()=>void
       <Pagination page={detail.data} change={setPage}/>
       <form className="form-stack mail-composer" onSubmit={sendReply}>
         <p>To {thread.contact}</p>
-        <Field label={'Reply from '+thread.mailbox}><textarea value={draft} onChange={event=>setDraft(event.target.value)}
+        <Field label="Reply"><textarea value={draft} onChange={event=>setDraft(event.target.value)}
           maxLength={10000} rows={4} placeholder="Write your reply…" required disabled={!canSend}/></Field>
         {reply.error&&<Fault error={reply.error}/>}
         <Button type="submit" busy={reply.isPending} disabled={!canSend||!draft.trim()}><Send size={17}/>Send Reply</Button>
@@ -70,6 +70,7 @@ function MailReader({id,canSend,close}:{id:string;canSend:boolean;close:()=>void
   </section>;
 }
 export default function SupportMails(){
+  const domain=useData<{mailDomain:string}>('/settings/public').data?.mailDomain??'dinterns.online';
   const [page,setPage]=useState(1),[search,setSearch]=useState(''),[mailbox,setMailbox]=useState(''),[unread,setUnread]=useState(false);
   const [selected,setSelected]=useState('');
   const importer=useAction<{imported:number;next?:string}>([base]);
@@ -82,7 +83,7 @@ export default function SupportMails(){
     importer.mutate({path:base+'/import',body:{after}},{onSuccess:result=>toast(result.imported?result.imported+' emails imported.':'No new emails in this batch.')});
   }
   return <>
-    <PageHeading title="Support Mails">Read and reply to emails sent to contact@dinterns.online or support@dinterns.online.</PageHeading>
+    <PageHeading title="Support Mails">Read and reply to emails sent to contact@{domain} or support@{domain}.</PageHeading>
     {list.data&&!list.data.receivingConfigured&&<p className="info mail-setup">Connect Resend receiving to sync incoming email.</p>}
     <div className={'panel mail-inbox'+(selected?' has-selection':'')}>
       <section className="mail-list-pane" aria-label="Inbox">
@@ -93,7 +94,7 @@ export default function SupportMails(){
         </div>
         <div className="mail-filters">
           <select value={mailbox} aria-label="Mailbox" onChange={event=>{setMailbox(event.target.value);setPage(1);}}>
-            <option value="">All addresses</option><option value="contact@dinterns.online">contact@dinterns.online</option><option value="support@dinterns.online">support@dinterns.online</option>
+            <option value="">All addresses</option><option value={'contact@'+domain}>contact@{domain}</option><option value={'support@'+domain}>support@{domain}</option>
           </select>
           <label className="checkbox"><input type="checkbox" checked={unread} onChange={event=>{setUnread(event.target.checked);setPage(1);}}/>Unread</label>
         </div>

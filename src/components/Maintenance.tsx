@@ -115,7 +115,7 @@ const sections:Record<string,string>={'skill-certification':'exams','virtual-lab
 export function MaintenanceGate({children}:{children:ReactNode}){
   const {pathname}=useLocation();
   const path=pathname.toLowerCase().replace(/^\/student\//,'/').split('/')[1];
-  const status=useData<{maintenance?:string[]}>('/settings/public',true,30000);
+  const status=useData<{maintenance?:string[];mailDomain?:string}>('/settings/public',true,30000);
   const off=status.data?.maintenance??[];
   if(['admin','login','recover','email-preferences','linkedin'].includes(path)||(!off.includes('site')&&!off.includes(sections[path])))return children;
   return <main className="office-page"><section className="office-panel">
@@ -124,7 +124,7 @@ export function MaintenanceGate({children}:{children:ReactNode}){
       <p>Our team is making updates. This page will reopen automatically when it’s ready.</p>
       <div className="actions"><Button busy={status.isFetching} onClick={()=>status.refetch()}>Check again</Button>
         {!off.includes('site')&&<Link className="btn secondary" to="/">Go home</Link>}</div>
-      <a href="mailto:support@dinterns.online">support@dinterns.online</a>
+      <a href={'mailto:support@'+(status.data?.mailDomain??'dinterns.online')}>support@{status.data?.mailDomain??'dinterns.online'}</a>
     </div>
   </section></main>;
 }

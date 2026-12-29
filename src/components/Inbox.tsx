@@ -27,7 +27,7 @@ export function Chat({id,replyPath,closed=false,staff=false,allowLock=false}:{al
     {closed?<p className="info">Replies are closed for this ticket.</p>:<form className="form-stack chat-form" onSubmit={event=>{
       event.preventDefault();action.mutate({path:replyPath,body:{content:draft,...(staff?{sender,closeDays:mode==='timer'?Number(days):undefined,closeNow:mode==='close'||mode==='locked',reopenBlocked:mode==='locked'?true:undefined}:{})}},{onSuccess:()=>{setDraft('');setPage(1);setMode('timer');}});
     }}>{staff&&<Field label="Email sender"><select value={sender} onChange={event=>setSender(event.target.value==='info'?'info':'support')}>
-        <option value="support">support@dinterns.online</option><option value="info">info@dinterns.online</option>
+        <option value="support">Default support sender</option><option value="info">Alternate ticket sender</option>
       </select></Field>}
       {staff&&<>
         <div className="form-grid">

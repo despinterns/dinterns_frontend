@@ -35,6 +35,7 @@ const charges=[
   ['Date correction on an issued internship certificate','₹19'],
 ] as const;
 export function Policy({policy}:{policy:PolicyKey|'guidelines'|'about'}){
+  const domain=useData<{mailDomain:string}>('/settings/public').data?.mailDomain??'dinterns.online';
   if(policy==='about')return <div className="container content-page prose-page"><PageHeading title="About DInterns">From Desperate to Determined.</PageHeading><section className="panel policy"><h2>Everyone Deserves an Opportunity.</h2><p>DInterns (Desperate Interns) is a Delhi-based virtual internship platform. Students can apply for free, complete practical projects and get feedback from the programme team.</p><p>Eligible students can unlock a verifiable completion certificate.</p><Link to="/internships" className="btn primary">Explore Internships</Link></section></div>;
   if(policy==='guidelines')return <div className="container content-page prose-page"><PageHeading title="Internship Guidelines"/><section className="panel policy"><ol>{rules.map(rule=><li key={rule}>{rule}</li>)}</ol><p>Keep private contact details and sensitive information out of published material. <Link to="/contact">Contact support</Link> if you need an alternative to LinkedIn.</p></section></div>;
   const page=policies[policy];
@@ -52,8 +53,8 @@ export function Policy({policy}:{policy:PolicyKey|'guidelines'|'about'}){
         </table>
       </section>}
       {policy==='refunds'&&<p><Link to="/terms#charges">See all fees and charges</Link></p>}
-      {page.sections.map(([title,copy])=><section key={title}><h2>{title}</h2><p>{copy}</p></section>)}
-      <section><h2>Contact DInterns</h2><p>Delhi, India</p><p><a href="mailto:support@dinterns.online">support@dinterns.online</a></p><Link to="/contact">Open the contact form</Link></section>
+      {page.sections.map(([title,copy])=><section key={title}><h2>{title}</h2><p>{copy.replaceAll('@dinterns.online','@'+domain)}</p></section>)}
+      <section><h2>Contact DInterns</h2><p>Delhi, India</p><p><a href={'mailto:support@'+domain}>support@{domain}</a></p><Link to="/contact">Open the contact form</Link></section>
       <nav className="actions" aria-label="Related policies">
         {(Object.keys(policies) as PolicyKey[]).filter(key=>key!==policy).map(key=><Link key={key} to={'/'+key}>{policies[key].title}</Link>)}
         <Link to="/coordinator-policy">College Coordinator Policy</Link>
@@ -85,7 +86,8 @@ export function Contact(){
   return hash.startsWith('#ticket=')?<GuestFollowUp key={hash} ticket={hash.slice(8)}/>:<ContactForm/>;
 }
 function ContactForm(){
-  const settings=useData<SiteSettings>('/settings/public'),account=useAccount();
+  const settings=useData<SiteSettings&{mailDomain:string}>('/settings/public'),account=useAccount();
+  const domain=settings.data?.mailDomain??'dinterns.online';
   const action=useAction<{ticketId:string;_id?:string}>(['/support/tickets']);
   const member=account.data?.role==='student'||account.data?.role==='coordinator'?account.data:null;
   const [screenshots,setScreenshots]=useState<File[]>([]);
@@ -94,7 +96,7 @@ function ContactForm(){
     <PageHeading title="Contact Us">Have a question about DInterns? Send us a support request or reach us by email.</PageHeading>
     <div className="contact-grid">
       <aside className="contact-details" aria-label="DInterns contact details">
-        <div className="panel contact-detail"><span className="icon-tile"><Mail size={21}/></span><div><h2>Email Us</h2><a href="mailto:support@dinterns.online">support@dinterns.online</a></div></div>
+        <div className="panel contact-detail"><span className="icon-tile"><Mail size={21}/></span><div><h2>Email Us</h2><a href={'mailto:support@'+domain}>support@{domain}</a></div></div>
         <div className="panel contact-detail"><span className="icon-tile"><MapPin size={21}/></span><div><h2>Visit Us</h2><p>Delhi, India</p></div></div>
       </aside>
       <section className="panel contact-form">

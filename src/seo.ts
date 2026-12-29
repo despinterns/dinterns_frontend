@@ -62,7 +62,7 @@ export const seoPages:Record<string,SeoPage>={
     heading:'Contact DInterns',
     description:'Get help with free virtual internship applications, offer letters, project submissions, skill exams, payments and certificates. Contact DInterns support in Delhi, India.',
     points:[
-      ['How do I contact DInterns?','Use the contact form or email support@dinterns.online for help with your account, internship or certificate.'],
+      ['How do I contact DInterns?','Use the contact form or the support email listed on the Contact Us page for help with your account, internship or certificate.'],
       ['How do I download my offer letter?','Open your approved internship and accept the guidelines. The offer letter will then be available from your tracker.'],
       ['How do I verify my certificate?','Enter your certificate ID on the verification page or click the certificate ID in your PDF.'],
     ],

@@ -696,3 +696,32 @@ tbody tr:hover{background:#fafcff}
 .coordinator-application fieldset p{font-size:.85rem;margin-top:-8px}
 .coordinator-assessment{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f7faff;overflow-wrap:anywhere}
 .coordinator-assessment p{white-space:pre-wrap;margin-top:4px}
+
+.timeline-step .submission-note{
+  margin-top:13px;max-width:760px;padding:clamp(14px,2vw,20px);
+  border:1px solid color-mix(in srgb,var(--blue) 30%,var(--line));border-left:4px solid var(--blue);
+  border-radius:13px;background:linear-gradient(110deg,color-mix(in srgb,var(--soft) 62%,var(--surface)),var(--surface));
+}
+.submission-note-heading,.submission-note-heading strong,.submission-note footer{display:flex;align-items:center;gap:9px}
+.submission-note-heading{justify-content:space-between;flex-wrap:wrap}
+.submission-note-heading strong{color:var(--blue)}
+.submission-note-heading .badge{margin:0}
+.timeline-step .submission-note p{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);line-height:1.65}
+.submission-note footer{flex-wrap:wrap;margin-top:14px;padding-top:11px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted);gap:5px 14px}
+.submission-note footer:empty{display:none}
+.submission-note footer span+span{padding-left:14px;border-left:1px solid var(--line)}
+.timeline-step .submission-history{margin-top:14px;font-size:.95rem}
+.submission-history summary{cursor:pointer;width:fit-content}
+
+.webmail-row,.mail-rule{display:grid;align-items:center;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.mail-rule{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.25fr)}
+.mail-rule select{width:100%;min-width:0;text-overflow:ellipsis}
+.webmail-row strong,.webmail-address{display:flex;align-items:center;gap:8px}
+.webmail-row strong svg{color:var(--blue);flex:none}
+.webmail-row small,.webmail-staff small{display:block;color:var(--muted);margin-top:4px}
+.webmail-staff{max-height:36vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.webmail-staff label{padding:12px;overflow-wrap:anywhere;cursor:pointer}
+.webmail-staff label:has(:checked){background:var(--soft)}
+.webmail-address input{min-width:0;flex:1}
+.webmail-address span{max-width:55%;overflow-wrap:anywhere}
+@media(max-width:960px){.webmail-row,.mail-rule{grid-template-columns:minmax(0,1fr);gap:10px}}

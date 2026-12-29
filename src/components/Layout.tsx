@@ -152,6 +152,8 @@ const adminNav:readonly AdminNavItem[]=[
   ['Support Requests','support',LifeBuoy],
   ['Support Mails','support-mails',Mail],
   ['Send Mail','send-mail',Mail],
+  ['Custom Mail','custom-mail',Mail,'admin'],
+  ['Webmail Management','webmail',Mail,'manager'],
   ['Send Notifications','notifications',Bell],
   ['Broadcast','broadcast',Send,'admin'],
   ["What’s New & Promotions",'updates',Megaphone,'admin'],
@@ -218,13 +220,13 @@ export function DashboardLayout({role}:{role:'student'|'coordinator'|'admin'|'em
   const assigned=assignableAdminNav.filter(([,path])=>user.employeePages?.includes(path));
   if(employeeAdmin&&!opened)return <Navigate to={assigned.length?'/admin/'+assigned[0][1]:'/employee'} replace/>;
   if(employeeAdmin&&!assigned.some(([,path])=>path===opened))return <div className="container content-page"><h1>Access restricted</h1><Link className="btn primary" to="/employee">Employee Dashboard</Link></div>;
-  const managerPage=['payout-management','payout-settings','payment-history'].includes(opened);
+  const managerPage=['webmail','payout-management','payout-settings','payment-history'].includes(opened);
   const fullAdminNav=adminNav.filter(([, , , access])=>{
     if(access==='manager')return payoutAccess.data?.manager;
     if(access==='payout-setup')return !payoutAccess.data?.manager&&payoutAccess.data?.signInAvailable;
     return true;
   });
-  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['Overview','overview',LayoutDashboard] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
+  const nav=role==='admin'?(employeeAdmin?[['Employee Dashboard','/employee',LayoutDashboard] as const,...assigned]:fullAdminNav):role==='employee'?[['Overview','overview',LayoutDashboard] as const,['Custom Mail','custom-mail',Mail] as const,...assigned.map(([label,path,Icon])=>[label,'/admin/'+path,Icon] as const)]:
     role==='coordinator'?coordinatorNav:user.role==='coordinator'?[...studentNav,['Coordinator Dashboard','/coordinator',GraduationCap] as const]:studentNav;
   return <div className={role==='admin'?'dashboard admin-shell':'dashboard'}>
     <a href="#dashboard-main" className="skip">Skip to dashboard content</a>

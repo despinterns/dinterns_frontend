@@ -1,14 +1,14 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {ArrowLeft,Inbox,Mail,Paperclip,RefreshCw,Search,Send} from 'lucide-react';
-import {request,useAction,useData} from '../../api/client';
-import {Badge,Button,Empty,Fault,Field,Loader,PageHeading,Pagination,toast,useDebounced} from '../../components/ui';
+import {ArrowLeft,Inbox,Mail,Paperclip,RefreshCw,Search,Send,Star,Trash2} from 'lucide-react';
+import {request,useAccount,useAction,useData} from '../../api/client';
+import {Badge,Button,Empty,Fault,Field,Loader,Modal,PageHeading,Pagination,toast,useDebounced} from '../../components/ui';
 import type {Page} from '../../types';
 
-type Thread={_id:string;mailbox:string;contact:string;displayFrom:string;subject:string;preview:string;unread:boolean;lastAt:string;lastIncomingId:string};
+type Thread={starred?:boolean;_id:string;mailbox:string;contact:string;displayFrom:string;subject:string;preview:string;unread:boolean;lastAt:string;lastIncomingId:string};
 type Message={_id:string;direction:'incoming'|'outgoing';from:string;to:string[];subject:string;body:string;sentAt:string;
   attachments:{id:string;filename?:string;size?:number}[];deliveryStatus?:'pending'|'sent'|'failed'};
 type ThreadPage=Page<Message>&{thread:Thread};
-type InboxPage=Page<Thread>&{inboundKeyConfigured:boolean;receivingConfigured:boolean;sendingConfigured:boolean};
+type InboxPage=Page<Thread>&{retentionDays:number;inboundKeyConfigured:boolean;receivingConfigured:boolean;sendingConfigured:boolean};
 const base='/admin/support-mails';
 const timestamp=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
 const formatTime=(value:string)=>timestamp.format(new Date(value));
@@ -73,17 +73,47 @@ export default function SupportMails(){
   const domain=useData<{mailDomain:string}>('/settings/public').data?.mailDomain??'dinterns.online';
   const [page,setPage]=useState(1),[search,setSearch]=useState(''),[mailbox,setMailbox]=useState(''),[unread,setUnread]=useState(false);
   const [selected,setSelected]=useState('');
+  const admin=useAccount().data?.role==='admin';
+  const [starred,setStarred]=useState(false);
+  const [checked,setChecked]=useState<Thread[]>([]),[confirm,setConfirm]=useState<Thread[]>([]);
+  const star=useAction([base]),deletion=useAction([base]);
   const importer=useAction<{imported:number;next?:string}>([base]);
   const term=useDebounced(search.trim());
   const params=new URLSearchParams({page:String(page),q:term});
   if(mailbox)params.set('mailbox',mailbox);
   if(unread)params.set('unread','1');
+  if(starred)params.set('starred','1');
   const list=useData<InboxPage>(base+'?'+params,true,15000);
+  useEffect(()=>setChecked([]),[page,term,mailbox,unread,starred]);
+  const eligible=list.data?.items.filter(t=>!t.starred)??[];
+  const chosen=checked.filter(t=>eligible.some(row=>row._id===t._id&&row.lastAt===t.lastAt));
+  useEffect(()=>{
+    if(list.data&&page>1&&!list.data.items.length)setPage(Math.max(1,Math.ceil(list.data.total/list.data.limit)));
+  },[list.data,page]);
+  function remove(){
+    deletion.mutate({path:base,method:'DELETE',body:{threads:confirm.map(t=>({id:t._id,lastAt:t.lastAt}))}},{
+      onSuccess:()=>{
+        if(confirm.some(t=>t._id===selected))setSelected('');
+        setChecked([]);setConfirm([]);
+        toast(confirm.length===1?'Conversation deleted.':confirm.length+' conversations deleted.');
+      },
+    });
+  }
   function sync(after?:string){
     importer.mutate({path:base+'/import',body:{after}},{onSuccess:result=>toast(result.imported?result.imported+' emails imported.':'No new emails in this batch.')});
   }
   return <>
     <PageHeading title="Support Mails">Read and reply to emails sent to contact@{domain} or support@{domain}.</PageHeading>
+    {list.data&&<p className="info mail-setup">Unstarred conversations are deleted after {list.data.retentionDays} days without a new message. Star a conversation to keep it.</p>}
+    {confirm.length>0&&<Modal title={confirm.length===1?'Delete conversation?':'Delete '+confirm.length+' conversations?'} locked={deletion.isPending} close={()=>setConfirm([])}>
+      <div className="form-stack">
+        {confirm.length===1&&<strong style={{overflowWrap:'anywhere'}}>{confirm[0].subject}</strong>}
+        <p>This permanently removes the selected messages and replies from DInterns. You cannot undo this.</p>
+        {deletion.error&&<Fault error={deletion.error}/>}
+        <div className="actions"><Button variant="secondary" disabled={deletion.isPending} onClick={()=>setConfirm([])}>Cancel</Button>
+          <Button variant="danger" busy={deletion.isPending} onClick={remove}>Delete permanently</Button></div>
+      </div>
+    </Modal>}
     {list.data&&!list.data.receivingConfigured&&<p className="info mail-setup">Connect Resend receiving to sync incoming email.</p>}
     <div className={'panel mail-inbox'+(selected?' has-selection':'')}>
       <section className="mail-list-pane" aria-label="Inbox">
@@ -98,6 +128,13 @@ export default function SupportMails(){
           </select>
           <label className="checkbox"><input type="checkbox" checked={unread} onChange={event=>{setUnread(event.target.checked);setPage(1);}}/>Unread</label>
         </div>
+        <div className="mail-toolbar mail-selection">
+          <label className="checkbox"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);setPage(1);}}/>Starred</label>
+          {admin&&eligible.length>0&&<label className="checkbox"><input type="checkbox" checked={chosen.length===eligible.length}
+            onChange={e=>setChecked(e.target.checked?eligible:[])}/>Select page</label>}
+          {admin&&chosen.length>0&&<Button variant="danger" onClick={()=>{deletion.reset();setConfirm(chosen);}}><Trash2 size={15}/>Delete ({chosen.length})</Button>}
+        </div>
+        {star.error&&<Fault error={star.error}/>}
         {list.data?.inboundKeyConfigured&&<div className="actions mail-toolbar">
           <Button type="button" variant="secondary" busy={importer.isPending} onClick={()=>sync()}>Import Recent</Button>
           {importer.data?.next&&<Button type="button" variant="ghost" disabled={importer.isPending} onClick={()=>sync(importer.data?.next)}>Import Older</Button>}
@@ -106,7 +143,16 @@ export default function SupportMails(){
         {list.isPending&&<Loader/>}{list.error&&<Fault error={list.error} retry={list.refetch}/>}
         {list.data&&<>
           {!list.data.total&&<Empty title="No emails found"/>}
-          <ul className="mail-list">{list.data.items.map(thread=><li key={thread._id}><button type="button"
+          <ul className="mail-list">{list.data.items.map(thread=><li className="mail-row" key={thread._id}>
+            <div className="mail-row-tools">
+              {admin&&<input type="checkbox" aria-label={'Select '+thread.subject} disabled={thread.starred} checked={chosen.some(t=>t._id===thread._id)}
+                onChange={e=>setChecked(e.target.checked?[...chosen,thread]:chosen.filter(t=>t._id!==thread._id))}/>}
+              <button type="button" aria-label={(thread.starred?'Unstar ':'Star ')+thread.subject} aria-pressed={!!thread.starred} disabled={star.isPending}
+                onClick={()=>star.mutate({path:base+'/'+thread._id+'/star',method:'PATCH',body:{starred:!thread.starred}})}>
+                <Star size={17} fill={thread.starred?'currentColor':'none'}/></button>
+              {admin&&!thread.starred&&<button type="button" aria-label={'Delete '+thread.subject} onClick={()=>{deletion.reset();setConfirm([thread]);}}><Trash2 size={16}/></button>}
+            </div>
+            <button type="button"
             className={thread.unread?'unread':''} aria-current={selected===thread._id} onClick={()=>setSelected(thread._id)}>
             <span className="mail-list-from">{thread.unread&&<Mail size={15} aria-label="Unread"/>}<strong>{thread.displayFrom}</strong></span>
             <span className="mail-list-subject">{thread.subject}</span>

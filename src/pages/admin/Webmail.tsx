@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {AtSign,Plus,Trash2,UsersRound} from 'lucide-react';
+import {AtSign,LockKeyhole,Plus,Trash2,UsersRound} from 'lucide-react';
 import {useAction,useData} from '../../api/client';
 import {Button,Fault,Field,Loader,Modal,PageHeading,toast} from '../../components/ui';
 
@@ -22,7 +22,12 @@ export default function Webmail(){
   }
   const box=editor?.box;
   const deleting=editor?.mode==='DELETE',creating=editor?.mode==='POST';
-  const visible=data.mailboxes.filter(item=>item.local.includes(filter.trim().toLowerCase().split('@')[0]));
+  const searchTerm=filter.trim().toLowerCase();
+  const visible=data.mailboxes.filter(item=>(item.local+'@'+data.domain).includes(searchTerm));
+  const groups=[
+    {title:'Custom addresses',Icon:AtSign,items:visible.filter(item=>!item.system).reverse(),note:'Newest first'},
+    {title:'Reserved addresses',Icon:LockKeyhole,items:visible.filter(item=>item.system),note:'Cannot be deleted'},
+  ];
   return <>
     <PageHeading title="Webmail Management">Manage outgoing addresses and who can send from them. Incoming mail is handled separately.</PageHeading>
     <section className="panel form-panel form-stack">
@@ -31,19 +36,25 @@ export default function Webmail(){
         <Button onClick={()=>open('POST')}><Plus size={17}/>New address</Button>
       </div>
       <input type="search" aria-label="Search addresses" placeholder="Search addresses" value={filter} onChange={e=>setFilter(e.target.value)}/>
-      {visible.map(item=>{
-        const linked=item.accounts.map(id=>names.get(id)).filter(Boolean);
-        return <div className="webmail-row" key={item.local}>
-          <div><strong><AtSign size={16}/>{item.local}@{data.domain}</strong>
-          <small>{item.system?'System address':item.inUse?'Used in Mail Management':'Custom address'}</small></div>
-          <span>{linked.length?linked.join(', '):'No assigned accounts'}</span>
-          <div className="actions"><Button variant="secondary" onClick={()=>open('PATCH',item)}><UsersRound size={16}/>Access</Button>
-          {!item.system&&<Button variant="danger" disabled={item.inUse} title={item.inUse?'Change the sender in Mail Management first':'Delete address'} onClick={()=>open('DELETE',item)}><Trash2 size={15}/>Delete</Button>}</div>
-        </div>;
-      })}
-      {!visible.length&&<p>No matching addresses.</p>}
-      <small>System addresses are reserved. To delete a custom address used for automatic mail, switch its routing in Settings first.</small>
     </section>
+    {groups.map(({title,Icon,items,note})=><section key={title} aria-label={title} className="panel form-panel webmail-group">
+      <div className="webmail-heading">
+        <h2><Icon size={19} aria-hidden/>{title}<span>{items.length}</span></h2>
+        <small>{note}</small>
+      </div>
+      {!items.length&&<p>{searchTerm?'No matching addresses.':'No addresses yet.'}</p>}
+        {items.map(item=>{
+          const linked=item.accounts.map(id=>names.get(id)).filter(Boolean);
+          return <div className="webmail-row" key={item.local}>
+            <div><strong><AtSign size={16}/>{item.local}@{data.domain}</strong>
+            <small>{item.system?'System address':item.inUse?'Used in Mail Management':'Custom address'}</small></div>
+            <span>{linked.length?linked.join(', '):'No assigned accounts'}</span>
+            <div className="actions"><Button variant="secondary" onClick={()=>open('PATCH',item)}><UsersRound size={16}/>Access</Button>
+            {!item.system&&<Button variant="danger" disabled={item.inUse} title={item.inUse?'Change the sender in Mail Management first':'Delete address'} onClick={()=>open('DELETE',item)}><Trash2 size={15}/>Delete</Button>}</div>
+          </div>;
+        })}
+      {items.some(item=>!item.system&&item.inUse)&&<small>To delete an address used for automatic mail, switch its routing in Settings first.</small>}
+    </section>)}
     {editor&&box&&<Modal title={creating?'Create company address':deleting?'Delete address?':'Manage sending access'} close={()=>setEditor(null)} locked={action.isPending}>
       <form className="form-stack" onSubmit={event=>{
         event.preventDefault();

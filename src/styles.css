@@ -725,3 +725,11 @@ tbody tr:hover{background:#fafcff}
 .webmail-address input{min-width:0;flex:1}
 .webmail-address span{max-width:55%;overflow-wrap:anywhere}
 @media(max-width:960px){.webmail-row,.mail-rule{grid-template-columns:minmax(0,1fr);gap:10px}}
+
+.webmail-group{margin-top:18px}
+.webmail-heading,.webmail-heading h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.webmail-heading{justify-content:space-between;margin-bottom:14px;color:var(--muted)}
+.webmail-heading h2{font-size:1.08rem;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.webmail-heading svg{color:var(--blue)}
+.webmail-heading span{background:var(--soft);color:var(--blue);font-size:.8rem;padding:2px 9px;border-radius:20px}
+.webmail-group .webmail-row:last-child{padding-bottom:0}

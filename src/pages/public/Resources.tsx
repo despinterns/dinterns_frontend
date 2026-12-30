@@ -119,7 +119,7 @@ function ContactForm(){
             <Field label="Category"><select name="category" defaultValue="Other">{supportCategories.map(category=><option key={category}>{category}</option>)}</select></Field>
           </div>
           <Field label="Subject"><input name="subject" required minLength={4} maxLength={150}/></Field>
-          <Field label="Your message"><textarea name="description" rows={5} placeholder="How can we help you?" required minLength={10} maxLength={5000}/></Field>
+          <Field label="Your message"><textarea name="description" rows={5} placeholder="How can we help you?" required minLength={10} maxLength={5000}/></Field><small>Use **bold**, *italic* or paste a link.</small>
           <div className="form-stack">
             <Field label="Screenshots (optional)"><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={action.isPending}
               aria-describedby="support-screenshot-limits" onChange={event=>{

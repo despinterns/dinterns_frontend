@@ -45,7 +45,7 @@ export function GuestFollowUp({ticket}:{ticket:string}){
         <p>{row.ticketId} · {row.status}</p>
         <TicketTimeline row={row} reopen={()=>submit('reopen')} busy={action.isPending}/>
         {!['Closed','Resolved'].includes(row.status)&&<form className="form-stack" onSubmit={e=>{e.preventDefault();submit('reply');}}>
-          <Field label="Your reply"><textarea required maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)}/></Field>
+          <Field label="Your reply"><textarea required maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)}/></Field><small>Use **bold**, *italic* or paste a link.</small>
           <Button type="submit" busy={action.isPending}>Send reply</Button>
         </form>}
         {action.error&&<Fault error={action.error}/>}

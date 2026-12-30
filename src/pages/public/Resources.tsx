@@ -13,7 +13,7 @@ import {policies,policyUpdated,type PolicyKey} from './policies';
 export const rules=[
   'Download your official DInterns internship offer letter.',
   'Share your offer letter on LinkedIn or another website you can link to.',
-  'Complete at least two tasks from the provided internship task document. Check your selected domain for its minimum.',
+  'Complete at least 3 tasks from the provided internship task document. Check your selected domain for its minimum.',
   'Publish completed tasks somewhere the DInterns team can access, such as GitHub or GitHub Pages.',
   'If you use GitHub repositories, name them dinterns_taskname. For example, dinterns_calculator, dinterns_chatbot or dinterns_portfolio.',
   'Submit a distinct project link for each task through the internship dashboard.',
@@ -69,7 +69,7 @@ const faqs=[
   ['How long does application approval take?','Review timing depends on application volume. Check your tracker for updates.'],
   ['How do I download my offer letter?','Open your approved internship and accept the guidelines. The offer letter will then be available from your tracker.'],
   ['Where can I download internship tasks?','Access your offer letter first. Then download the protected task PDF from your tracker.'],
-  ['How many tasks are compulsory?','Complete at least two distinct tasks. Your domain may require more. The tracker displays its minimum.'],
+  ['How many tasks are compulsory?','Complete at least 3 distinct tasks. Your domain may require more. The tracker displays its minimum.'],
   ['How do I submit my project links?','Paste a distinct HTTP or HTTPS link for each project in the submission form. You can use GitHub repositories, GitHub Pages, or another site the team can access.'],
   ['What happens if my submission is rejected?','Read the evaluator’s feedback. If the team requests changes, you can update your work and resubmit. Contact support about a final rejection.'],
   ['How do I unlock my certificate?','Submit your tasks for free. After approval, choose the ₹99 internship certificate or the ₹129 bundle with a one-time code for a free Virtual Lab Senior Developer unlock. Complete both reviews to download your letter of recommendation.'],

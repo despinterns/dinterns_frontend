@@ -28,7 +28,7 @@ export function DomainCard({domain,action}:{domain:Domain;action?:()=>void}){
   return <article className="domain-card">
     {domain.imageUrl?<img src={domain.imageUrl} alt="" loading="lazy" className="domain-image"/>:<div className="domain-image domain-art"><Layers3 size={45}/></div>}
     <div className="domain-body"><div className="domain-category">{domain.category}</div><h3>{action&&programme?<Link to={explore}>{domain.domainName}</Link>:domain.domainName}</h3><p>{domain.description}</p>
-      <div className="domain-meta"><span><Clock3 size={16}/>1 month</span><span><ListChecks size={16}/>{domain.totalTasks} tasks</span></div>
+      <div className="domain-meta"><span><Clock3 size={16}/>1 month</span><span><ListChecks size={16}/>{domain.totalTasks} tasks, minimum {Math.max(3,domain.minimumRequiredTasks??3)}</span></div>
       <div className="domain-actions"><span className="badge green">Free to Apply</span>{action?<button className="btn primary" onClick={action}>Apply Now</button>:<Link className="btn secondary" to={explore}>Explore Internship</Link>}</div>
     </div>
   </article>;

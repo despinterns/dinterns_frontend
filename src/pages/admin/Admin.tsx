@@ -174,8 +174,8 @@ function DomainForm({id,close}:{id?:string;close:()=>void}){
         <Field label="Domain Code"><input name="domainCode" required pattern="[A-Z0-9]{2,8}" title="2–8 uppercase letters or numbers" defaultValue={row?.domainCode}/></Field>
         <Field label="Category"><input name="category" required minLength={2} maxLength={80} defaultValue={row?.category}/></Field>
         <Field label="Internship Duration"><input value="1 month" readOnly/></Field>
-        <Field label="Total Tasks"><input name="totalTasks" type="number" min={2} max={20} required defaultValue={row?.totalTasks??4}/></Field>
-        <Field label="Minimum Required Tasks"><input name="minimumRequiredTasks" type="number" min={2} max={20} required defaultValue={row?.minimumRequiredTasks??2}/></Field>
+        <Field label="Total Tasks"><input name="totalTasks" type="number" min={3} max={20} required defaultValue={row?.totalTasks??4}/></Field>
+        <Field label="Minimum Required Tasks"><input name="minimumRequiredTasks" type="number" min={3} max={20} required defaultValue={Math.max(3,row?.minimumRequiredTasks??3)}/></Field>
       </div><Field label="Description"><textarea name="description" minLength={10} maxLength={2500} required defaultValue={row?.description}/></Field>
       <Field label={id?'Replace Domain Image':'Domain Image'}><input name="image" type="file" accept="image/png,image/jpeg,image/webp" required={!id} onChange={e=>{
         if(preview)URL.revokeObjectURL(preview);const file=e.target.files?.[0];setPreview(file?URL.createObjectURL(file):'');
@@ -281,9 +281,10 @@ function RecordDetail({section,id,close}:{section:DetailSection;id:string;close:
     <form className="form-stack" onSubmit={event=>{
       const form=formData(event);doAction('/review',{decision:value(form,'decision'),performance:value(form,'performance')||undefined,feedback:value(form,'feedback'),tasks:row.taskLinks.map((_:unknown,index:number)=>value(form,'task'+index))});
     }}>
+    {row.status==='pending'&&row.taskLinks.length<3&&<p className="info">At least 3 tasks are required. Request changes so the student can submit another project.</p>}
     {row.taskLinks.map((url:string,index:number)=><div className="form-grid task-evaluation" key={url}><a href={url} target="_blank" rel="noopener noreferrer">Open Task {index+1} Project</a>
       {row.status==='pending'?<Field label={'Task '+(index+1)+' evaluation'}><select name={'task'+index} required defaultValue=""><option value="" disabled>Select evaluation</option>{['Accepted','Rejected','Needs Improvement'].map(option=><option key={option}>{option}</option>)}</select></Field>:<span>{row.evaluation?.tasks[index]}</span>}</div>)}
-    {row.status==='pending'&&<><Field label="Overall feedback"><textarea name="feedback" minLength={3} maxLength={2000} required/></Field><Field label="Decision"><select name="decision" required value={decision} onChange={event=>setDecision(event.target.value)}><option value="" disabled>Select a decision</option><option value="approved">Approve Submission</option><option value="rejected">Reject Submission</option><option value="revision">Request Changes</option></select></Field>{decision==='approved'&&<PerformanceField/>}<Button type="submit" busy={action.isPending}>Save Evaluation</Button></>}
+    {row.status==='pending'&&<><Field label="Overall feedback"><textarea name="feedback" minLength={3} maxLength={2000} required/></Field><Field label="Decision"><select name="decision" required value={decision} onChange={event=>setDecision(event.target.value)}><option value="" disabled>Select a decision</option><option value="approved" disabled={row.taskLinks.length<3}>Approve Submission</option><option value="rejected">Reject Submission</option><option value="revision">Request Changes</option></select></Field>{decision==='approved'&&<PerformanceField/>}<Button type="submit" busy={action.isPending}>Save Evaluation</Button></>}
     </form>
     {row.status==='approved'&&!['Good','Excellent'].includes(row.performance)&&<form className="form-stack" onSubmit={event=>{
       const form=formData(event);doAction('/performance',{performance:value(form,'performance')},'PATCH');

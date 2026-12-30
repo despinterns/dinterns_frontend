@@ -151,6 +151,7 @@ export default function Track(){
   if(query.isPending)return <Loader/>;
   if(query.error)return <div className="form-stack"><Fault error={query.error} retry={query.refetch}/><Link to="/student/internships">Back to Joined Internships</Link></div>;
   if(!row)return null;
+  const minimumTasks=Math.max(3,row.minimumRequiredTasks??3),taskSlots=Math.max(3,row.totalTasks);
   const approved=Boolean(row.approvedAt),offered=Boolean(row.offerLetterAccessedAt),tasks=Boolean(row.taskDocumentAccessedAt);
   const submission:Row|undefined=row.history?.[0];
   const paid=row.certificatePaymentStatus==='paid',cert=row.certificate?.status==='issued';
@@ -227,7 +228,7 @@ export default function Track(){
         <TelegramLink url={officialTelegramUrl} label="Join Telegram" path="/student/telegram-click" unlocked={Boolean(row.offerLetterUnlocked)} refresh="/student/enrollments"/>
         {row.offerLetterUnlocked&&<div className="actions"><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='offer-letter'} onClick={()=>document('offer-letter')}><Download size={17}/>Download Offer Letter</Button><Button variant="ghost" disabled={Boolean(busy)} busy={busy==='offer-letterpreview'} onClick={()=>document('offer-letter',true)}><Eye size={17}/>View PDF</Button><LinkedInPost kind="offer" name={row.domainName}/>{offered&&<Reissue name={row.domainName} title="Offer letter" download={base+'/offer-letter'} path={base+'/offer-letter/reissue'}/>}</div>}
       </>}</Step>
-      <Step title="Download Internship Tasks" state={tasks?'done':offered&&!expired?'current':'locked'}>{offered&&!expired&&<><p>{row.totalTasks} available · {row.minimumRequiredTasks} required · Document version {row.taskVersion}</p><Button variant="secondary" disabled={Boolean(busy)} busy={busy==='tasks'} onClick={()=>document('tasks')}><Download size={17}/>Download Internship Tasks</Button></>}</Step>
+      <Step title="Download Internship Tasks" state={tasks?'done':offered&&!expired?'current':'locked'}>{offered&&!expired&&<><p>{row.totalTasks} available · {minimumTasks} required · Document version {row.taskVersion}</p>{row.totalTasks<3&&canSubmit&&<p className="info">Contact support for the third task if your document lists fewer than 3 tasks.</p>}<Button variant="secondary" disabled={Boolean(busy)} busy={busy==='tasks'} onClick={()=>document('tasks')}><Download size={17}/>Download Internship Tasks</Button></>}</Step>
       <Step title="Submit Completed Tasks" state={submission&&!canSubmit?'done':tasks&&canSubmit?'current':'locked'}>
         {tasks&&canSubmit&&<>
           <p>{draft?'Your saved links are ready to submit for free.':'Submit your project links for free and wait for the admin review.'}</p>
@@ -282,9 +283,9 @@ export default function Track(){
       <form className="form-stack" onSubmit={event=>{formData(event);action.mutate({path:base+'/accept-rules',body:{accepted:true,version:settings.data?.rulesVersion}},{onSuccess:saved});}}><label className="checkbox"><input type="checkbox" required/>I have read, understood and agree to all the internship guidelines.</label>{action.error&&<Fault error={action.error}/>}<Button type="submit" disabled={!settings.data} busy={action.isPending}>Submit &amp; Accept</Button></form></Modal>}
     {modal==='submit'&&canSubmit&&<Modal title="Submit Your Internship Projects" close={()=>setModal(null)}><form className="form-stack" onSubmit={event=>{
       const form=formData(event),linkedin=value(form,'linkedin').trim();
-      const taskLinks=Array.from({length:row.totalTasks},(_,index)=>value(form,'task'+index).trim()).filter(Boolean);
-      if(taskLinks.length<row.minimumRequiredTasks){
-        setSubmissionError('Enter at least '+row.minimumRequiredTasks+' distinct project links.');
+      const taskLinks=Array.from({length:taskSlots},(_,index)=>value(form,'task'+index).trim()).filter(Boolean);
+      if(taskLinks.length<minimumTasks){
+        setSubmissionError('Enter at least '+minimumTasks+' distinct project links.');
         return;
       }
       function validWebLink(value:string){
@@ -308,8 +309,8 @@ export default function Track(){
       });
     }}><div className="form-grid"><Field label="Student Internship ID"><input readOnly value={row.studentInternshipId}/></Field><Field label="Internship Domain"><input readOnly value={row.domainName}/></Field></div>
       <Field label="Name on Certificate"><input required minLength={2} maxLength={100} value={taskName} onChange={event=>setTaskName(event.target.value)}/></Field>
-      <div className="info"><BadgeCheck size={19}/>Certificate name preview: <strong>{taskName}</strong></div><p>Submit at least {row.minimumRequiredTasks} distinct project links. GitHub Pages, repositories, and other web links are accepted.</p>
-      {Array.from({length:row.totalTasks},(_,index)=><Field key={index} label={'Task '+(index+1)+' Project Link'}><input name={'task'+index} type="url" placeholder="https://example.com/my-project" maxLength={2048} defaultValue={(draft??submission)?.taskLinks[index]}/></Field>)}
+      <div className="info"><BadgeCheck size={19}/>Certificate name preview: <strong>{taskName}</strong></div><p>Submit at least {minimumTasks} distinct project links. GitHub Pages, repositories, and other web links are accepted.</p>
+      {Array.from({length:taskSlots},(_,index)=><Field key={index} label={'Task '+(index+1)+' Project Link'}><input name={'task'+index} type="url" placeholder="https://example.com/my-project" maxLength={2048} defaultValue={(draft??submission)?.taskLinks[index]}/></Field>)}
       {row.linkedinAlternative&&<div className="info">Approved alternative: {row.linkedinAlternative}</div>}
       <Field label="Offer Letter Link"><input name="linkedin" type="url" placeholder="https://lnkd.in/… or another web link" maxLength={2048} required={!row.linkedinAlternative} defaultValue={(draft??submission)?.linkedinPostLink}/></Field>
       <label className="checkbox"><input type="checkbox" required/>I confirm that the submitted projects are my own work and the information provided is correct.</label>
